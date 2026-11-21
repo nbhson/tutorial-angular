@@ -1,0 +1,17 @@
+// Ví dụ thêm rule tuỳ chỉnh (mở rộng trong eslint.config.js)
+{
+  "rules": {
+    "@angular-eslint/component-class-suffix": ["error", { "suffixes": ["Component"] }],
+    "@angular-eslint/directive-class-suffix": ["error", { "suffixes": ["Directive", "Guard"] }],
+    "@angular-eslint/no-input-rename": "error",
+    "@angular-eslint/no-output-on-prefix": "error",
+    "@angular-eslint/prefer-standalone": "warn",
+    "@angular-eslint/relative-url-prefix": "error",
+    "@angular-eslint/template/alt-text": "error",
+    "@angular-eslint/template/click-events-have-key-events": "error",
+    "@angular-eslint/template/mouse-events-have-key-events": "error",
+    "@angular-eslint/template/no-negated-true": "error",
+    "@angular-eslint/template/no-autofocus": "error",
+    "@angular-eslint/template/table-scope": "error",
+  }
+}

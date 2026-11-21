@@ -20,6 +20,8 @@ Tổng hợp các feature mới trong Angular 20. Mỗi folder chứa một demo
 
 ### I. New Features in Templates & Routing
 
+Mục này nói về sức mạnh mới của template và routing trong v20. Đọc mục này để biết feature nào thật sự mới, feature nào chỉ là nhắc lại (đã được đánh dấu rõ ngay trong bảng).
+
 Angular 20 đẩy mạnh power cho template layer và upgrade routing system:
 
 | # | Feature | Mô tả |
@@ -32,7 +34,13 @@ Angular 20 đẩy mạnh power cho template layer và upgrade routing system:
 | 6 | [Keepalive Fetch Requests](1_new-feature/6_keepalive-fetch-requests/) | `keepalive` là **flag native fetch per-request** (#60621): `http.get(url, { keepalive: true })` + `withFetch()`. KHÔNG có `withKeepalive()` |
 | 7 | [ScrollOptions ViewportScroller](1_new-feature/7_viewportscroller-scrolloptions/) | Đúng là `withInMemoryScrolling(options: InMemoryScrollingOptions)` + `ViewportScroller.scrollToPosition/scrollToAnchor(pos, ScrollOptions)` (#61002). KHÔNG có `withViewPortScroller({...scrollOffset})` |
 
+> **Cách đọc bảng này:** cột `#` trùng số thứ tự folder demo, cột Feature là link tới demo project, cột Mô tả vừa tóm tắt feature vừa ghi rõ trạng thái thật (mới v20 hay nhắc lại) — đọc cột Mô tả cẩn thận vì nhiều dòng là "đính chính".
+
+> **Tóm gọn 1 câu:** Nhóm này là kho công cụ mới cho template và routing của v20, kèm các "tem xác thực" cho biết feature nào thật, feature nào chỉ nhắc lại.
+
 ### II. Developer Experience
+
+Mục này nói về các thay đổi giúp đời lập trình viên nhẹ nhàng hơn: chạy nhanh, debug dễ, tooling tốt. Đọc để biết tooling nào của v20 đáng dùng.
 
 Cải thiện lớn cho developer workflow và debugging:
 
@@ -44,7 +52,13 @@ Cải thiện lớn cho developer workflow và debugging:
 | 4 | [angular.dev](2_developer-experience/4_angular-dev/) | Launch từ **v17–v18**, KHÔNG phải v20 — chỉ nhắc lại |
 | 5 | [angular.dev CLI](2_developer-experience/5_angular-dev-cli/) | KHÔNG có `ng analyze` / `ng performance` — CLI thật v20: schematic `--zoneless`, template HMR default, `ng update`, `TestBed.tick()` |
 
+> **Cách đọc bảng này:** mỗi dòng là một cải thiện cho workflow developer; Feature trỏ tới folder demo chi tiết, Mô tả nêu đúng trạng thái trong v20 (preview, nhắc lại hay đính chính).
+
+> **Tóm gọn 1 câu:** Nhóm này là "bộ đồ nghề" của developer trong v20 — zoneless dần chín, diagnostics thông minh hơn, và nhiều cái tên nghe quen chỉ được nhắc lại chứ không mới.
+
 ### III. API Stability Changes
+
+Mục này nói về các API nào đã "chín" (stable) trong v20, API nào còn xanh (experimental). Đọc mục này để quyết định API nào an toàn dùng production.
 
 Batch **stable trong v20** là `effect`, `linkedSignal` (#60741/#60865),
 `toSignal` (#60442), `toObservable` (#60449).
@@ -61,7 +75,13 @@ Batch **stable trong v20** là `effect`, `linkedSignal` (#60741/#60865),
 | 6 | [Content Projection với ng-slot](3_api-stability-changes/6_content-projection-ng-slot/) | ⚠️ **INVENTED — KHÔNG tồn tại**: không có `ng-slot`. Docs chính thức vẫn là `ng-content` + fallback |
 | 7 | [CSS Native Encapsulation](3_api-stability-changes/7_css-native-encapsulation/) | Mới quanh v20 là `IsolatedShadowDom` (experimental). `ViewEncapsulation.None/Emulated/ShadowDom` có từ lâu |
 
+> **Cách đọc bảng này:** đọc theo cột Mô tả để biết từng API đã stable từ khi nào — chìa khóa phân biệt "stable trong v20" (dùng được ngay) và "stable trước v20" (nhắc lại) hay "experimental" (chờ v22).
+
+> **Tóm gọn 1 câu:** Trong v20, signal APIs được "rót mứt hoàn tất" với batch stable mới, còn `resource()`/`httpResource()` vẫn đang ủ thêm đến v22.
+
 ## IV. Ổn định khác trong v20 (bổ sung cho đúng release notes)
+
+Mục này là phần "lượm phần còn lại" của release notes v20 — những thay đổi nhỏ nhưng quan trọng, đặc biệt các breaking changes cần biết trước khi upgrade.
 
 - **Incremental hydration + route-level render mode stable** (SSR).
 - **Breaking:** `afterRender` → `afterEveryRender` (đổi tên).
@@ -70,7 +90,11 @@ Batch **stable trong v20** là `effect`, `linkedSignal` (#60741/#60865),
 - **Template HMR default**, schematic `--zoneless`.
 - **Breaking yêu cầu môi trường:** Node `>=20.11.1` (drop Node 18), TypeScript, `TestBed` (xem release notes), xóa `ng-reflect` khỏi DOM test.
 
+> **Tóm gọn 1 câu:** Phần còn lại của v20 gồm SSR ổn định hơn, một vài breaking changes môi trường (Node 20.11.1+, ng-reflect) — nhớ kiểm tra trước khi nâng cấp.
+
 ## VI. ĐÁNH GIÁ TỔNG QUAN
+
+Mục này chốt lại v20 đáng giá ở đâu và cần cẩn trọng gì. Đọc trước khi quyết định upgrade.
 
 ### Điểm mạnh:
 
@@ -80,11 +104,15 @@ Batch **stable trong v20** là `effect`, `linkedSignal` (#60741/#60865),
 4. **Diagnostics thông minh hơn** – Giúp bắt lỗi sớm, đặc biệt khi migrate
 5. **Dynamic components dễ dùng hơn** – NgComponentOutlet mới giảm boilerplate đáng kể
 
+> **Tóm gọn 1 câu:** Điểm mạnh của v20 xoay quanh một ý: template mạnh hơn, signals chín muồi hơn — nền tảng hướng Signal ngày càng vững.
+
 ### Điểm cần lưu ý:
 
 1. **Breaking changes đáng kể** – Node 18 bị drop (>=20.11.1), ng-reflect bị xóa, `afterRender` → `afterEveryRender`
 2. **Zoneless mới chỉ Developer Preview trong v20** (stable 20.2, default 21) – cần test kỹ trước khi migrate
 3. **`resource()` / `httpResource()` vẫn experimental trong v20** (stable v22)
+
+> **Tóm gọn 1 câu:** Cần lưu ý phần lớn là "rào cản khi lên dốc": breaking môi trường, zoneless còn non, resource API chưa chín.
 
 ### Lời khuyên:
 
@@ -93,10 +121,16 @@ Batch **stable trong v20** là `effect`, `linkedSignal` (#60741/#60865),
 - Bắt đầu thử zoneless trên project mới hoặc non-critical features
 - Không dùng `ng-slot` / `withKeepalive()` / `ng analyze` / `ng performance` / `encapsulation: 'none'` như "mới v20" — đều là nội dung invented đã được đánh dấu trong từng folder
 
+> **Tóm gọn 1 câu:** Lời khuyên: nâng cấp sớm để hưởng signals stable, nhưng kiểm tra test suite kỹ và né các API "ma" chưa tồn tại.
+
 ## Yêu cầu
+
+Mục này nói về điều kiện tối thiểu để chạy demo. Lưu ý v20 đòi Node 20.11.1 trở lên — cũ hơn là không chạy.
 
 - Angular 20+
 - Node.js >=20.11.1 (drop Node 18)
+
+> **Tóm gọn 1 câu:** Cần Angular 20+ và Node 20.11.1+ — v20 không còn chơi với Node 18.
 
 ## Chạy thử
 

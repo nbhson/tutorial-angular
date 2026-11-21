@@ -1,0 +1,12 @@
+<!-- 1. @let — Đơn giản nhất ✅ -->
+@let user = user$ | async;
+<div>{{ user.name }}</div>
+
+<!-- 2. *ngIf as — Verbose -->
+<div *ngIf="user$ | async as user">
+  <div>{{ user.name }}</div>
+</div>
+
+<!-- 3. Component getter — Phức tạp -->
+<!-- Component class: get user() { return this.user$ | async; } -->
+<div>{{ user.name }}</div>

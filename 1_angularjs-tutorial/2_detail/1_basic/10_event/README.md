@@ -1,6 +1,10 @@
 # Events
 
+Mục này nói về cách gắn "tai nghe" cho trang web — mỗi directive là một loại sự kiện mà AngularJS lắng nghe được. Đọc để biết khi người dùng click, gõ phím hay copy, thì nên dùng directive nào.
+
 Events in AngularJS can be added using the Directives mentioned below:
+
+Hãy hình dung mỗi directive dưới đây như một công tắc cảm ứng gắn ở một vị trí riêng trên trang: người dùng thực hiện đúng hành động, AngularJS lập tức chạy đoạn code bạn đã gắn vào đó.
 
 `ng-mousemove`: Movement of mouse leads to the execution of event.
 
@@ -30,6 +34,10 @@ Events in AngularJS can be added using the Directives mentioned below:
 
 ng-show = false: comment và ẩn element
 
+Giống như kéo rèm che: phần tử vẫn còn ở đó, chỉ là mắt thường không nhìn thấy nữa.
+
 ## ng-hide
 
 ng-show = true: add class ng-hide
+
+> **Tóm gọn 1 câu:** AngularJS cho sẵn trọn bộ directive `ng-*` để phản hồi mọi thao tác của người dùng — từ click, gõ phím đến copy/cut — còn `ng-show`/`ng-hide` thì ẩn hiện phần tử theo giá trị true/false.

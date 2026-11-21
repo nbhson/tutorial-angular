@@ -1,0 +1,9 @@
+{
+  "angularCompilerOptions": {
+    "extendedDiagnostics": {
+      "checks": {
+        "unusedStandaloneImports": "warning"
+      }
+    }
+  }
+}

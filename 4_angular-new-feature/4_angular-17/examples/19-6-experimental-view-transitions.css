@@ -1,0 +1,7 @@
+/* CSS custom transitions */
+::view-transition-old(photo-detail) {
+  animation: fade-out 300ms ease-in;
+}
+::view-transition-new(photo-detail) {
+  animation: fade-in 300ms ease-out;
+}

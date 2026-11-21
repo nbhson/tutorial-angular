@@ -1,0 +1,20 @@
+<!-- @if / @else — logic điều kiện -->
+@if (isLoggedIn()) {
+  <p>Xin chào</p>
+} @else {
+  <p>Vui lòng đăng nhập</p>
+}
+
+<!-- @for — logic lặp -->
+@for (item of items(); track item.id) {
+  <li>{{ item.name }}</li>
+}
+
+<!-- Pipe — logic transform -->
+<p>{{ price | currency:'VND' }}</p>
+
+<!-- Ternary — logic điều kiện inline -->
+<p>{{ isLoggedIn ? 'Đã đăng nhập' : 'Chưa đăng nhập' }}</p>
+
+<!-- Method call — logic trong template -->
+<p>{{ formatName(user) }}</p>

@@ -4,83 +4,27 @@
 
 Angular 19 cập nhật `toSignal()` trong `@angular/core/rxjs-interop` với hỗ trợ **custom equality function**. Điều này cho phép kiểm soát chính xác khi nào signal được update từ Observable, tránh các render không cần thiết.
 
+Ví von: bạn nhận hàng giao về nhà mỗi ngày, nhưng nếu lô hàng y hệt lô hôm trước thì khỏi cần mở kho — bạn từ chối nhập để khỏi phải xếp lại kệ. Custom equality chính là "quy tắc nhận hàng" đó: giống nhau thì skip, khác nhau mới update.
+
 ## Vấn đề giải quyết
 
-```ts
-// ❌ Trước Angular 19 — mỗi emission đều trigger update
-const array$ = new Subject<number[]>();
-const array = toSignal(array$, { initialValue: [] });
+Mục này cho thấy tại sao mặc định của `toSignal()` gây render thừa, và cách custom equality "gom gọn" lại.
 
-array$.next([1, 2, 3]);
-array$.next([1, 2, 3]); // Trigger update dù giá trị giống hệt!
-```
+> 📄 **Code ví dụ:** [`examples/01-van-e-giai-quyet.ts`](examples/01-van-e-giai-quyet.ts)
 
-```ts
-// ✅ Angular 19 — custom equality function
-const array = toSignal(array$, {
-  initialValue: [],
-  equal: (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
-});
-array$.next([1, 2, 3]);
-array$.next([1, 2, 3]); // Không trigger update!
-```
+> 📄 **Code ví dụ:** [`examples/02-van-e-giai-quyet.ts`](examples/02-van-e-giai-quyet.ts)
+
+> **Tóm gọn 1 câu:** Custom equality cho `toSignal()` giúp bạn tự định nghĩa "gọi là giống nhau" — giống thì không update, khỏi render thừa.
 
 ## Cú pháp
 
-```ts
-toSignal<T>(observable: Observable<T>, options?: {
-  initialValue?: T;
-  equal?: (a: T, b: T) => boolean;  // ← Custom equality mới
-  injector?: Injector;
-}): Signal<T>
-```
+> 📄 **Code ví dụ:** [`examples/03-cu-phap.ts`](examples/03-cu-phap.ts)
 
 ## Files trong project
 
 ### `src/app/app.component.ts` — Demo chi tiết
 
-```ts
-import { Component, computed, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Subject } from 'rxjs';
-
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html',
-  imports: [JsonPipe]
-})
-export class AppComponent implements OnInit {
-  arraySubject$ = new Subject<number[]>();
-  number = signal<number>(1);
-
-  // Custom equality function — so sánh content của array
-  arraysAreEqual = (a: number[], b: number[]): boolean => {
-    return a.length === b.length && a.every((val, index) => val === b[index]);
-  };
-
-  // toSignal với custom equality
-  array = toSignal(this.arraySubject$, {
-    initialValue: [1, 2, 3],
-    equal: this.arraysAreEqual
-  });
-
-  // Computed signal — chỉ chạy lại khi array thực sự thay đổi
-  checkComputed = computed(() => {
-    console.log('trigger computed');
-    return this.array();
-  });
-
-  ngOnInit() {
-    this.arraySubject$.next([1, 2, 3]); // Không update — giống initialValue
-    this.arraySubject$.next([1, 2, 3]); // Không update — giống giá trị trước
-    this.arraySubject$.next([1, 2, 4]); // ✅ Update — khác giá trị
-
-    setTimeout(() => {
-      this.number.set(2); // Trigger computed riêng
-    }, 3000);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-src-app-app-component-ts-demo-chi-tiet.ts`](examples/04-src-app-app-component-ts-demo-chi-tiet.ts)
 
 ## Flow diagram
 
@@ -103,6 +47,8 @@ Custom equality function
 | `[1,2,3]` (giống prev) | Update → render | Skip → **no render** |
 | `[1,2,4]` (khác) | Update → render | Update → render |
 
+> **Cách đọc bảng này:** mỗi dòng là một lần Observable phát giá trị; so sánh cột giữa (mặc định — luôn render) và cột phải (custom equality — chỉ render khi thực sự khác). Hai dòng đầu là chỗ tiết kiệm được.
+
 ## Khi nào dùng custom equality?
 
 - **Array signals** từ Observable (so sánh shallow)
@@ -110,34 +56,11 @@ Custom equality function
 - **Immutable data** patterns (Redux/NgRx stores)
 - **Performance optimization** — giảm renders không cần thiết
 
+> **Tóm gọn 1 câu:** Dùng custom equality khi Observable hay phát giá trị "giống hệt lần trước" — nó là cổng chặn render thừa hiệu quả nhất.
+
 ## API liên quan hay bị thiếu: `outputToObservable()` + `rxResource()`
 
-```ts
-import { outputToObservable } from '@angular/core/rxjs-interop';
-import { rxResource } from '@angular/core/rxjs-interop';
-
-// 1. outputToObservable() — NEW v19: biến component `output()` thành Observable
-export class ChildComponent {
-  userSelected = output<string>();
-}
-export class ParentComponent {
-  @ViewChild(ChildComponent) child!: ChildComponent;
-  ngAfterViewInit() {
-    outputToObservable(this.child.userSelected).subscribe((id) =>
-      console.log('selected', id)
-    );
-  }
-}
-
-// 2. rxResource() — NEW v19 (experimental): resource chuyên cho Observable/stream
-// thay vì loader Promise như resource()
-users = rxResource({
-  request: () => this.userId(),   // v19 key `request` (v20 rename `params`)
-  loader: ({ request }) => this.http.get<User>(`/api/users/${request}`),
-});
-const list = this.users.value;       // Signal<User | undefined>
-const loading = this.users.isLoading;
-```
+> 📄 **Code ví dụ:** [`examples/05-api-lien-quan-hay-bi-thieu-outputtoobservable-rxresource.ts`](examples/05-api-lien-quan-hay-bi-thieu-outputtoobservable-rxresource.ts)
 
 > `rxResource()` là cầu nối giữa `resource()` (Promise loader) và `httpResource()` (HttpClient chuyên dụng, hoàn thiện ở v20). Nếu demo chỉ nhắc `toSignal.equal` sẽ thiếu 2 API quan trọng của v19.
 

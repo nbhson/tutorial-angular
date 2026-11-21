@@ -1,0 +1,13 @@
+<!-- Parent: fill specific slots -->
+<app-dialog>
+  <ng-slot name="header">
+    <h2>Confirm Delete</h2>
+  </ng-slot>
+
+  <p>Are you sure you want to delete this item?</p>
+
+  <ng-slot name="footer">
+    <button (click)="cancel()">Cancel</button>
+    <button (click)="confirm()">Delete</button>
+  </ng-slot>
+</app-dialog>

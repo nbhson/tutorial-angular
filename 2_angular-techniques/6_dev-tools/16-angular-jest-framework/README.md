@@ -4,7 +4,9 @@
 
 ## Vitest là runner mặc định
 
-Từ **Angular v21**, **Vitest** là test runner **mặc định** cho project mới (`ng new`) — thay thế Karma/Jasmine (deprecated từ v20, xoá hoàn toàn ở v21+). Lý do:
+Mục này nói về "cỗ máy chạy test" mới của Angular. Đọc để hiểu vì sao cả hệ sinh thái chuyển sang Vitest — và bạn cũng nên vậy.
+
+Từ **Angular v21**, **Vitest** là test runner **mặc định** cho project mới (`ng new`) — thay thế Karma/Jasmine (deprecated từ v20, xoá hoàn toàn ở v21+). Ví von: Karma thời chạy test bằng browser thật giống khởi động cả xe buýt để đi mua báo; Vitest chạy trên Node, nhẹ như xe đạp — phóng đi ngay lập tức. Lý do:
 
 - Chạy trên **Node + Vite**, không cần browser thật (Chromedriver, headless Chrome) → khởi động gần như tức thì.
 - Watch mode và HMR nhanh hơn nhiều lần so với Karma.
@@ -13,169 +15,37 @@ Từ **Angular v21**, **Vitest** là test runner **mặc định** cho project m
 
 > Thứ tự sử dụng: **Vitest (mặc định v21+)** → Jest (tùy chọn v21) → Karma (đã xoá khỏi v21).
 
+> **Tóm gọn 1 câu:** Vitest là runner mặc định từ v21: chạy trên Node nên nhanh tức thì, API giống Jest nên test cũ chuyển gần như không đổi.
+
 ## Project mới (Angular v22)
 
-```bash
-ng new my-app
-# Vitest được cài sẵn — chạy được ngay
-ng test
-```
+Mục này nói về bộ test có sẵn khi khởi tạo project mới. Đọc để biết Angular 22 đã cấu hình sẵn gì cho bạn.
 
-```json
-// angular.json (mặc định v22)
-{
-  "projects": {
-    "my-app": {
-      "architect": {
-        "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "buildTarget": "::development",
-            "watch": false,
-            "coverage": true
-          }
-        }
-      }
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-project-moi-angular-v22.sh`](examples/01-project-moi-angular-v22.sh)
+
+> 📄 **Code ví dụ:** [`examples/02-project-moi-angular-v22.json`](examples/02-project-moi-angular-v22.json)
 
 ## Ví dụ test cơ bản
 
-```typescript
-// app.component.spec.ts
-import { TestBed } from '@angular/core/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
-import { AppComponent } from './app.component';
-
-describe('AppComponent', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [AppComponent],
-      providers: [provideZonelessChangeDetection()],
-    }).compileComponents();
-  });
-
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    expect(fixture.componentInstance).toBeTruthy();
-  });
-
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello');
-  });
-});
-```
+> 📄 **Code ví dụ:** [`examples/03-vi-du-test-co-ban.ts`](examples/03-vi-du-test-co-ban.ts)
 
 ## Matchers (giữ nguyên từ Jest/Jasmine)
 
-```typescript
-// Tham trị
-expect(a).toBe(5);             // Object.is
-// Tham chiếu
-expect(obj).toEqual({ a: 1 }); // deep equal
-
-// Truthiness
-expect(x).toBeNull();
-expect(x).toBeUndefined();
-expect(x).toBeTruthy();
-expect(x).toBeFalsy();
-expect(x).not.toBeTruthy();
-
-// Số
-expect(n).toBeGreaterThan(3);
-expect(n).toBeGreaterThanOrEqual(3.5);
-expect(x).toBeLessThan(5);
-
-// Chuỗi
-expect('Angular v22').toMatch(/v22/);
-expect('hello world').toContain('world');
-
-// Array/iterable
-expect([1, 2, 3]).toContain(2);
-
-// Exception
-expect(() => dangerousFn()).toThrow();
-expect(() => parse('bad')).toThrow(InvalidFormatError);
-```
+> 📄 **Code ví dụ:** [`examples/04-matchers-giu-nguyen-tu-jest-jasmine.ts`](examples/04-matchers-giu-nguyen-tu-jest-jasmine.ts)
 
 ## Async testing
 
-```typescript
-// async/await
-test('tải user', async () => {
-  const user = await userService.find(1);
-  expect(user.name).toBe('An');
-});
-
-// resolves / rejects
-await expect(fetchData()).resolves.toBe('ok');
-await expect(fetchData()).rejects.toMatch('error');
-
-// Vitest timers (thay thế jest.useFakeTimers)
-import { vi } from 'vitest';
-vi.useFakeTimers();
-setTimeout(() => callback(), 1000);
-vi.advanceTimersByTime(1000);
-```
+> 📄 **Code ví dụ:** [`examples/05-async-testing.ts`](examples/05-async-testing.ts)
 
 ## Test component với signals (Angular 22)
 
-```typescript
-import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
-
-describe('CounterComponent', () => {
-  it('tăng giá trị khi click', async () => {
-    await TestBed.configureTestingModule({
-      imports: [CounterComponent],
-      providers: [provideZonelessChangeDetection()],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(CounterComponent);
-    await fixture.whenStable();
-
-    const btn = fixture.nativeElement.querySelector('button');
-    btn.click();
-    await fixture.whenStable();
-
-    expect(fixture.nativeElement.textContent).toContain('1');
-  });
-});
-```
+> 📄 **Code ví dụ:** [`examples/06-test-component-voi-signals-angular-22.ts`](examples/06-test-component-voi-signals-angular-22.ts)
 
 > Với zoneless testing, `fixture.detectChanges()` trở thành không bắt buộc — Angular tự kích hoạt CD qua signal. `await fixture.whenStable()` là cách đợi async renderer hoàn tất.
 
 ## TestBed — DI và mock
 
-```typescript
-describe('UserService', () => {
-  let service: UserService;
-  let httpMock: HttpTestingController;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(), // thay thế HttpTestingController cũ
-      ],
-    });
-    service = TestBed.inject(UserService);
-    httpMock = TestBed.inject(HttpTestingController);
-  });
-
-  it('gọi API đúng endpoint', () => {
-    service.getAll().subscribe();
-    const req = httpMock.expectOne('/api/users');
-    expect(req.request.method).toBe('GET');
-    req.flush([{ id: 1, name: 'An' }]);
-  });
-});
-```
+> 📄 **Code ví dụ:** [`examples/07-testbed-di-va-mock.ts`](examples/07-testbed-di-va-mock.ts)
 
 ## So sánh Karma / Jest / Vitest
 
@@ -188,29 +58,23 @@ describe('UserService', () => {
 | Coverage | Phải cấu hình | `--coverage` | `ng test --coverage` |
 | Snapshot | Không | ✅ | ✅ |
 
+> **Cách đọc bảng này:** so ngang từng dòng giữa ba runner; cột **Vitest** là đích đến — lưu ý hai dòng "Tốc độ khởi động" và "HMR cho test" là lý do chính khiến Karma bị loại khỏi Angular v21.
+
 ## Di chuyển từ Jest sang Vitest
 
-```bash
-# Angular cung cấp schematic chuyển đổi (từ v21)
-ng generate @schematics/angular:refactor-jasmine-vitest  # Jasmine→Vitest
-ng update @angular/cli@22                                # migration tự động
-```
+> 📄 **Code ví dụ:** [`examples/08-di-chuyen-tu-jest-sang-vitest.sh`](examples/08-di-chuyen-tu-jest-sang-vitest.sh)
 
 Xoá config Jest cũ (`jest.config.ts`, `setup-jest.ts`), Vitest dùng `vite.config`/`angular.json` — không cần file config riêng cho case chuẩn.
 
-```bash
-# Gỡ jest-related packages nếu có
-npm uninstall jest @types/jest jest-preset-angular @types/jest
-```
+> 📄 **Code ví dụ:** [`examples/09-di-chuyen-tu-jest-sang-vitest.sh`](examples/09-di-chuyen-tu-jest-sang-vitest.sh)
+
+> **Tóm gọn 1 câu:** Chuyển từ Jest sang Vitest gần như chỉ là đổi import và xoá config cũ — API test giữ nguyên.
 
 ## Debug một test cụ thể
 
-```bash
-ng test --include='**/user.service.spec.ts'
-ng test --watch            # chạy lại khi file đổi
-ng test --coverage         # tính độ bao phủ
-ng test --browsers=chromium  # nếu chạy với browser mode
-```
+Mục này nói về cách soi một test đang đỏ. Đọc để có vài "kính lúp" hữu dụng khi test failure không rõ nguyên nhân.
+
+> 📄 **Code ví dụ:** [`examples/10-debug-mot-test-cu-the.sh`](examples/10-debug-mot-test-cu-the.sh)
 
 ## Lỗi thường gặp
 
@@ -218,6 +82,8 @@ ng test --browsers=chromium  # nếu chạy với browser mode
 - **"document is not defined"** — cần bật môi trường jsdom/happy-dom trong Vitest config (schematic đã cấu hình, chỉ cần biết khi tự viết).
 - **Test service qua HttpClient không chạy** — thiếu `provideHttpClientTesting()` trong providers.
 - **Timeout khi test async** — dùng `await fixture.whenStable()` thay vì chỉ `fixture.detectChanges()`.
+
+> **Tóm gọn 1 câu:** Lỗi test mới thường xoay quanh zoneless và thiếu provider — rà `provideZonelessChangeDetection()`, `provideHttpClientTesting()` và `whenStable()` trước khi lo lắng.
 
 ## Checklist
 

@@ -1,0 +1,12 @@
+<div 
+  *viewContainer="view$ | async;
+  main mainTmp;
+  error errorTmp;
+  loading loaderTmp">
+</div>
+
+<ng-template #mainTmp let-v="view">...</ng-template>
+
+<ng-template #errorTmp let-v="view">...</ng-template>
+
+<ng-template #loaderTmp>...</ng-template>

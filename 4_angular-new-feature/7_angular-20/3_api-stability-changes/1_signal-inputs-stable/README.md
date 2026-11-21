@@ -5,21 +5,9 @@
 
 ## API mới
 
-```typescript
-import { Component, input } from '@angular/core';
+Mục này giới thiệu cú pháp `input()` — thay vì gán trực tiếp qua decorator, giờ bạn tạo một signal có sẵn.
 
-@Component({
-  selector: 'app-user',
-  template: `
-    <p>{{ name() }}</p>
-    <p>{{ age() }}</p>
-  `
-})
-export class UserComponent {
-  name = input<string>();         // Optional
-  age = input.required<number>(); // Required
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts)
 
 **Thay đổi so với trước:**
 
@@ -30,7 +18,11 @@ export class UserComponent {
 | `@Input({ alias: 'userName' })` | `name = input<string>({ alias: 'userName' })` |
 | Property binding | Signal binding |
 
+> **Cách đọc bảng này:** đọc theo từng cặp cột — mỗi dòng là cùng một nhu cầu (default, required, alias) viết theo kiểu cũ bên trái và kiểu signal bên phải.
+
 ## Tại sao cần feature này?
+
+Mục này nêu 5 "nỗi đau" của `@Input` cũ mà `input()` chữa được. Đọc để hiểu vì sao nên chuyển.
 
 | Vấn đề với `@Input` | Giải pháp với `input()` |
 |---|---|
@@ -40,114 +32,39 @@ export class UserComponent {
 | Không thể compose | Dùng `linkedSignal()` |
 | `@Input` decorator | Functional API gọn hơn |
 
+> **Cách đọc bảng này:** cột trái là điểm yếu của `@Input` decorator, cột phải là cách `input()` xử lý đúng điểm yếu đó — đọc theo cặp từng dòng.
+
+> **Tóm gọn 1 câu:** `input()` biến input thành signal: type-safe, tự reactive, khỏi viết `ngOnChanges` — như nâng cấp khóa cơ lên khóa từ.
+
 ## Ví dụ thực tế
+
+Năm ví dụ dưới đây đi từ basic tới parent component, mỗi cái minh họa một khả năng của `input()`.
 
 ### 1. Basic Input
 
-```typescript
-import { Component, input, computed } from '@angular/core';
-
-@Component({
-  selector: 'app-user-card',
-  template: `
-    <div class="card">
-      <h3>{{ name() }}</h3>
-      <p>Age: {{ age() }}</p>
-      <p>Adult: {{ isAdult() ? 'Yes' : 'No' }}</p>
-    </div>
-  `
-})
-export class UserCardComponent {
-  name = input<string>('Unknown');
-  age = input<number>(0);
-
-  // Computed từ input
-  isAdult = computed(() => this.age() >= 18);
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-1-basic-input.ts`](examples/02-1-basic-input.ts)
 
 ### 2. Required Input
 
-```typescript
-@Component({
-  selector: 'app-product',
-  template: `
-    <h2>{{ title() }}</h2>
-    <p>{{ formatPrice() }}</p>
-  `
-})
-export class ProductComponent {
-  title = input.required<string>();
-  price = input.required<number>();
-
-  formatPrice = computed(() => `$${this.price().toFixed(2)}`);
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-2-required-input.ts`](examples/03-2-required-input.ts)
 
 ### 3. Input với Transform
 
-```typescript
-@Component({
-  selector: 'app-avatar',
-  template: `<img [src]="avatarUrl()" [alt]="name()" />`
-})
-export class AvatarComponent {
-  name = input.required<string>();
-
-  // Transform input
-  avatarUrl = computed(() =>
-    `/api/avatar/${encodeURIComponent(this.name())}`
-  );
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-3-input-voi-transform.ts`](examples/04-3-input-voi-transform.ts)
 
 ### 4. Input Alias
 
-```typescript
-@Component({
-  selector: 'app-dialog',
-  template: `
-    <div class="dialog" [class.open]="isOpen()">
-      <ng-content />
-    </div>
-  `
-})
-export class DialogComponent {
-  // Alias để backward compatibility
-  isOpen = input<boolean>(false, { alias: 'open' });
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-4-input-alias.ts`](examples/05-4-input-alias.ts)
 
 ### 5. Parent Component
 
-```html
-<!-- Template binding với signal inputs -->
-<app-user-card [name]="'John'" [age]="25" />
-<app-product [title]="'Laptop'" [price]="999" />
-<app-dialog [open]="isDialogVisible">
-  <p>Content here</p>
-</app-dialog>
-```
+> 📄 **Code ví dụ:** [`examples/06-5-parent-component.html`](examples/06-5-parent-component.html)
 
-```typescript
-@Component({
-  selector: 'app-parent',
-  imports: [UserCardComponent, ProductComponent, DialogComponent],
-  template: `
-    <app-user-card [name]="userName()" [age]="userAge()" />
-    <app-dialog [open]="showDialog()">
-      <p>Hello!</p>
-    </app-dialog>
-  `
-})
-export class ParentComponent {
-  userName = signal('Alice');
-  userAge = signal(30);
-  showDialog = signal(false);
-}
-```
+> 📄 **Code ví dụ:** [`examples/07-5-parent-component.ts`](examples/07-5-parent-component.ts)
 
 ## Flow chi tiết
+
+Mục này mô tả hành trình của dữ liệu từ parent tới DOM — đọc để hiểu tại sao mọi thứ tự cập nhật mà không cần code tay.
 
 ```
 Parent: [name]="'John'"
@@ -168,49 +85,19 @@ Computed signals recalculate
 DOM update
 ```
 
+> **Tóm gọn 1 câu:** Dữ liệu chảy một đường thẳng từ binding parent qua signal tới DOM, mọi bước giữa tự kích hoạt như domino.
+
 ## So sánh trước và sau Angular 20
+
+Hai đoạn code dưới đây viết cùng một component — cái trước rườm rà với `ngOnChanges`, cái sau gọn với `input()`.
 
 ### Trước Angular 20
 
-```typescript
-@Component({
-  selector: 'app-user',
-  template: `<p>{{ name }}</p>`
-})
-export class UserComponent implements OnInit, OnChanges {
-  @Input() name: string = '';
-  @Input() age: number = 0;
-
-  ngOnInit() {
-    console.log('Name:', this.name);
-  }
-
-  ngOnChanges(changes: SimpleChanges) {
-    if (changes['name']) {
-      console.log('Name changed to:', this.name);
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-truoc-angular-20.ts`](examples/08-truoc-angular-20.ts)
 
 ### Sau (dùng `input()` — đã stable trước v20)
 
-```typescript
-@Component({
-  selector: 'app-user',
-  template: `<p>{{ name() }}</p>`
-})
-export class UserComponent {
-  name = input<string>('');
-  age = input<number>(0);
-
-  constructor() {
-    effect(() => {
-      console.log('Name:', this.name());
-    });
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/09-sau-dung-input-a-stable-truoc-v20.ts`](examples/09-sau-dung-input-a-stable-truoc-v20.ts)
 
 **Lợi ích:**
 - ✅ Không cần `OnChanges` interface
@@ -221,11 +108,15 @@ export class UserComponent {
 
 ## Best practices
 
+Mục này là 5 quy tắc để chuyển sang `input()` an toàn — đặc biệt giữ alias khi cần backward compatibility.
+
 1. **Dùng `input()` thay `@Input()`** cho components mới
 2. **Dùng `input.required()`** cho required inputs
 3. **Dùng `computed()`** thay vì getters
 4. **Dùng `effect()`** thay vì `ngOnChanges`
 5. **Giữ backward compatibility** với alias khi cần
+
+> **Tóm gọn 1 câu:** Component mới cứ dùng `input()` + `input.required()`, các việc `ngOnChanges` từng làm giao lại cho `computed()`/`effect()`.
 
 ## Chạy thử
 

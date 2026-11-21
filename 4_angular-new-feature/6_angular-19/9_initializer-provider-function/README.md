@@ -6,38 +6,21 @@
 
 Angular 19 giới thiệu các helper functions mới: `provideAppInitializer()`, `provideEnvironmentInitializer()`, và `providePlatformInitializer()` — thay thế cách dùng `APP_INITIALIZER`, `ENVIRONMENT_INITIALIZER`, và `PLATFORM_INITIALIZER` tokens truyền thống.
 
+Ví von: cách cũ giống viết đơn xin bằng mẫu biểu nhiều lớp (token + multi + factory), cách mới là gọi thẳng điện thoại cho người phụ trách: "Chạy việc này trước khi mở cửa app nhé." Cùng một việc, ít giấy tờ hơn hẳn.
+
 ## Vấn đề giải quyết
 
-```ts
-// ❌ Cách cũ — verbose, dùng DI tokens
-providers: [
-  {
-    provide: APP_INITIALIZER,
-    useFactory: () => () => {
-      console.log('app initialized');
-    },
-    multi: true
-  }
-]
-```
+Mục này cho thấy bộ ba token cũ rườm rà thế nào và helper function mới gọn ra ra sao.
 
-```ts
-// ✅ Cách mới — clean, readable
-providers: [
-  provideAppInitializer(() => {
-    console.log('app initialized');
-  })
-]
-```
+> 📄 **Code ví dụ:** [`examples/01-van-e-giai-quyet.ts`](examples/01-van-e-giai-quyet.ts)
+
+> 📄 **Code ví dụ:** [`examples/02-van-e-giai-quyet.ts`](examples/02-van-e-giai-quyet.ts)
+
+> **Tóm gọn 1 câu:** Ba hàm `provide*Initializer()` thay cho ba token nhiều lớp giấy tờ — cùng công việc khởi tạo, nhưng viết ngắn và type-safe hơn.
 
 ## Cú pháp
 
-```ts
-// Signature đầy đủ — fn có thể sync hoặc async, nhận Injector context
-provideAppInitializer(fn: () => void | Promise<void>): EnvironmentProvider;
-provideEnvironmentInitializer(fn: () => void | Promise<void>): EnvironmentProvider;
-providePlatformInitializer(fn: () => void | Promise<void>): Provider;
-```
+> 📄 **Code ví dụ:** [`examples/03-cu-phap.ts`](examples/03-cu-phap.ts)
 
 > `APP_INITIALIZER` (và 2 token còn lại) đã **deprecated** từ v19 — vẫn chạy (backward compatible) nhưng nên migrate sang `provide*Initializer()`. Dùng schematic tự động:
 > ```bash
@@ -50,39 +33,7 @@ providePlatformInitializer(fn: () => void | Promise<void>): Provider;
 
 ### `src/app/app.config.ts` — Tất cả 3 loại initializer
 
-```ts
-import {
-  ApplicationConfig,
-  provideAppInitializer,
-  provideEnvironmentInitializer,
-  providePlatformInitializer,
-  provideZoneChangeDetection
-} from '@angular/core';
-import { provideRouter } from '@angular/router';
-import { routes } from './app.routes';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes),
-
-    // Environment initializer — chạy khi environment được init
-    provideEnvironmentInitializer(() => {
-      console.log('Environment initializer running...');
-    }),
-
-    // App initializer — chạy khi app start
-    provideAppInitializer(() => {
-      console.log('App initializer running...');
-    }),
-
-    // Platform initializer — chạy khi platform boot
-    providePlatformInitializer(() => {
-      console.log('Platform initializer running...');
-    }),
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/04-src-app-app-config-ts-tat-ca-3.ts`](examples/04-src-app-app-config-ts-tat-ca-3.ts)
 
 ## So sánh trước/sau
 
@@ -94,7 +45,11 @@ export const appConfig: ApplicationConfig = {
 | Async support | useFactory + Promise | Direct async/await |
 | Migration | Manual refactor | Built-in migration tool |
 
+> **Cách đọc bảng này:** mỗi dòng so sánh một mặt giữa cách token cũ và hàm helper mới; dòng "Readability" và "Async support" là nơi cải thiện cảm nhận rõ nhất khi viết code.
+
 ## Chi tiết từng loại
+
+Mục này giải thích từng initializer mới chạy "đúng lúc nào" — từ lúc app khởi động đến lúc platform boot, kèm use case phù hợp.
 
 ### provideAppInitializer
 
@@ -103,12 +58,7 @@ Chạy khi Angular app khởi tạo — phù hợp cho:
 - Initialize logging/analytics
 - Pre-fetch user data
 
-```ts
-provideAppInitializer(async () => {
-  const config = await fetch('/api/config');
-  AppConfig.set(await config.json());
-})
-```
+> 📄 **Code ví dụ:** [`examples/05-provideappinitializer.ts`](examples/05-provideappinitializer.ts)
 
 ### provideEnvironmentInitializer
 
@@ -116,11 +66,7 @@ Chạy khi specific environment được inject — phù hợp cho:
 - Setup environment-specific services
 - Register global event handlers
 
-```ts
-provideEnvironmentInitializer(() => {
-  console.log('Environment-specific setup');
-})
-```
+> 📄 **Code ví dụ:** [`examples/06-provideenvironmentinitializer.ts`](examples/06-provideenvironmentinitializer.ts)
 
 ### providePlatformInitializer
 
@@ -128,11 +74,9 @@ Chạy khi platform boot — phù hợp cho:
 - Platform-level initialization
 - Global DOM setup
 
-```ts
-providePlatformInitializer(() => {
-  console.log('Platform boot');
-})
-```
+> 📄 **Code ví dụ:** [`examples/07-provideplatforminitializer.ts`](examples/07-provideplatforminitializer.ts)
+
+> **Tóm gọn 1 câu:** Ba initializer chia ba tầng khởi động: Platform (boot sớm nhất) → Environment (khi service được inject) → App (trước khi app mở cửa).
 
 ## Lưu ý quan trọng
 
@@ -140,6 +84,8 @@ providePlatformInitializer(() => {
 - **Deprecated**: `APP_INITIALIZER` / `ENVIRONMENT_INITIALIZER` / `PLATFORM_INITIALIZER` tokens đã deprecated từ v19, vẫn hoạt động (backward compatible) nhưng không nên dùng cho code mới
 - **Execution order**: Platform → Environment → App
 - Tham khảo official: [Angular 19 Release Blog](https://blog.angular.dev/meet-angular-v19-7b29dfd05b84)
+
+> **Tóm gọn 1 câu:** Token cũ vẫn chạy nhưng đã bị đánh dấu "nghỉ hưu" — code mới hãy dùng `provide*Initializer()` và để migration tool lo phần chuyển đổi.
 
 ## Reference
 

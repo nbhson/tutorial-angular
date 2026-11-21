@@ -3,40 +3,21 @@
 > Nguồn: https://angular.dev/guide/animations — repo chỉ có `21-angular-routing-animation`, thiếu Animations API chính
 
 ## Tổng quan
-Animations API (`@angular/animations`) khai báo `trigger/state/style/transition/animate` ngay trong `@Component({ animations })`. Dùng `provideAnimationsAsync()` (khuyên dùng) thay `BrowserAnimationsModule` cũ.
+Animations API (`@angular/animations`) khai báo `trigger/state/style/transition/animate` ngay trong `@Component({ animations })`. Dùng `provideAnimationsAsync()` (khuyên dùng) thay `BrowserAnimationsModule` cũ. Ví von: hệ `trigger/state/transition` giống như "kịch bản chuyển cảnh phim" — state là trạng thái cảnh (đóng/mở), transition là cách máy quay di chuyển giữa hai cảnh, và `animate` là tốc độ của cú chuyển đó.
+
+> **Tóm gọn 1 câu:** Animations API cho bạn viết "kịch bản chuyển cảnh" ngay trong component bằng trigger/state/transition, và khởi tạo bằng `provideAnimationsAsync()`.
 
 ## Điểm chính
 - `trigger('openClose', [state('open', style({...})), transition('open <=> closed', animate('300ms')))])`
 - Bind trong template: `[@openClose]="isOpen() ? 'open' : 'closed'"`.
 - Route animations: bọc `[@routeAnimations]="o?.activatedRouteData"` + `query(':enter')`.
 
+> **Tóm gọn 1 câu:** Ba việc cần nắm: định nghĩa trigger với state + transition, bind trigger vào template bằng `[@triggerName]`, và gắn route animation qua dữ liệu route.
+
 ## Ví dụ Code
-```typescript
-import { trigger, state, style, transition, animate } from '@angular/animations';
+> 📄 **Code ví dụ:** [`examples/01-vi-du-code.ts`](examples/01-vi-du-code.ts)
 
-@Component({
-  selector: 'app-box',
-  animations: [
-    trigger('openClose', [
-      state('open', style({ height: '200px', opacity: 1 })),
-      state('closed', style({ height: '100px', opacity: 0.5 })),
-      transition('open <=> closed', animate('300ms ease-in-out')),
-    ]),
-  ],
-  template: `<div [@openClose]="isOpen() ? 'open' : 'closed'">...</div>`,
-})
-export class Box {
-  isOpen = signal(true);
-}
-```
-
-```typescript
-// app.config.ts — cách mới
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-export const appConfig: ApplicationConfig = {
-  providers: [provideAnimationsAsync()],
-};
-```
+> 📄 **Code ví dụ:** [`examples/02-vi-du-code.ts`](examples/02-vi-du-code.ts)
 
 ## Tham khảo
 - [Animations](https://angular.dev/guide/animations)

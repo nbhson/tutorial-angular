@@ -1,0 +1,8 @@
+<!-- Template - Angular check types -->
+<app-user [user]="{ name: 'John', age: 30 }"></app-user>
+
+<!-- ❌ Error: Property 'email' does not exist -->
+<app-user [user]="{ name: 'John', email: 'test' }"></app-user>
+
+<!-- ❌ Error: Type 'string' is not assignable to type 'number' -->
+<app-user [user]="{ name: 'John', age: '30' }"></app-user>

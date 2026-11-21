@@ -2,11 +2,13 @@
 
 ## Tổng quan
 
-Angular **Input Value Transforms** — tính năng cho phép transform input values khi chúng được set thông qua `booleanAttribute`/`numberAttribute` hoặc custom transform functions. Giải quyết bài toán common type mismatch khi sử dụng attribute syntax trong templates.
+Angular **Input Value Transforms** — tính năng cho phép transform input values khi chúng được set thông qua `booleanAttribute`/`numberAttribute` hoặc custom transform functions. Giải quyết bài toán common type mismatch khi sử dụng attribute syntax trong templates. Ví von: khách đưa tiền USD hay VND cô thu ngân cũng đổi ra một loại tiền để sổ sách thống nhất.
 
 > Attribution đúng: `@Input({transform})` có từ v16.1. Trong v17 vẫn là decorator-based. Signal `input()` với `transform` option mới là v17.2 developer preview.
 
 Trước đây, nếu component có `@Input() expanded: boolean`, việc sử dụng `<my-expander expanded/>` sẽ lỗi vì Angular truyền string `"expanded"` thay vì boolean `true`.
+
+> **Tóm gọn 1 câu:** Input transforms tự đổi kiểu giá trị ngay lúc gán — giúp component khỏi nhận dữ liệu "lạc quẻ" từ attribute template.
 
 ## Cấu trúc files
 
@@ -39,26 +41,7 @@ Trước đây, nếu component có `@Input() expanded: boolean`, việc sử d�
 
 Đây là file chính demo tính năng Input Value Transforms:
 
-```ts
-import { booleanAttribute, Component, Input, OnChanges, SimpleChanges } from '@angular/core';
-
-@Component({
-  selector: 'app-child',
-  templateUrl: './child.component.html',
-  styleUrls: ['./child.component.scss']
-})
-export class ChildComponent implements OnChanges {
-  // Cũ syntax — sẽ lỗi khi dùng <app-child expanded/>
-  // @Input() expanded = false;
-
-  // New syntax — transform string → boolean tự động
-  @Input({ transform: booleanAttribute }) expanded: boolean = false;
-
-  ngOnChanges(changes: SimpleChanges): void {
-    console.log(this.expanded);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-src-app-components-child-child-component-ts-component.ts`](examples/01-src-app-components-child-child-component-ts-component.ts)
 
 **Giải thích:**
 - `booleanAttribute` — Transform tự động: có attribute → `true`, không có → `false`
@@ -70,23 +53,19 @@ export class ChildComponent implements OnChanges {
 
 Hiển thị giá trị expanded:
 
-```html
-<p>
-  child works! {{expanded}}
-</p>
-```
+> 📄 **Code ví dụ:** [`examples/02-src-app-components-child-child-component-html-child.html`](examples/02-src-app-components-child-child-component-html-child.html)
 
 ### `src/app/app.component.html` — Root Template
 
 Sử dụng boolean attribute syntax — giờ đã hoạt động đúng:
 
-```html
-<app-child expanded/>
-```
+> 📄 **Code ví dụ:** [`examples/03-src-app-app-component-html-root-template.html`](examples/03-src-app-app-component-html-root-template.html)
 
 **Kết quả:** `expanded = true` (string "expanded" được transform thành boolean `true`)
 
 ## How it works
+
+Mục này nói về cơ chế chuyển đổi bên dưới — đọc để hiểu vì sao attribute giờ không còn gây lỗi.
 
 ```
 Cũ syntax:
@@ -98,64 +77,47 @@ New syntax với transform:
   <app-child [expanded]="true"/> → expanded = true       →  Vẫn OK
 ```
 
+> **Tóm gọn 1 câu:** Transform đứng giữa template và component như phiên dịch: string `"expanded"` được dịch ra boolean `true` trước khi vào component.
+
 ## Built-in Transforms
+
+Mục này giới thiệu hai bộ chuyển đổi có sẵn. Đọc để biết Angular đã lo sẵn những kiểu phổ biến nhất.
 
 ### `booleanAttribute`
 
-```ts
-@Input({ transform: booleanAttribute }) required: boolean = false;
-```
+> 📄 **Code ví dụ:** [`examples/04-booleanattribute.ts`](examples/04-booleanattribute.ts)
 
-```html
-<!-- Cú pháp attribute -->
-<my-input required />      <!-- required = true -->
-<my-input />               <!-- required = false -->
-<my-input [required]="false"/>  <!-- required = false -->
-```
+> 📄 **Code ví dụ:** [`examples/05-booleanattribute.html`](examples/05-booleanattribute.html)
 
 ### `numberAttribute`
 
-```ts
-@Input({ transform: numberAttribute }) count: number = 0;
-```
+> 📄 **Code ví dụ:** [`examples/06-numberattribute.ts`](examples/06-numberattribute.ts)
 
-```html
-<my-counter count="5" />   <!-- count = 5 (number) -->
-<my-counter />             <!-- count = 0 (default) -->
-```
+> 📄 **Code ví dụ:** [`examples/07-numberattribute.html`](examples/07-numberattribute.html)
 
 > Note: chỉ có `booleanAttribute` / `numberAttribute` built-in — không có `stringAttribute`.
 
+> **Tóm gọn 1 câu:** Hai bộ chuyển đổi built-in là `booleanAttribute` (có attribute = true) và `numberAttribute` (string → number).
+
 ## Custom Transform Functions
 
-```ts
-// Custom transform: uppercase string
-function uppercaseTransform(value: string): string {
-  return value?.toUpperCase() ?? '';
-}
+Mục này nói về cách tự viết bộ chuyển đổi khi hai cái built-in không đủ.
 
-@Component({...})
-export class MyComponent {
-  @Input({ transform: uppercaseTransform }) name: string = '';
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-custom-transform-functions.ts`](examples/08-custom-transform-functions.ts)
 
-```html
-<my-component name="hello" />  <!-- name = "HELLO" -->
-```
+> 📄 **Code ví dụ:** [`examples/09-custom-transform-functions.html`](examples/09-custom-transform-functions.html)
+
+> **Tóm gọn 1 câu:** Tự viết transform cũng đơn giản: nhận value, trả về value đã đổi kiểu — như tự mời phiên dịch riêng.
 
 ## Signal Input với Transform (v17.2+ preview)
 
-```ts
-import { booleanAttribute, Component, input } from '@angular/core';
+Mục này nói về cách dùng transform với signal input mới.
 
-@Component({ selector: 'my-expander', template: `...` })
-export class Expander {
-  readonly expanded = input(false, { transform: booleanAttribute });
-}
-```
+> 📄 **Code ví dụ:** [`examples/10-signal-input-voi-transform-v17-2-preview.ts`](examples/10-signal-input-voi-transform-v17-2-preview.ts)
 
 ## So sánh Cũ vs Mới
+
+Mục này đặt hai cách khai báo cạnh nhau để đối chiếu nhanh.
 
 | Cũ Syntax | New Syntax với Transform |
 |-----------|--------------------------|
@@ -164,7 +126,13 @@ export class Expander {
 | `<expander [expanded]="true"/>` | `<expander [expanded]="true"/>` — Vẫn OK |
 | Không thể dùng attribute syntax | Dùng được attribute syntax |
 
+> **Cách đọc bảng này:** mỗi dòng là một tình huống viết template — cột trái là hành vi cũ (dòng nào cũng lộ điểm yếu), cột phải là hành vi khi thêm transform.
+
+> **Tóm gọn 1 câu:** Thêm một option `transform` vào `@Input` là attribute syntax dùng được ngay, trong khi property binding vẫn hoạt động như cũ.
+
 ## Lưu ý quan trọng
+
+Mục này gom các quy tắc dùng transforms cần nhớ.
 
 1. **`booleanAttribute`** — Attribute có mặt = `true`, không có = `false`
 2. **`numberAttribute`** — Convert string sang number, invalid = default value
@@ -172,12 +140,11 @@ export class Expander {
 4. **Vẫn tương thích Cũ syntax** — `[expanded]="true"` vẫn hoạt động
 5. **Signal input style (v17.2+ preview):** `readonly expanded = input(false, { transform: booleanAttribute });`
 
+> **Tóm gọn 1 câu:** Nhớ ba điều: boolean theo sự hiện diện của attribute, number convert với fallback, và cú pháp cũ vẫn chạy ngon.
+
 ## Cách sử dụng
 
-```bash
-npm install
-ng serve
-```
+> 📄 **Code ví dụ:** [`examples/11-cach-su-dung.sh`](examples/11-cach-su-dung.sh)
 
 ## Tài liệu tham khảo
 

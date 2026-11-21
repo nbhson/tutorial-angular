@@ -3,7 +3,7 @@
 > Nguồn: https://angular.dev/ai/design-patterns
 
 ## Tổng quan
-Patterns chuẩn để AI (và dev) sinh code Angular hiện đại: signal-first, container/presentation, `resource` cho async, Signal Forms.
+Patterns chuẩn để AI (và dev) sinh code Angular hiện đại: signal-first, container/presentation, `resource` cho async, Signal Forms. Ví von: đây là "khung nhà chuẩn" — dùng đúng khung thì AI (cũng như đồng nghiệp mới) dựng lên cái gì cũng ngay ngắn, dễ mở rộng.
 
 ## Điểm chính
 - Async data: `resource()`/`httpResource()` (stable v22) thay `subscribe` thủ công trong component.
@@ -11,31 +11,12 @@ Patterns chuẩn để AI (và dev) sinh code Angular hiện đại: signal-firs
 - Forms: Signal Forms `form()` + typed validators (stable v22) thay `FormGroup` cũ cho form mới.
 - DI: `inject()` + `@Service` (v22) thay constructor injection dài.
 
+> **Tóm gọn 1 câu:** Bốn pattern hiện đại cho AI sinh code đúng chuẩn: `resource()` cho async, signal family cho state, Signal Forms cho form, `inject()` cho DI.
+
 ## Ví dụ Code
-```typescript
-// ❌ Pattern cũ AI hay sinh
-export class Users implements OnInit {
-  users: User[] = [];
-  ngOnInit() { this.http.get<User[]>('/api/users').subscribe(u => this.users = u); }
-}
+> 📄 **Code ví dụ:** [`examples/01-vi-du-code.ts`](examples/01-vi-du-code.ts)
 
-// ✅ Pattern chuẩn v22
-export class Users {
-  private http = inject(HttpClient);
-  users = httpResource<User[]>(() => '/api/users');
-  // template: @if (users.isLoading()) {...} @else { @for (u of users.value() ?? []; ...) }
-}
-```
-
-```typescript
-// linkedSignal với set tùy biến (v22)
-const celsius = signal(25);
-const fahrenheit = linkedSignal({
-  source: celsius,
-  computation: c => c * 9/5 + 32,
-  set: (f, rawSet) => rawSet((f - 32) * 5/9), // viết ngược về source
-});
-```
+> 📄 **Code ví dụ:** [`examples/02-vi-du-code.ts`](examples/02-vi-du-code.ts)
 
 ## Tham khảo
 - [Design Patterns](https://angular.dev/ai/design-patterns)

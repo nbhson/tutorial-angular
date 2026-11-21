@@ -1,0 +1,5 @@
+@if (condition) {
+  @let value = 1;
+  <p>{{ value }}</p>  <!-- ✅ OK -->
+}
+<p>{{ value }}</p>  <!-- ❌ Error: value không tồn tại -->

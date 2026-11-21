@@ -2,136 +2,55 @@
 
 > Standalone APIs officially stable - không còn developer preview. Đủ tự tin dùng production.
 
+Ví von: nếu v14 standalone là "thời tập sự chạy thử", thì v15 là lúc nhận bằng lái chính thức — đầy đủ tính năng, đủ tự tin chạy đường đua production.
+
 ## Tổng quan
+
+Mục này chốt lại ý nghĩa của cột mốc "stable". Đọc để hiểu vì sao đây là tín hiệu an toàn để đưa standalone vào app thật.
 
 Standalone Components giới thiệu ở Angular 14 nay đã stable trong Angular 15. Đủ tự tin để dùng production và tích hợp với toàn bộ hệ sinh thái Angular.
 
+> **Tóm gọn 1 câu:** Standalone từ "chạy thử" đã lên "chính thức": dùng production được, hòa nhập tốt với toàn bộ hệ sinh thái Angular.
+
 ## Bootstrap Application
 
-```ts
-import { bootstrapApplication } from '@angular/platform-browser';
-import { AppComponent } from './app/app.component';
-import { appRoutes } from './app/app.routes';
+Mục này nói về cách khởi động app standalone — bootstrap thẳng component gốc, không cần AppModule trung gian.
 
-// Không cần NgModule
-// Lưu ý v15: provideHttpClient() gốc chỉ có withInterceptorsFromDi()/withLegacyInterceptors,
-// withInterceptors(fn[]) hoàn thiện từ 15.1+. withFetch()/withXhr() KHÔNG có trong v15
-// (fetch thành default từ ~v18). Đừng copy withFetch() vào project v15 thật.
-bootstrapApplication(AppComponent, {
-  providers: [
-    provideRouter(appRoutes),
-    provideHttpClient(withInterceptors([authInterceptor]))
-  ]
-});
-```
+> 📄 **Code ví dụ:** [`examples/01-bootstrap-application.ts`](examples/01-bootstrap-application.ts)
 
 ## Router với Standalone
 
-```ts
-// app.routes.ts
-import { Routes } from '@angular/router';
+Mục này ghép standalone với router — hai mảnh ghép giờ ăn khớp trơn tru.
 
-export const routes: Routes = [
-  {
-    path: '',
-    loadComponent: () => import('./home/home.component')
-      .then(m => m.HomeComponent)
-  },
-  {
-    path: 'products',
-    loadComponent: () => import('./products/products.component')
-      .then(m => m.ProductsComponent)
-  },
-  {
-    path: 'admin',
-    loadChildren: () => import('./admin/admin.routes')
-      .then(m => m.adminRoutes)
-  }
-];
-
-// main.ts
-bootstrapApplication(AppComponent, {
-  providers: [
-    provideRouter(routes)
-  ]
-});
-```
+> 📄 **Code ví dụ:** [`examples/02-router-voi-standalone.ts`](examples/02-router-voi-standalone.ts)
 
 ## Router Configuration
+
+Mục này nói về các tinh chỉnh route config mới của v15: đặt title ngay trong route và auto-unwrap default export khi lazy-load.
 
 > `title` trong route là feature mới của v15 (trước phải tự viết `TitleStrategy`).
 > Router v15 còn tự unwrap `default export` khi lazy-load: `.then(m => m.default ?? m.X)`.
 
-```ts
-// Routes với title, guard, và lazy loading
-export const routes: Routes = [
-  {
-    path: '',
-    component: HomeComponent,
-    title: 'Trang chủ',
-    canActivate: [authGuard]
-  },
-  {
-    path: 'products',
-    children: [
-      {
-        path: '',
-        loadComponent: () => import('./product-list/product-list.component')
-          .then(m => m.ProductListComponent)
-      },
-      {
-        path: ':id',
-        loadComponent: () => import('./product-detail/product-detail.component')
-          .then(m => m.ProductDetailComponent)
-      }
-    ]
-  }
-];
-```
+> 📄 **Code ví dụ:** [`examples/03-router-configuration.ts`](examples/03-router-configuration.ts)
 
 ## Lazy Loading với `loadComponent`
 
-```ts
-// Thay vì loadChildren cho module
-const routes: Routes = [
-  {
-    path: 'dashboard',
-    loadComponent: () => import('./dashboard/dashboard.component')
-      .then(m => m.DashboardComponent)
-  },
-  {
-    path: 'settings',
-    loadComponent: () => import('./settings/settings.component')
-      .then(m => m.SettingsComponent)
-  }
-];
+Mục này nói về lazy loading "theo từng component" — thay vì kéo cả module, chỉ tải đúng component khi cần, giống gọi món lẻ thay vì gọi nguyên bàn tiệc.
 
-// Tree-shakable - chỉ load code cần thiết
-```
+> 📄 **Code ví dụ:** [`examples/04-lazy-loading-voi-loadcomponent.ts`](examples/04-lazy-loading-voi-loadcomponent.ts)
 
 ## Integration với HttpClient
+
+Mục này cho thấy cách thay thế `HttpClientModule` bằng API mới tree-shakable — giúp bundle mỏng đi.
 
 > `provideHttpClient()` là API mới của v15 (thay `HttpClientModule`), tree-shakable.
 > Test dùng `provideHttpClientTesting()` + `provideLocationMocks()`.
 
-```ts
-// provideHttpClient tree-shakable (v15: chưa có withFetch/withXhr)
-bootstrapApplication(AppComponent, {
-  providers: [
-    provideRouter(routes),
-    provideHttpClient(
-      withInterceptors([loggingInterceptor])
-      // withFetch() // ❌ KHÔNG có trong v15.0-15.2, đừng dùng
-    )
-  ]
-});
-
-// Standalone directive/pipe: standalone: true, dùng trực tiếp trong imports: [...]
-// CLI: ng g component --standalone
-// Test: providers: [provideHttpClientTesting()]
-```
+> 📄 **Code ví dụ:** [`examples/05-integration-voi-httpclient.ts`](examples/05-integration-voi-httpclient.ts)
 
 ## Flow Diagram
+
+Sơ đồ dưới đây đối chiếu standalone giữa v14 và v15 — cùng một đường đi nhưng v15 thêm các mảnh provide tree-shakable và cờ "production ready".
 
 ```
 Angular 14 (Experimental):
@@ -146,20 +65,20 @@ Angular 15 (Stable):
 
 ## So sánh Bundle Size
 
-```ts
-// Trước: Import toàn bộ RouterModule
-import { RouterModule } from '@angular/router';
+Mục này định lượng lợi ích: bundle nhỏ hơn bao nhiêu khi dùng provide tree-shakable.
 
-// Sau: Tree-shakable provideRouter
-provideRouter(routes)  // -11% router bundle size
-```
+> 📄 **Code ví dụ:** [`examples/06-so-sanh-bundle-size.ts`](examples/06-so-sanh-bundle-size.ts)
 
 ## Best Practices
+
+Mục này là "quy tắc an toàn" khi đưa standalone vào production.
 
 1. **Dùng `provideRouter()`** – Tree-shakable, smaller bundle
 2. **`loadComponent()` cho lazy loading** – Thay vì loadChildren modules
 3. **Mix với legacy modules** – Có thể import standalone vào NgModule
 4. **Test tất cả integration** – Router, HTTP, Elements đều hoạt động
+
+> **Tóm gọn 1 câu:** v15 cho standalone "bằng lái production": provideRouter/provideHttpClient tree-shakable giúp bundle mỏng, `loadComponent` lazy load đúng phần cần.
 
 ---
 

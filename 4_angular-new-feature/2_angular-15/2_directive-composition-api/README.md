@@ -2,7 +2,11 @@
 
 > Directive Composition API cho phép combine multiple directives trên host element, tương tự multiple inheritance trong OOP.
 
+Ví von cho dễ hình dung: thay vì một component phải "sinh ra" từ một cha duy nhất (inheritance), Directive Composition giống như lắp bộ đồ thiết bị phụ trợ — một component khoác lên mình nhiều "bộ kỹ năng" (directives) cùng lúc, muốn thêm/bớt mảnh nào thì tháo lắp mảnh đó.
+
 ## Tổng quan
+
+Mục này trả lời: cái gì mới so với việc dán nhiều directives lên template như trước? Đọc để hiểu cơ chế `hostDirectives` và điều kiện bắt buộc.
 
 Angular vốn đã cho phép nhiều directives trên 1 element (vd `<div *ngIf appHighlight>`).
 Cái mới của v15 là **composition qua `hostDirectives`**: component/directive có thể "mang theo"
@@ -12,23 +16,13 @@ compiler kiểm tra conflict. Không tạo DOM mới, khác với inheritance.
 > Điều kiện official: chỉ `standalone: true` directives mới dùng được trong `hostDirectives`.
 > Động lực official: top GitHub feature request, dùng nhiều cho CDK/Material reuse.
 
+> **Tóm gọn 1 câu:** `hostDirectives` cho component "khoác" nhiều bộ kỹ năng từ standalone directives — chọn lọc, đổi tên inputs/outputs được, và compiler đứng ra làm trọng tài phát hiện xung đột.
+
 ## Ví dụ 1: Basic Composition
 
-```ts
-// Lưu ý: HasColor, CdkMenu phải là standalone: true mới dùng được trong hostDirectives
-@Directive({ selector: '[hasColor]', standalone: true })
-export class HasColor { }
+Mục này mở màn bằng ví dụ đơn giản nhất: một component mang theo behaviors của directives khác ngay từ lúc định nghĩa.
 
-@Component({
-  selector: 'mat-menu',
-  hostDirectives: [HasColor, {
-    directive: CdkMenu,
-    inputs: ['cdkMenuDisabled: disabled'],
-    outputs: ['cdkMenuClosed: closed']
-  }]
-})
-class MatMenu {}
-```
+> 📄 **Code ví dụ:** [`examples/01-vi-du-1-basic-composition.ts`](examples/01-vi-du-1-basic-composition.ts)
 
 Component `MatMenu` kế thừa behavior từ:
 - `HasColor` – color management
@@ -36,98 +30,37 @@ Component `MatMenu` kế thừa behavior từ:
 
 ## Ví dụ 2: Selective Inputs/Outputs
 
-```ts
-@Directive({ selector: '[menuBehavior]', standalone: true })
-export class MenuBehavior { }
+Mục này nói về cách "kiểm soát cửa": chỉ mở đúng inputs/outputs cần thiết cho bên ngoài dùng, thay vì bung hết ra.
 
-@Component({
-  selector: 'admin-menu',
-  template: 'admin-menu.html',
-  hostDirectives: [{
-    directive: MenuBehavior,
-    inputs: ['menuId'],
-    outputs: ['menuClosed'],
-  }],
-})
-export class AdminMenu { }
-```
+> 📄 **Code ví dụ:** [`examples/02-vi-du-2-selective-inputs-outputs.ts`](examples/02-vi-du-2-selective-inputs-outputs.ts)
 
-```html
-<!-- Usage -->
-<admin-menu menuId="top-menu" (menuClosed)="logMenuClosed()">
-```
+> 📄 **Code ví dụ:** [`examples/03-vi-du-2-selective-inputs-outputs.html`](examples/03-vi-du-2-selective-inputs-outputs.html)
 
 ## Ví dụ 3: Rename Inputs/Outputs
 
-```ts
-// MenuBehavior là standalone directive (xem Ví dụ 2)
-@Component({
-  selector: 'admin-menu',
-  template: 'admin-menu.html',
-  hostDirectives: [{
-    directive: MenuBehavior,
-    inputs: ['menuId: id'],        // Rename menuId → id
-    outputs: ['menuClosed: closed'], // Rename menuClosed → closed
-  }],
-})
-export class AdminMenu { }
-```
+Mục này nói về chuyện "đổi tên nhãn" để hai bộ kỹ năng không va chạm tên với nhau.
 
-```html
-<!-- Using renamed inputs/outputs -->
-<admin-menu id="top-menu" (closed)="logMenuClosed()">
-```
+> 📄 **Code ví dụ:** [`examples/04-vi-du-3-rename-inputs-outputs.ts`](examples/04-vi-du-3-rename-inputs-outputs.ts)
+
+> 📄 **Code ví dụ:** [`examples/05-vi-du-3-rename-inputs-outputs.html`](examples/05-vi-du-3-rename-inputs-outputs.html)
 
 ## Ví dụ 4: Compose Directives với Directives
 
-```ts
-// Base directives
-@Directive({ selector: '[appTooltip]', standalone: true })
-export class TooltipDirective { }
+Mục này cho thấy composition không chỉ dành cho component — directive này cũng có thể "khoác" directive khác.
 
-@Directive({ selector: '[appMenu]', standalone: true })
-export class MenuDirective { }
-
-// Compose
-@Directive({
-  selector: '[appMenuWithTooltip]',
-  hostDirectives: [TooltipDirective, MenuDirective],
-  standalone: true
-})
-export class MenuWithTooltipDirective { }
-
-// Re-compose
-@Directive({
-  selector: '[appSpecialMenu]',
-  hostDirectives: [MenuWithTooltipDirective],
-  standalone: true
-})
-export class SpecialMenuDirective { }
-```
+> 📄 **Code ví dụ:** [`examples/06-vi-du-4-compose-directives-voi-directives.ts`](examples/06-vi-du-4-compose-directives-voi-directives.ts)
 
 ## Ví dụ 5: Selective Inputs Exposing
 
-```ts
-@Component({
-  selector: 'app-tooltip-wrapper',
-  hostDirectives: [{
-    directive: TooltipDirective,
-    inputs: ['tooltipText: text'],  // Chỉ expose text input
-    outputs: ['tooltipShown: shown']
-  }],
-  template: `<ng-content></ng-content>`
-})
-export class TooltipWrapperComponent { }
-```
+Mục này đi sâu thêm vào việc chọn lọc inputs — chỉ để lộ đúng những gì người dùng cần đụng tới.
 
-```html
-<!-- Chỉ có thể set text, không set position từ ngoài -->
-<app-tooltip-wrapper text="Hello!">
-  <span>Hover me</span>
-</app-tooltip-wrapper>
-```
+> 📄 **Code ví dụ:** [`examples/07-vi-du-5-selective-inputs-exposing.ts`](examples/07-vi-du-5-selective-inputs-exposing.ts)
+
+> 📄 **Code ví dụ:** [`examples/08-vi-du-5-selective-inputs-exposing.html`](examples/08-vi-du-5-selective-inputs-exposing.html)
 
 ## Flow Diagram
+
+Sơ đồ dưới đây so sánh "một bộ kỹ năng" với "nhiều bộ kỹ năng" cùng khoác lên host element.
 
 ```
 Traditional (single directive):
@@ -141,6 +74,8 @@ Composition (multiple directives):
 
 ## So sánh với Inheritance
 
+Mục này đặt Directive Composition cạnh class inheritance trên 4 tiêu chí — đọc để biết khi nào nên chọn cách nào.
+
 | Feature | Class Inheritance | Directive Composition |
 |---------|-------------------|----------------------|
 | Coupling | Tight | Loose |
@@ -148,12 +83,20 @@ Composition (multiple directives):
 | Input conflict | Cần rename/expose rõ, nếu không lỗi compile | Compiler báo lỗi nếu trùng mà không xử lý |
 | Flexibility | Limited | High |
 
+> **Cách đọc bảng này:** so ngang từng dòng giữa hai cách; cột bên trái là tiêu chí, cột giữa là inheritance truyền thống, cột phải là composition. Ví dụ dòng "Reuse": inheritance chỉ cho một cha, composition cho nhiều nguồn cùng lúc.
+
+> **Tóm gọn 1 câu:** Composition là "nhiều cha nuôi" cho behavior: lỏng lẻo, linh hoạt hơn inheritance, và compiler là trọng tài báo lỗi khi inputs xung đột.
+
 ## Best Practices
+
+Mục này là "quy tắc lắp ghép" để dùng `hostDirectives` không sinh ra nợ kỹ thuật.
 
 1. **Chỉ expose needed inputs** – Không expose tất cả
 2. **Rename để tránh conflict** – `menuId: id`
 3. **Compose theo behavior** – Mỗi directive = 1 concern
 4. **Sử dụng standalone directives** – Bắt buộc cho hostDirectives
+
+> **Tóm gọn 1 câu:** Directive Composition là cách "lắp lego behavior": chỉ expose cái cần, rename khi trùng tên, mỗi directive gánh đúng một concern.
 
 ---
 

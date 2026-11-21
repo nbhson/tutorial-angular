@@ -1,0 +1,14 @@
+<div>
+  Select your allegiance:<br/>
+  <input type="radio" id="jedi" value="jedi" [(ngModel)]="allegiance">
+  <label for="jedi">Jedi</label><br/>
+  <input type="radio" id="sith" value="sith" [(ngModel)]="allegiance">
+  <label for="sith">Sith</label><br/>
+</div>
+
+<hr>
+Selected allegiance: {{ allegiance() }}
+<hr>
+
+<!-- Data truyền xuống child qua outlet -->
+<router-outlet [routerOutletData]="fighterIds()" />

@@ -1,0 +1,11 @@
+<div>
+  <h3>Color Options:</h3>
+  @for (color of colorOptions(); track color.id) {
+    <button (click)="onFavoriteColorChange(color.id)">
+      {{ color.name }}
+    </button>
+  }
+</div>
+
+<p>Selected: {{ favoriteColorId() }}</p>
+<button (click)="changeColorOptions()">Change Options</button>

@@ -4,111 +4,49 @@
 > - **Zone app**: `NgZone.run()` / `ChangeDetectorRef` đều trigger được change detection; `(click)` binding được Zone.js patch nên auto-detect, còn native `addEventListener` thì không.
 > - **Zoneless app**: không có `NgZone` — chỉ các triggers của `ChangeDetectionScheduler` mới schedule được (bound listeners trong template, signal update, `markForCheck()`/`detectChanges()`, `setInput()`, attach/remove view, render hook). `NgZone.run()` không còn ý nghĩa, phải dùng `ChangeDetectorRef` hoặc Signals.
 
-Đây là một câu hỏi rất hay về cơ chế hoạt động bên trong của Angular. 
+Đây là một câu hỏi rất hay về cơ chế hoạt động bên trong của Angular. Ví von nhanh: zone.js giống như hệ thống camera canh toàn bộ tòa nhà — mọi cử động qua cổng chính (Angular binding) camera đều thấy và báo security; nhưng ai bò qua cửa sổ (native `addEventListener`) thì camera không ghi hình.
 
 ## ngZone
 
+Mục này so sánh hai lối vào: Angular Event Binding và addEventListener thuần. Đọc để hiểu vì sao một bên được tự động detect, một bên thì không.
+
 1. Angular Event Binding
 
-```ts
-// Angular tự động wrap event handler trong Zone.js
-<button (click)="counter++">Click</button>
-
-// Bên trong Angular làm như sau:
-Zone.current.run(() => {
-  // Event handler được thực thi trong NgZone
-  this.counter++;
-  // Sau đó trigger change detection
-});
-```
+> 📄 **Code ví dụ:** [`examples/01-ngzone.ts`](examples/01-ngzone.ts)
 
 Với Angular Event Binding
 
-```ts
-@Component({
-  template: `<button (click)="onClick()">Click</button>`
-})
-class MyComponent {
-  onClick() {
-    // Tự động chạy trong NgZone vì:
-    // 1. Angular đã wrap event binding
-    // 2. Zone.js theo dõi event này
-    // 3. Trigger change detection sau khi handler thực thi
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-ngzone.ts`](examples/02-ngzone.ts)
 2. addEventListener
 
-```ts
-// Native DOM API, không biết gì về Angular
-button.addEventListener('click', () => {
-  // Chạy ngoài NgZone
-  this.counter++;
-  // Không có change detection
-});
-```
+> 📄 **Code ví dụ:** [`examples/03-ngzone.ts`](examples/03-ngzone.ts)
 
 Với JS addEventListener
 
-```ts
-ngOnInit() {
-  button.addEventListener('click', () => {
-    // Chạy ngoài NgZone
-    // Zone.js không biết về event listener này
-    // Không có change detection
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-ngzone.ts`](examples/04-ngzone.ts)
 
 ## Cách fix cho addEventListener:
 
+Mục này nói về hai cách "đưa cửa sổ về đúng cổng chính" để change detection chạy lại.
+
 Sử dụng NgZone:
 
-```ts
-constructor(private ngZone: NgZone) {}
-
-ngOnInit() {
-  button.addEventListener('click', () => {
-    this.ngZone.run(() => {
-      // Bây giờ code sẽ chạy trong NgZone
-      this.counter++;
-      // Và trigger change detection
-    });
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-cach-fix-cho-addeventlistener.ts`](examples/05-cach-fix-cho-addeventlistener.ts)
 
 Sử dụng ChangeDetectorRef:
 
-```ts
-constructor(private cd: ChangeDetectorRef) {}
+> 📄 **Code ví dụ:** [`examples/06-cach-fix-cho-addeventlistener.ts`](examples/06-cach-fix-cho-addeventlistener.ts)
 
-ngOnInit() {
-  button.addEventListener('click', () => {
-    this.counter++;
-    this.cd.detectChanges(); // Manual trigger change detection
-  });
-}
-```
+> **Tóm gọn 1 câu:** `addEventListener` đi "cửa sổ" nên zone.js không thấy — bọc bằng `NgZone.run()` hoặc tự gọi `ChangeDetectorRef` là camera ghi hình lại bình thường.
 
 ## Flow của Event Processing:
 
+Mục này cho thấy hai luồng xử lý event chạy khác nhau ra sao, step by step.
+
 Angular Event Binding:
 
-```bash
-1. Event xảy ra
-2. Angular event handler (đã được wrap bởi Zone.js) được gọi
-3. Code chạy trong NgZone
-4. Change detection tự động trigger
-5. UI update
-```
+> 📄 **Code ví dụ:** [`examples/07-flow-cua-event-processing.sh`](examples/07-flow-cua-event-processing.sh)
 
 Native addEventListener:
 
-```bash
-1. Event xảy ra
-2. Native event handler được gọi
-3. Code chạy ngoài NgZone
-4. Không có change detection
-5. UI không update
-```
+> 📄 **Code ví dụ:** [`examples/08-flow-cua-event-processing.sh`](examples/08-flow-cua-event-processing.sh)

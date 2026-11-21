@@ -1,0 +1,8 @@
+<article *ngFor="let user of user">
+  <p>{{user.name}} {{user.lastName}}</p>
+  <p>
+    <span *ngFor="let tag of user.tags">#{{tag}}</span>
+  </p>
+  <button>Edit</button>
+  <button>Delete</button>
+</article>

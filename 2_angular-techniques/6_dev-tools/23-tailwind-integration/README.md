@@ -3,30 +3,22 @@
 > Nguồn: https://angular.dev/guide/tailwind
 
 ## Tổng quan
-Tailwind v4 tích hợp qua `@tailwindcss/vite` (Vite pipeline là default từ v17). Không cần config cồng kềnh như v2/v3.
+Tailwind v4 tích hợp qua `@tailwindcss/vite` (Vite pipeline là default từ v17). Không cần config cồng kềnh như v2/v3. Ví von: nếu tích hợp Tailwind ngày xưa giống lắp nội thất cả phòng, bây giờ chỉ là cắm sạc một ổ — plugin Vite là đủ chạy.
 
 ## Điểm chính
 - Cài `@tailwindcss/vite` + `@tailwindcss/postcss` (tùy setup), import `"tailwindcss"` trong CSS global.
 - Class tiện ích dùng trực tiếp trong template `@if/@for`.
 
+> **Tóm gọn 1 câu:** Tailwind v4 trên Angular là chuyện "cài plugin Vite, import một dòng CSS" — hết thời config dài ba file như v2/v3.
+
 ## Ví dụ Code
-```bash
-npm install tailwindcss @tailwindcss/vite
-```
+> 📄 **Code ví dụ:** [`examples/01-vi-du-code.sh`](examples/01-vi-du-code.sh)
 
-```css
-/* src/styles.css */
-@import "tailwindcss";
-```
+> 📄 **Code ví dụ:** [`examples/02-vi-du-code.css`](examples/02-vi-du-code.css)
 
-```typescript
-// vite.config? Không cần — Angular CLI tự wire @tailwindcss/vite
-// angular.json giữ builder application (Vite+esbuild)
-```
+> 📄 **Code ví dụ:** [`examples/03-vi-du-code.ts`](examples/03-vi-du-code.ts)
 
-```html
-<div class="p-4 rounded-xl bg-slate-900 text-white">Hello Tailwind v4</div>
-```
+> 📄 **Code ví dụ:** [`examples/04-vi-du-code.html`](examples/04-vi-du-code.html)
 
 ## Tham khảo
 - [Tailwind](https://angular.dev/guide/tailwind)

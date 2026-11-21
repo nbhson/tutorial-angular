@@ -8,21 +8,18 @@
 
 ## API đúng (per-request flag, không phải provider)
 
-```typescript
-// app.config.ts — chỉ cần withFetch()
-export const appConfig: ApplicationConfig = {
-  providers: [provideHttpClient(withFetch())]
-};
+Mục này nêu đúng API thật: `keepalive` là flag truyền theo từng request, không phải provider cài một lần cho cả app.
 
-// Per-request:
-this.http.get('/api/upload', { keepalive: true });
-this.http.post('/api/sync', body, { keepalive: true });
-```
+> 📄 **Code ví dụ:** [`examples/01-api-ung-per-request-flag-khong-phai-provider.ts`](examples/01-api-ung-per-request-flag-khong-phai-provider.ts)
 
 > Giới hạn native fetch `keepalive`: chỉ dùng cho request nhỏ (body ≤64KB theo spec),
 > phù hợp beacon/sync ngắn — KHÔNG dùng cho upload file lớn/report vài phút.
 
+> **Tóm gọn 1 câu:** `keepalive` là cờ per-request của Fetch API (nhớ `withFetch()`), không phải `withKeepalive()` provider — và chỉ gánh được request ≤64KB.
+
 ## Tại sao cần feature này?
+
+Mục này kể về behavior mặc định "mạnh tay" của Angular HTTP: user rời trang là request bị hủy — và vì sao đôi khi bạn cần ngoại lệ.
 
 Trước Angular 20, khi dùng `withFetch()`, các HTTP requests bị **cancel tự động** khi user navigate sang trang mới. Đây là behavior cố ý để prevent stale data, nhưng gây ra nhiều vấn đề:
 
@@ -33,154 +30,27 @@ Trước Angular 20, khi dùng `withFetch()`, các HTTP requests bị **cancel t
 | **Background sync** | Data sync bị interrupt khi navigate |
 | **Poor UX** | User thấy lỗi hoặc data không cập nhật |
 
+> **Cách đọc bảng này:** mỗi dòng là một tình huống request bị "cắt giữa đường" khi user rời trang; nếu app của bạn hay gặp một trong các dòng này thì flag `keepalive` là giải pháp.
+
 `{ keepalive: true }` per-request (native fetch flag) giải quyết bằng cách giữ requests tồn tại qua navigation.
 
 ## Ví dụ thực tế
 
 ### 1. Basic Setup (`app.config.ts`) — đúng
 
-```typescript
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router';
-import { provideHttpClient, withFetch } from '@angular/common/http';
-import { routes } from './app.routes';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes),
-    provideHttpClient(withFetch()) // keepalive truyền per-request, không phải provider
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/02-1-basic-setup-app-config-ts-ung.ts`](examples/02-1-basic-setup-app-config-ts-ung.ts)
 
 ### 2. File Upload
 
-```typescript
-@Injectable({ providedIn: 'root' })
-export class UploadService {
-  private http = inject(HttpClient);
-
-  uploadFile(file: File): Observable<HttpEvent<UploadResponse>> {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    // ⚠️ Lưu ý spec: keepalive giới hạn ~64KB — upload lớn KHÔNG dùng keepalive.
-    // Ví dụ đúng cho beacon/sync nhỏ:
-    return this.http.post<UploadResponse>('/api/upload', formData, {
-      reportProgress: true,
-      observe: 'events'
-    });
-  }
-
-  // Ví dụ đúng với keepalive per-request (request nhỏ):
-  sendBeacon(data: unknown) {
-    return this.http.post('/api/beacon', data, { keepalive: true });
-    // Request TIẾP TỤC khi navigate (native fetch keepalive + withFetch)
-  }
-}
-
-@Component({
-  selector: 'app-upload',
-  template: `
-    <input type="file" (change)="onFileSelected($event)">
-    <div *ngIf="uploadProgress">
-      Progress: {{ uploadProgress }}%
-    </div>
-  `
-})
-export class UploadComponent {
-  private uploadService = inject(UploadService);
-  uploadProgress = 0;
-
-  onFileSelected(event: Event) {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) {
-      this.uploadService.uploadFile(file).subscribe(event => {
-        if (event.type === HttpEventType.UploadProgress) {
-          this.uploadProgress = Math.round(
-            (event.loaded / (event.total || 1)) * 100
-          );
-        }
-      });
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-2-file-upload.ts`](examples/03-2-file-upload.ts)
 
 ### 3. Background Data Sync
 
-```typescript
-@Injectable({ providedIn: 'root' })
-export class SyncService {
-  private http = inject(HttpClient);
-
-  syncData(data: any[]): Observable<any> {
-    // Sync nhỏ — giữ qua navigation nhờ keepalive per-request
-    return this.http.post('/api/sync', { data }, { keepalive: true });
-  }
-}
-
-@Component({
-  selector: 'app-data-editor',
-  template: `
-    <button (click)="saveAndSync()">Save & Sync</button>
-    <a routerLink="/other-page">Go to other page</a>
-    <!-- User có thể navigate mà sync vẫn tiếp tục -->
-  `
-})
-export class DataEditorComponent {
-  private syncService = inject(SyncService);
-
-  saveAndSync() {
-    this.syncService.syncData(this.data).subscribe({
-      next: () => console.log('Sync completed'),
-      error: (err) => console.error('Sync failed:', err)
-    });
-    // User có thể navigate sang trang khác
-    // Sync request vẫn chạy ngầm
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-3-background-data-sync.ts`](examples/04-3-background-data-sync.ts)
 
 ### 4. Long-running API Call
 
-```typescript
-@Injectable({ providedIn: 'root' })
-export class ReportService {
-  private http = inject(HttpClient);
-
-  generateReport(params: ReportParams): Observable<Blob> {
-    // ⚠️ Report lớn/chạy vài phút KHÔNG dùng keepalive (vượt giới hạn spec).
-    return this.http.post('/api/reports/generate', params, {
-      responseType: 'blob'
-    });
-  }
-}
-
-@Component({
-  selector: 'app-report',
-  template: `
-    <button (click)="generateReport()">Generate Report</button>
-    <a routerLink="/dashboard">Go to Dashboard</a>
-    <!-- User có thể đi dashboard trong khi report đang generate -->
-  `
-})
-export class ReportComponent {
-  private reportService = inject(ReportService);
-
-  generateReport() {
-    this.reportService.generateReport(this.params).subscribe(blob => {
-      // Download report
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'report.pdf';
-      a.click();
-    });
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-4-long-running-api-call.ts`](examples/05-4-long-running-api-call.ts)
 
 ## Flow chi tiết
 
@@ -218,24 +88,11 @@ User click Navigate to /other-page
 
 ### Trước Angular 20
 
-```typescript
-// withFetch() - request bị cancel
-provideHttpClient(withFetch());
-
-// User navigate → fetch request bị abort
-// Phải dùng XMLHttpRequest hoặc manual approach để giữ request
-```
+> 📄 **Code ví dụ:** [`examples/06-truoc-angular-20.ts`](examples/06-truoc-angular-20.ts)
 
 ### Sau Angular 20
 
-```typescript
-// withFetch() + keepalive per-request (đúng):
-provideHttpClient(withFetch());
-this.http.post(url, body, { keepalive: true });
-
-// ❌ INVENTED, không tồn tại:
-// provideHttpClient(withFetch(), withKeepalive());
-```
+> 📄 **Code ví dụ:** [`examples/07-sau-angular-20.ts`](examples/07-sau-angular-20.ts)
 
 **Lợi ích (khi dùng đúng flag per-request cho request nhỏ):**
 - ✅ Upload không bị cancel
@@ -248,41 +105,19 @@ this.http.post(url, body, { keepalive: true });
 
 ### 1. File Downloads
 
-```typescript
-downloadFile(fileId: string): Observable<Blob> {
-  return this.http.get(`/api/files/${fileId}`, {
-    responseType: 'blob'
-  });
-  // Download tiếp tục dù user navigate
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-1-file-downloads.ts`](examples/08-1-file-downloads.ts)
 
 ### 2. Form Submissions
 
-```typescript
-submitForm(formData: any): Observable<any> {
-  return this.http.post('/api/submit', formData);
-  // Form data được gửi dù user navigate
-}
-```
+> 📄 **Code ví dụ:** [`examples/09-2-form-submissions.ts`](examples/09-2-form-submissions.ts)
 
 ### 3. Real-time Data Sync
 
-```typescript
-syncWithServer(): Observable<any> {
-  return this.http.post('/api/sync', this.localData);
-  // Sync hoàn thành dù user navigate
-}
-```
+> 📄 **Code ví dụ:** [`examples/10-3-real-time-data-sync.ts`](examples/10-3-real-time-data-sync.ts)
 
 ### 4. Payment Processing
 
-```typescript
-processPayment(paymentData: PaymentData): Observable<PaymentResult> {
-  return this.http.post('/api/payments', paymentData);
-  // Payment xử lý xong dù user navigate
-}
-```
+> 📄 **Code ví dụ:** [`examples/11-4-payment-processing.ts`](examples/11-4-payment-processing.ts)
 
 ## Best practices
 
@@ -293,6 +128,8 @@ processPayment(paymentData: PaymentData): Observable<PaymentResult> {
 5. **Monitor request status** bằng service hoặc state management
 
 ## Khi nào Observable / Fetch Request bị Destroy?
+
+Mục này giải quyết câu hỏi hay gây nhầm: `keepalive` giữ được gì và không giữ được gì. Đọc kỹ phần này để tránh tưởng tượng request vẫn sống khi subscription đã chết.
 
 ### Phân biệt Observable Subscription và Fetch Request
 
@@ -314,27 +151,13 @@ Component A navigate away
 
 #### Layer 1: Observable Subscription (managed by Subscriber)
 
-```typescript
-// Component subscribes
-this.http.post('/api/upload', data).subscribe(...)
-// ↑ Subscription được tạo
-
-// Component navigate → ngOnDestroy
-// → takeUntilDestroyed() / manual unsubscribe
-// → Subscription CLEANED UP ✅
-```
+> 📄 **Code ví dụ:** [`examples/12-layer-1-observable-subscription-managed-by-subscriber.ts`](examples/12-layer-1-observable-subscription-managed-by-subscriber.ts)
 
 **Luôn cleanup** — giống như bất kỳ Observable nào khác.
 
 #### Layer 2: Fetch Request (managed by Angular HTTP infrastructure)
 
-```typescript
-// fetch('/api/upload', ...) chạy ngầm
-
-// Component navigate →
-// KHÔNG có keepalive → AbortController.abort() → Request bị cancel ❌
-// CÓ keepalive     → Request TIẾP TỤC chạy ✅
-```
+> 📄 **Code ví dụ:** [`examples/13-layer-2-fetch-request-managed-by-angular-http.ts`](examples/13-layer-2-fetch-request-managed-by-angular-http.ts)
 
 ### Flow timeline
 
@@ -361,49 +184,11 @@ Fetch request kết thúc khi:
 
 ### Vấn đề thực tế: Ai nhận response?
 
-```typescript
-// Component A
-saveAndSync() {
-  this.syncService.syncData(data).subscribe({
-    next: (res) => console.log('Sync done!', res),  // ← callback này SẼ KHÔNG được gọi
-    error: (err) => console.error('Failed!')         // ← nếu navigate trước khi response về
-  });
-  // Navigate away → subscription cleaned up
-  // Fetch request tiếp tục chạy (keepalive)
-  // Server xử lý xong → response về → KHÔNG AI nhận
-}
-```
+> 📄 **Code ví dụ:** [`examples/14-van-e-thuc-te-ai-nhan-response.ts`](examples/14-van-e-thuc-te-ai-nhan-response.ts)
 
 ### Giải pháp: Dùng root-level service
 
-```typescript
-// ✅ Service providedIn: 'root' → sống suốt app lifetime
-@Injectable({ providedIn: 'root' })
-export class SyncService {
-  private http = inject(HttpClient);
-
-  // Dùng BehaviorSubject để cache result
-  private syncResult$ = new BehaviorSubject<SyncResult | null>(null);
-
-  syncData(data: any[]): Observable<any> {
-    return this.http.post('/api/sync', { data }).pipe(
-      tap(result => this.syncResult$.next(result))  // ← Cache result
-    );
-  }
-
-  getSyncResult(): Observable<SyncResult | null> {
-    return this.syncResult$.asObservable();
-  }
-}
-
-// Component ở TRANG KHÁC vẫn nhận được result:
-@Component({ ... })
-export class OtherPageComponent {
-  private syncService = inject(SyncService);
-
-  result$ = this.syncService.getSyncResult(); // ← Nhận cached result
-}
-```
+> 📄 **Code ví dụ:** [`examples/15-giai-phap-dung-root-level-service.ts`](examples/15-giai-phap-dung-root-level-service.ts)
 
 ## Tóm tắt
 
@@ -414,18 +199,20 @@ export class OtherPageComponent {
 | **Root-level Service** | App lifetime | App close / manual cleanup |
 | **Custom Injector** | Manual control | `injector.destroy()` |
 
+> **Cách đọc bảng này:** mỗi dòng là một "đối tượng sống" trong app với tuổi thọ khác nhau; so cột "Destroy khi nào?" để biết cái nào chết cùng component, cái nào sống đến khi response về hay đến lúc app đóng.
+
 **Kết luận:**
 
 - `{ keepalive: true }` per-request (native fetch flag, không phải provider) **không giữ Observable sống** — nó chỉ giữ **fetch request** chạy ngầm
 - Observable subscription vẫn được cleanup bình thường qua `takeUntilDestroyed()`, `ngOnDestroy()`, hay `unsubscribe()`
 - Nếu cần nhận response sau khi navigate, phải dùng **root-level service** hoặc **state management** để cache kết quả
 
+> **Tóm gọn 1 câu:** `keepalive` chỉ nuôi request chạy ngầm đến khi response về — còn "người nhận hàng" thì phải là root-level service, không phải component đã rời đi.
+
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/1_new-feature/6_keepalive-fetch-requests
-npm install
-ng serve
-```
+Mục này hướng dẫn chạy demo để xem request vẫn tiếp tục sau khi navigate.
+
+> 📄 **Code ví dụ:** [`examples/16-chay-thu.sh`](examples/16-chay-thu.sh)
 
 Mở `http://localhost:4200`, upload file và navigate để xem request vẫn tiếp tục.

@@ -1,0 +1,6 @@
+/* Parent styles - CSS variables pass through Shadow DOM */
+:host {
+  --widget-bg: #f0f0f0;
+  --widget-color: #007bff;
+  --widget-border: #007bff;
+}

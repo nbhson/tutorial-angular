@@ -7,21 +7,13 @@
 
 ## API đúng (v20 experimental)
 
-```typescript
-import { httpResource } from '@angular/common/http';
+Mục này giới thiệu `httpResource()` — phiên bản `resource()` chuyên cho HTTP, cài sẵn trong Angular. Nhớ 2 đính chính: `request` phải là reactive function, transform bằng `parse` chứ không phải `map`.
 
-const userId = signal(1);
-
-// request bắt buộc là function reactive:
-const user = httpResource<User>(() => ({
-  url: `/api/users/${userId()}`,
-  method: 'GET',
-  // parse (không phải map) để transform raw response:
-  parse: (res) => res as User,
-}));
-```
+> 📄 **Code ví dụ:** [`examples/01-api-ung-v20-experimental.ts`](examples/01-api-ung-v20-experimental.ts)
 
 ## Tại sao cần feature này?
+
+Mục này so `httpResource()` với `resource()` thuần. Đọc để biết khi nào nên chọn HTTP phiên bản nào.
 
 | `resource()` | `httpResource()` |
 |---|---|
@@ -30,57 +22,25 @@ const user = httpResource<User>(() => ({
 | Manual fetch | Auto interceptors |
 | Không có retry | Built-in retry logic |
 
+> **Cách đọc bảng này:** cột trái là `resource()` thuần (generic), cột phải là `httpResource()` — điểm cộng lớn nhất là tự ăn theo cả hệ sinh thái HttpClient (interceptors, retry) sẵn có.
+
+> **Tóm gọn 1 câu:** `httpResource()` = `resource()` mặc áo HttpClient: được DI, interceptors và retry miễn phí.
+
 ## Ví dụ thực tế
+
+Các ví dụ dưới đây đi từ GET, POST, headers tới phần quan trọng nhất: transform response bằng `parse` đúng chuẩn.
 
 ### 1. Basic Usage
 
-```typescript
-@Component({
-  selector: 'app-user',
-  template: `
-    @if (user.isLoading()) {
-      <p>Loading...</p>
-    } @else if (user.error()) {
-      <p>Error: {{ user.error() }}</p>
-    } @else {
-      <h2>{{ user.value()?.name }}</h2>
-      <p>{{ user.value()?.email }}</p>
-    }
-  `
-})
-export class UserComponent {
-  userId = signal(1);
-
-  user = httpResource<User>(() => ({
-    url: `/api/users/${this.userId()}`
-  }));
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-1-basic-usage.ts`](examples/02-1-basic-usage.ts)
 
 ### 2. POST Request
 
-```typescript
-const createOrder = httpResource(() => ({
-  url: '/api/orders',
-  method: 'POST',
-  body: orderData()
-}));
-
-// Trigger
-createOrder.reload();
-```
+> 📄 **Code ví dụ:** [`examples/03-2-post-request.ts`](examples/03-2-post-request.ts)
 
 ### 3. With Headers
 
-```typescript
-const data = httpResource(() => ({
-  url: '/api/protected',
-  method: 'GET',
-  headers: {
-    'Authorization': `Bearer ${token()}`
-  }
-}));
-```
+> 📄 **Code ví dụ:** [`examples/04-3-with-headers.ts`](examples/04-3-with-headers.ts)
 
 ### 4. Transform Data bằng `parse` (không phải `map()`)
 
@@ -90,23 +50,11 @@ const data = httpResource(() => ({
 
 #### RxJS cũ (`map()`):
 
-```typescript
-user$ = this.http.get<User>(`/api/users/${id}`).pipe(
-  map(res => res.data),
-);
-```
+> 📄 **Code ví dụ:** [`examples/05-rxjs-cu-map.ts`](examples/05-rxjs-cu-map.ts)
 
 #### httpResource đúng (`parse`):
 
-```typescript
-user = httpResource<User>(() => ({
-  url: `/api/users/${this.userId()}`,
-  parse: (raw) => (raw as { data: User }).data, // ← thay cho map()
-}));
-
-// Derived display values vẫn có thể dùng computed():
-userName = computed(() => this.user.value()?.name.toUpperCase() ?? 'Unknown');
-```
+> 📄 **Code ví dụ:** [`examples/06-httpresource-ung-parse.ts`](examples/06-httpresource-ung-parse.ts)
 
 #### So sánh RxJS `map()` vs `parse` + `computed()`
 
@@ -115,63 +63,37 @@ userName = computed(() => this.user.value()?.name.toUpperCase() ?? 'Unknown');
 | **Khi chạy** | Mỗi lần HTTP response về | `parse`: khi response về; `computed()`: khi signal đổi |
 | **Nơi viết** | Trong `.pipe()` | `parse` trong request fn; `computed()` ngoài |
 
+> **Cách đọc bảng này:** hai cột là hai "trường phái" transform dữ liệu — dòng "Khi chạy" cho biết thời điểm transform diễn ra, dòng "Nơi viết" cho biết code đặt ở đâu.
+
 #### Kết luận (đúng)
 
 - **`httpResource()` dùng `parse`** để transform raw response — không phải `map`.
 - **Dùng `computed()`** cho derived display values — đây là cách "Angular way".
 - Nếu cần transform **trước khi request** (ví dụ: transform URL params), viết logic trong callback của `httpResource()`:
 
-```typescript
-user = httpResource<User>(() => {
-  const id = this.userId();
-  // Transform URL params ở đây
-  return {
-    url: `/api/users/${id}`,
-    method: 'GET',
-    headers: { 'X-Request-Id': crypto.randomUUID() }
-  };
-});
-```
+> 📄 **Code ví dụ:** [`examples/07-ket-luan-ung.ts`](examples/07-ket-luan-ung.ts)
+
+> **Tóm gọn 1 câu:** Với `httpResource()`, transform ngay lúc response về dùng `parse`, còn biến tính toán để hiển thị dùng `computed()` — khỏi nhầm với `map()` của thời RxJS.
 
 ---
 
 ### 5. Combined Signals
 
-```typescript
-@Component({
-  selector: 'app-products',
-  template: `
-    <select (change)="onCategoryChange($event)">
-      @for (cat of categories; track cat) {
-        <option [value]="cat">{{ cat }}</option>
-      }
-    </select>
-    @for (product of products.value(); track product.id) {
-      <div>{{ product.name }} - ${{ product.price }}</div>
-    }
-  `
-})
-export class ProductsComponent {
-  category = signal('all');
-  categories = ['all', 'electronics', 'clothing', 'food'];
+Ví dụ này ghép nhiều signals lại — kiểu dữ liệu kết hợp từ nhiều nguồn trở nên tự nhiên với signal system.
 
-  products = httpResource<Product[]>(() => ({
-    url: `/api/products?category=${this.category()}`
-  }));
-
-  onCategoryChange(event: Event) {
-    this.category.set((event.target as HTMLSelectElement).value);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-5-combined-signals.ts`](examples/08-5-combined-signals.ts)
 
 ## Best practices
+
+Mục này là 5 quy tắc dùng `httpResource()` — vẫn nhớ API còn experimental tới v22.
 
 1. **Dùng `httpResource()`** cho HTTP calls thay manual `HttpClient`
 2. **Type-safe** response với generic
 3. **Handle errors** với `.error()`
 4. **Retry logic** tự động
 5. **Cache** qua signal dependency
+
+> **Tóm gọn 1 câu:** `httpResource()` giúp HTTP call thành signal reactive trọn gói — generic type-safe, retry tự động, chỉ cần nhớ `parse` thay `map`.
 
 ## Chạy thử
 

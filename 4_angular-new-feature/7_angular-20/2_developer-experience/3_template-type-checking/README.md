@@ -6,17 +6,15 @@
 
 ## Trạng thái đúng
 
-```typescript
-// tsconfig.json — strictTemplates đã có từ v9:
-{
-  "angularCompilerOptions": {
-    "strictTemplates": true // có từ v9
-  }
-}
-// Mới v20: kiểm tra host bindings chính xác hơn (#60267) + diagnostics mở rộng.
-```
+Mục này định vị đúng mốc thời gian: `strictTemplates` có từ v9, còn v20 chỉ thêm polish và extended diagnostics — đọc để tránh ghi nhận nhầm "mới v20".
+
+> 📄 **Code ví dụ:** [`examples/01-trang-thai-ung.ts`](examples/01-trang-thai-ung.ts)
+
+> **Tóm gọn 1 câu:** `strictTemplates` là hàng cũ từ v9 — v20 chỉ "bổ sung ăn khớp" thêm host-bindings và diagnostics.
 
 ## Tại sao cần feature này?
+
+Mục này nói về cái giá của template "không được check kiểu" — những lỗi chỉ bật ra lúc runtime mà bạn phải trả giá bằng đêm trực production.
 
 | Vấn đề | Giải thích |
 |---|---|
@@ -24,6 +22,10 @@
 | **Loose typing** | Template không check types nghiêm ngặt |
 | **IDE support** | Không có autocomplete trong template |
 | **Refactoring** | Rename property trong class không update template |
+
+> **Cách đọc bảng này:** mỗi dòng là một rủi ro khi template không được check kiểu; tất cả đều được `strictTemplates` + diagnostics giảm thiểu — đọc để nhận ra lỗi mình hay gặp thuộc dòng nào.
+
+Ví von: template không check kiểu giống như đi thi không được soát lại bài — sai sót chỉ phát hiện khi đã nộp bài (app đã chạy). Bật `strictTemplates` là có "người soát đề" soi ngay khi viết.
 
 Angular 20 cải thiện (không phải mới hoàn toàn):
 - Host-bindings type-check polish (#60267)
@@ -33,128 +35,35 @@ Angular 20 cải thiện (không phải mới hoàn toàn):
 
 ### 1. Strict Input Type Checking
 
-```typescript
-// component.ts
-@Component({
-  selector: 'app-user',
-  template: `
-    <p>{{ user.name }}</p>
-    <p>{{ user.age }}</p>
-  `
-})
-export class UserComponent {
-  @Input({ required: true }) user!: { name: string; age: number };
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-1-strict-input-type-checking.ts`](examples/02-1-strict-input-type-checking.ts)
 
-```html
-<!-- Template - Angular check types -->
-<app-user [user]="{ name: 'John', age: 30 }"></app-user>
-
-<!-- ❌ Error: Property 'email' does not exist -->
-<app-user [user]="{ name: 'John', email: 'test' }"></app-user>
-
-<!-- ❌ Error: Type 'string' is not assignable to type 'number' -->
-<app-user [user]="{ name: 'John', age: '30' }"></app-user>
-```
+> 📄 **Code ví dụ:** [`examples/03-1-strict-input-type-checking.html`](examples/03-1-strict-input-type-checking.html)
 
 ### 2. Safe Method Calls
 
-```typescript
-// component.ts
-@Component({
-  selector: 'app-list',
-  template: `
-    <p>{{ items.length }}</p>
-    <p>{{ getFirstItem().name }}</p>
-  `
-})
-export class ListComponent {
-  items: Item[] = [];
+> 📄 **Code ví dụ:** [`examples/04-2-safe-method-calls.ts`](examples/04-2-safe-method-calls.ts)
 
-  getFirstItem(): Item | undefined {
-    return this.items[0];
-  }
-}
-```
-
-```html
-<!-- ✅ Angular 20 safe null checks -->
-<p>{{ getFirstItem()?.name }}</p>
-
-<!-- ❌ Error: Object is possibly 'undefined' -->
-<p>{{ getFirstItem().name }}</p>
-```
+> 📄 **Code ví dụ:** [`examples/05-2-safe-method-calls.html`](examples/05-2-safe-method-calls.html)
 
 ### 3. Directive Type Checking
 
-```typescript
-// directive.ts
-@Directive({ selector: '[appHighlight]' })
-export class HighlightDirective {
-  @Input() highlightColor = 'yellow';
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-3-directive-type-checking.ts`](examples/06-3-directive-type-checking.ts)
 
-```html
-<!-- ✅ Correct usage -->
-<div appHighlight [highlightColor]="'red'"></div>
-
-<!-- ❌ Error: Type 'number' is not assignable to type 'string' -->
-<div appHighlight [highlightColor]="123"></div>
-```
+> 📄 **Code ví dụ:** [`examples/07-3-directive-type-checking.html`](examples/07-3-directive-type-checking.html)
 
 ### 4. Two-way Binding Safety
 
-```typescript
-// component.ts
-@Component({
-  selector: 'app-form',
-  template: `
-    <input [(ngModel)]="name" />
-    <p>{{ name }}</p>
-  `
-})
-export class FormComponent {
-  name = '';
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-4-two-way-binding-safety.ts`](examples/08-4-two-way-binding-safety.ts)
 
 ## So sánh đúng
 
 ### Trước (strictTemplates đã có từ v9)
 
-```typescript
-// tsconfig.json - loose checking
-{
-  "angularCompilerOptions": {
-    "strictTemplates": false  // Ít error checking
-  }
-}
-
-// Template errors chỉ xuất hiện khi chạy
-@Component({
-  template: `<p>{{ nonExistentProperty }}</p>` // ❌ Runtime error!
-})
-export class MyComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/09-truoc-stricttemplates-a-co-tu-v9.ts`](examples/09-truoc-stricttemplates-a-co-tu-v9.ts)
 
 ### Polish trong v20 (#60267 + extended diagnostics)
 
-```typescript
-// tsconfig.json - strict checking
-{
-  "angularCompilerOptions": {
-    "strictTemplates": true  // Build-time error checking
-  }
-}
-
-// Template errors xuất hiện khi build
-@Component({
-  template: `<p>{{ nonExistentProperty }}</p>` // ❌ Build error!
-})
-export class MyComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/10-polish-trong-v20-60267-extended-diagnostics.ts`](examples/10-polish-trong-v20-60267-extended-diagnostics.ts)
 
 **Lợi ích:**
 - ✅ Catch errors khi build, không phải runtime
@@ -170,7 +79,11 @@ export class MyComponent {}
 4. **Update templates** khi refactor component
 5. **Use strict TypeScript config**
 
+> **Tóm gọn 1 câu:** Bật `strictTemplates` là cho compiler "soát bài" template ngay lúc build — bắt lỗi sớm, refactor an toàn, IDE đoán đúng ý hơn.
+
 ## Chạy thử
+
+Mục này hướng dẫn chạy demo template type checking.
 
 ```bash
 cd 4_angular-new-feature/7_angular-20/2_developer-experience/3_template-type-checking

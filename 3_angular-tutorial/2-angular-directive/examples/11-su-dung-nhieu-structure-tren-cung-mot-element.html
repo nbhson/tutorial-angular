@@ -1,0 +1,6 @@
+<div *ngFor="let item of list">
+  <ng-container *ngIf="somethingGoood"> More code </ng-container>
+</div>
+<div *ngFor="let item of list">
+  <ng-template [ngIf]="somethingGoood"> More code </ng-template>
+</div>

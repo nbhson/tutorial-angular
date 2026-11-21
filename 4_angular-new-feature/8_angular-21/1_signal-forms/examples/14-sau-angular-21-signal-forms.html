@@ -1,0 +1,9 @@
+<!-- Template — dùng [field] và errors() -->
+<form (ngSubmit)="onSubmit()">
+  <input [field]="personForm.name" type="text" />
+  @for(err of personForm.name().errors(); track $index) {
+    @if(err.kind === 'required') {
+      <p>Name is required</p>
+    }
+  }
+</form>

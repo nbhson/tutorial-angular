@@ -1,9 +1,14 @@
 # Siết Chặt Bảo Mật (Security Hardening)
 
 ## Tổng quan
-Angular 22 không thêm cảnh báo dev mới cho `DomSanitizer.bypassSecurityTrust*` — nội dung cũ về "dev warning khi bypass" là **chưa verify, đã xóa**. Những thay đổi bảo mật thật trong changelog v22 đều nằm ở tầng sanitization schema, SVG, SSR/SSRF và transfer-cache.
+
+Mục này nói về các vá lỗi bảo mật thật của Angular 22 ở tầng sanitization, SSR và cache. Đọc để biết v22 siết gì (và đính chính luôn những gì không phải thay đổi).
+
+Angular 22 không thêm cảnh báo dev mới cho `DomSanitizer.bypassSecurityTrust*` — nội dung cũ về "dev warning khi bypass" là **chưa verify, đã xóa**. Những thay đổi bảo mật thật trong changelog v22 đều nằm ở tầng sanitization schema, SVG, SSR/SSRF và transfer-cache. Ví von: đợt này Angular không sơn lại cửa mà đi khóa từng ổ khóa lỏng — từ thẻ SVG tới header proxy.
 
 ## Tính năng chính (theo changelog thật)
+
+Mục này liệt kê 6 thay đổi bảo mật, mỗi dòng một khu vực. Đọc để biết SSR app và HTTP cache của bạn được bọc thêm lớp nào.
 
 - **Sanitize `href`/`xlink:href` động trên SVG `<a>`**: `sanitize dynamic href and xlink:href bindings on SVG a elements`
 - **Đồng bộ sanitization schema**: `synchronize core sanitization schema with compiler`, `support prefix-insensitive DOM schema lookups`, `normalize tag names with custom namespaces`, compile-time i18n attribute validation
@@ -16,66 +21,19 @@ Angular 22 không thêm cảnh báo dev mới cho `DomSanitizer.bypassSecurityTr
 
 ### SVG `<a>` với `href` động — nay bị sanitize
 
-```typescript
-@Component({
-  selector: 'app-svg-link',
-  template: `
-    <!-- v22: href/xlink:href động trên SVG <a> được sanitize như HTML <a> -->
-    <svg>
-      <a [href]="externalUrl()" [attr.xlink:href]="externalUrl()">Mở</a>
-    </svg>
-  `
-})
-export class SvgLinkComponent {
-  externalUrl = signal('https://docs.angular.io');
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-svg-a-voi-href-ong-nay-bi-sanitize.ts`](examples/01-svg-a-voi-href-ong-nay-bi-sanitize.ts)
 
 ### SSR: Đừng truyền `req.url` thô vào render
 
-```typescript
-// server.ts — pattern dễ dính SSRF backslash URL trước v22
-// Attacker GET //evil.com/ hoặc /\evil.com/ khiến HttpClient relative + PlatformLocation.hostname trỏ nhầm origin
-import { renderApplication } from '@angular/platform-server';
-
-app.get('*', async (req, res) => {
-  // Nên sanitize leading slashes trước khi đưa vào Angular
-  let url = req.url;
-  if (url.startsWith('//') || url.startsWith('/\\') || url.startsWith('\\')) {
-    url = '/' + url.replace(/^[/\\]+/, '');
-  }
-  const html = await renderApplication(bootstrap, { document: template, url });
-  res.send(html);
-});
-```
+> 📄 **Code ví dụ:** [`examples/02-ssr-ung-truyen-req-url-tho-vao-render.ts`](examples/02-ssr-ung-truyen-req-url-tho-vao-render.ts)
 
 ### Transfer-cache: Tránh reuse nhầm response
 
-```typescript
-// Hai request này trước v22 serialize trùng key `role=user,admin` — nay đã tách đúng
-this.http.get('/api/resource', {
-  params: new HttpParams().set('role', 'user,admin')
-});
-
-this.http.get('/api/resource', {
-  params: new HttpParams().append('role', 'user').append('role', 'admin')
-});
-
-// Endpoint nhạy cảm: có thể tắt cache riêng lẻ
-this.http.get('/api/resource', { transferCache: false });
-```
+> 📄 **Code ví dụ:** [`examples/03-transfer-cache-tranh-reuse-nham-response.ts`](examples/03-transfer-cache-tranh-reuse-nham-response.ts)
 
 ### Validate URL trước khi gắn credentials (SSR)
 
-```typescript
-// Kẻ tấn công chèn leading Unicode whitespace (U+00A0) để qua mặt new URL() check
-// nhưng platform-server trim khác WHATWG → thành //attacker.example/collect
-const target = new URL(input, trustedOrigin);
-if (target.origin !== trustedOrigin.origin) {
-  throw new Error('Cross-origin request blocked');
-}
-// Nên strip leading unicode whitespace + validate input trước khi clone headers Authorization
-```
+> 📄 **Code ví dụ:** [`examples/04-validate-url-truoc-khi-gan-credentials-ssr.ts`](examples/04-validate-url-truoc-khi-gan-credentials-ssr.ts)
 
 ## Ma Trận Bảo Mật (v22)
 
@@ -87,6 +45,10 @@ if (target.origin !== trustedOrigin.origin) {
 | SSR URL resolution + credentials | ✅ Không còn trim lệch gây rò `Authorization` ra attacker origin |
 | `HttpTransferCache` key | ✅ Phân biệt scalar-comma vs repeated-params |
 | `Host`/`Forwarded` headers | ✅ Validate strict, strip mặc định trừ khi `trustProxyHeaders` |
+
+> **Cách đọc bảng này:** mỗi dòng là một khu vực bị tấn công tiềm ẩn — cột Thay đổi v22 cho biết v22 khóa khu vực đó kiểu gì; app có SSR hoặc transfer cache nên đọc kỹ các hàng giữa.
+
+> **Tóm gọn 1 câu:** V22 khóa loạt "ổ khóa lỏng": SVG href động được sanitize, SSR chặn URL lừa ký tự `\`, cache-key hết trùng lặp, header proxy bị strip theo mặc định.
 
 ## Tham khảo
 - [Angular v22 changelog — sanitize dynamic href on SVG a, synchronize sanitization schema, prefix-insensitive lookups](https://github.com/angular/angular/releases/tag/v22.0.0)

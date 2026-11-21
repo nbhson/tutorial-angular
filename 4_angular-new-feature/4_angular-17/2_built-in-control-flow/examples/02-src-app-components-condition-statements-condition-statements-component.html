@@ -1,0 +1,20 @@
+<!-- @if / @else if / @else -->
+@if (a > b) {
+  {{a}} is greater than {{b}}
+} @else if (b > a) {
+  {{a}} is less than {{b}}
+} @else {
+  {{a}} is equal to {{b}}
+}
+
+<!-- @if với alias (as) — lưu kết quả condition vào biến -->
+@if (user.more.height; as height) {
+  {{ height }}
+}
+
+<!-- @for với track và @empty block -->
+@for (item of items; track item.name) {
+  <li> {{ item.name }}</li>
+} @empty {
+  <li aria-hidden="true"> There are no items. </li>
+}

@@ -1,0 +1,7 @@
+<!-- Template: dieu huong -->
+<a routerLink="/users">Danh sach</a>
+<a [routerLink]="['/users', userId]">Chi tiet user {{ userId }}</a>
+<a routerLink="/users" [queryParams]="{ page: 2 }">Trang 2</a>
+
+<!-- Noi render component cua route hien tai -->
+<router-outlet />

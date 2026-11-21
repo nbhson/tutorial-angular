@@ -1,0 +1,2 @@
+// assets/config.json — mount từ k8s ConfigMap, không commit vào repo
+{ "apiUrl": "https://api.example.com", "featureX": true }

@@ -2,9 +2,11 @@
 
 ## Tổng quan
 
-Angular 17 đưa **Vite + esBuild** trở thành build system mặc định cho tất cả projects mới, thay thế webpack. Đây là bước ngoặt lớn giúp cải thiện đáng kể hiệu suất build và development experience.
+Angular 17 đưa **Vite + esBuild** trở thành build system mặc định cho tất cả projects mới, thay thế webpack. Đây là bước ngoặt lớn giúp cải thiện đáng kể hiệu suất build và development experience. Ví von: giống như đổi xe máy cũ lấy xe số tự động — cùng con đường đó nhưng tới đích nhanh và mượt hơn hẳn.
 
 Trước Angular 17, Vite + esBuild chỉ ở developer preview (từ Angular 16). Với Angular 17, nó chính thức trở thành default builder.
+
+> **Tóm gọn 1 câu:** Vite + esBuild chính thức lên ghế default builder từ v17 — cùng việc cũ nhưng build nhanh và HMR mượt hơn hẳn webpack.
 
 ## Cấu trúc files
 
@@ -40,89 +42,50 @@ Trước Angular 17, Vite + esBuild chỉ ở developer preview (từ Angular 16
 | Bundle | Không tối ưu | Tree-shaking tốt hơn |
 | ESM | CommonJS | Native ESM |
 
+> **Cách đọc bảng này:** so từng dòng giữa builder webpack cũ (cột giữa) và Vite + esBuild mới (cột phải) — từ tốc độ build, dev server, SSR đến chất lượng bundle.
+
+> **Tóm gọn 1 câu:** Bảng cho thấy builder mới nhỉnh webpack ở mọi mặt: build nhanh, HMR instant, SSR built-in, bundle gọn.
+
 ## Cách kiểm tra Builder
 
-```bash
-# Tạo project mới — mặc định dùng Vite + esBuild
-ng new my-app
+Mục này nói về cách xem project của bạn đang chạy builder nào.
 
-# Kiểm tra builder trong angular.json
-cat angular.json | grep builder
-# "builder": "@angular-devkit/build-angular:application"
-
-# Cũ builder (webpack) sẽ hiển thị:
-# "builder": "@angular-devkit/build-angular:browser"
-```
+> 📄 **Code ví dụ:** [`examples/01-cach-kiem-tra-builder.sh`](examples/01-cach-kiem-tra-builder.sh)
 
 ## Angular.json Configuration
 
 ### New Builder (Vite + esBuild) — Mặc định
 
-```json
-{
-  "projects": {
-    "my-app": {
-      "architect": {
-        "build": {
-          "builder": "@angular-devkit/build-angular:application",
-          "options": {
-            "outputPath": "dist/my-app",
-            "index": "src/index.html",
-            "browser": "src/main.ts",
-            "server": "src/main.server.ts",
-            "ssr": {
-              "entry": "server.ts"
-            }
-          }
-        }
-      }
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-new-builder-vite-esbuild-mac-inh.json`](examples/02-new-builder-vite-esbuild-mac-inh.json)
 
 ### Cũ Builder (webpack) — Deprecated
 
-```json
-{
-  "architect": {
-    "build": {
-      "builder": "@angular-devkit/build-angular:browser",
-      "options": {
-        "main": "src/main.ts",
-        "polyfills": ["zone.js"],
-        "tsConfig": "tsconfig.app.json"
-      }
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-cu-builder-webpack-deprecated.json`](examples/03-cu-builder-webpack-deprecated.json)
 
 ## Migration
 
+Mục này nói về cách chuyển project cũ sang builder mới. Đọc để chọn đường migrate thủ công hay tự động.
+
 > Schematic `ng g @angular/core:build-system-migration` có từ v18 để migrate tự động. Có thể migrate thủ công:
 
-```bash
-# 1. Cập nhật angular.json
-# Đổi builder từ "browser" sang "application"
-
-# 2. Cập nhật polyfills
-# Xóa "polyfills": ["zone.js"] và chuyển sang file polyfills.ts riêng
-
-# 3. Kiểm tra compatibility
-# Một số libraries có thể cần update để tương thích với esBuild
-```
+> 📄 **Code ví dụ:** [`examples/04-migration.sh`](examples/04-migration.sh)
 
 ## Lưu ý khi Migration
+
+Mục này nói về các điểm ma sát có thể gặp khi đổi builder. Đọc trước để không bị bất ngờ giữa chừng.
 
 1. **esBuild không hỗ trợ some metadata decorators** — Kiểm tra third-party libraries
 2. **CommonJS modules** — esBuild ưu tiên ESM, một số packages cần update
 3. **Sass/SCSS** — Hỗ trợ đầy đủ nhưng có thể có subtle differences
 4. **Source maps** — Format source maps có thể khác webpack
 
+> **Tóm gọn 1 câu:** Migrate thì soát libraries cũ: decorator metadata, CommonJS, Sass và source maps là bốn chỗ dễ trục trặc.
+
 > Phân biệt builder: `browser-esbuild` (v16 developer preview, output browser-only) vs `application` (v17 default, browser + server/SSR).
 
 ## Lợi ích tổng thể
+
+Mục này chốt lại những gì bạn nhận được khi ở lại với builder mới.
 
 1. **Speed** — Build nhanh hơn (87% hybrid SSR/SSG demo, 67% enterprise reports — theo blog v17), HMR instant
 2. **SSR** — Built-in SSR support, không cần config phức tạp
@@ -130,19 +93,11 @@ cat angular.json | grep builder
 4. **DX** — Dev experience mượt mà hơn
 5. **Modern** — Native ESM, hiện đại hơn CommonJS
 
+> **Tóm gọn 1 câu:** Năm lợi ích xoay quanh một ý: nhanh hơn, hiện đại hơn, và ít config hơn.
+
 ## Cách sử dụng
 
-```bash
-# Tạo project mới với Vite + esBuild (mặc định)
-ng new my-app
-
-# Chạy development server
-cd my-app
-ng serve
-
-# Build production
-ng build
-```
+> 📄 **Code ví dụ:** [`examples/05-cach-su-dung.sh`](examples/05-cach-su-dung.sh)
 
 ## Tài liệu tham khảo
 

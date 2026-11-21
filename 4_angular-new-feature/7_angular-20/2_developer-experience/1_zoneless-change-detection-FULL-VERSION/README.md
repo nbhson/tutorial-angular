@@ -7,19 +7,15 @@
 
 ## API đúng
 
-```typescript
-import { provideZonelessChangeDetection } from '@angular/core';
-import { provideBrowserGlobalErrorListeners } from '@angular/core';
+Mục này nêu API zoneless đúng chuẩn từ v20: `provideZonelessChangeDetection()` (developer preview, stable 20.2, default từ v21).
 
-bootstrapApplication(App, {
-  providers: [
-    provideZonelessChangeDetection(),      // v20 Developer Preview
-    provideBrowserGlobalErrorListeners(),  // #60704 — xử lý global errors khi không có Zone
-  ]
-});
-```
+> 📄 **Code ví dụ:** [`examples/01-api-ung.ts`](examples/01-api-ung.ts)
+
+> **Tóm gọn 1 câu:** Zoneless = tháo Zone.js khỏi app, đổi sang cơ chế "ai thay đổi signal thì ai được vẽ lại" — nhẹ hơn và chính xác hơn.
 
 ## Tại sao cần feature này?
+
+Mục này nói về lý do zoneless ra đời: Zone.js đắt đỏ thế nào và Signals thay nó bằng cách nào.
 
 Zone.js là dependency lớn trong Angular, gây ra nhiều vấn đề:
 
@@ -30,6 +26,10 @@ Zone.js là dependency lớn trong Angular, gây ra nhiều vấn đề:
 | **Memory overhead** | Zone.js giữ reference cho mỗi task |
 | **Third-party compatibility** | Một số libraries không hoạt động tốt với Zone.js |
 
+> **Cách đọc bảng này:** mỗi dòng là một "khoản chi phí" Zone.js buộc app phải trả; đọc để thấy zoneless không phải mốt mới mà là cách cắt bớt gánh nặng này.
+
+Hãy hình dung Zone.js như một bảo vệ đứng canh MỌI cửa ra vào của toà nhà, mỗi lượt ai ra vào đều ghi sổ rồi báo cáo lại tổng đài — tổng đài khi đó quét kiểm tra toàn bộ toà nhà. Zoneless bỏ bảo vệ đi: mỗi căn phòng (component) tự gắn cờ khi có việc, và tổng đài chỉ ghé đúng những phòng có cờ.
+
 Signals thay thế Zone.js bằng cách:
 - Component tự báo cáo thay đổi qua `signal()` 
 - Angular chỉ re-render component có signal thay đổi
@@ -39,110 +39,19 @@ Signals thay thế Zone.js bằng cách:
 
 ### 1. Basic Setup (`main.ts`) — đúng
 
-```typescript
-import { bootstrapApplication } from '@angular/platform-browser';
-import { provideZonelessChangeDetection, provideBrowserGlobalErrorListeners } from '@angular/core';
-import { App } from './app/app';
-
-bootstrapApplication(App, {
-  providers: [
-    provideZonelessChangeDetection(),
-    provideBrowserGlobalErrorListeners()
-  ]
-}).catch(err => console.error(err));
-```
+> 📄 **Code ví dụ:** [`examples/02-1-basic-setup-main-ts-ung.ts`](examples/02-1-basic-setup-main-ts-ung.ts)
 
 ### 2. Component với Signals
 
-```typescript
-import { Component, signal, computed } from '@angular/core';
-
-@Component({
-  selector: 'app-counter',
-  template: `
-    <div>
-      <p>Count: {{ count() }}</p>
-      <p>Double: {{ double() }}</p>
-      <button (click)="increment()">+</button>
-      <button (click)="decrement()">-</button>
-    </div>
-  `
-})
-export class CounterComponent {
-  // Signal thay thế @Input + property
-  count = signal(0);
-
-  // Computed signal thay thế getter
-  double = computed(() => this.count() * 2);
-
-  increment() {
-    // .update() thay thế manual assignment
-    this.count.update(c => c + 1);
-  }
-
-  decrement() {
-    this.count.update(c => c - 1);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-2-component-voi-signals.ts`](examples/03-2-component-voi-signals.ts)
 
 ### 3. Component với Effects
 
-```typescript
-import { Component, signal, effect } from '@angular/core';
-
-@Component({
-  selector: 'app-logger',
-  template: `
-    <input [value]="name()" (input)="onNameChange($event)">
-    <p>Hello, {{ name() }}!</p>
-  `
-})
-export class LoggerComponent {
-  name = signal('');
-
-  constructor() {
-    // Effect tự chạy khi signal thay đổi
-    // Thay thế ngOnInit + ngOnChanges
-    effect(() => {
-      console.log('Name changed:', this.name());
-    });
-  }
-
-  onNameChange(event: Event) {
-    this.name.set((event.target as HTMLInputElement).value);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-3-component-voi-effects.ts`](examples/04-3-component-voi-effects.ts)
 
 ### 4. HTTP Data Fetching — `resource()` vẫn experimental trong v20
 
-```typescript
-import { Component, resource } from '@angular/core'; // experimental trong v20, stable v22
-
-@Component({
-  selector: 'app-users',
-  template: `
-    @if (users.isLoading()) {
-      <p>Loading...</p>
-    }
-    @for (user of users.value(); track user.id) {
-      <div>{{ user.name }}</div>
-    }
-  `
-})
-export class UsersComponent {
-  userId = signal(1);
-
-  users = resource({
-    params: () => ({ userId: this.userId() }), // đúng: params (không phải request)
-    loader: async ({ params }) => {
-      const response = await fetch(`/api/users/${params.userId}`);
-      return response.json();
-    }
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-4-http-data-fetching-resource-van-experimental-trong.ts`](examples/05-4-http-data-fetching-resource-van-experimental-trong.ts)
 
 ## Trạng thái version
 
@@ -150,49 +59,19 @@ export class UsersComponent {
 |---|---|---|
 | Developer Preview + `provideBrowserGlobalErrorListeners` (#60704) | Stable | Default |
 
+> **Cách đọc bảng này:** đọc ngang theo thời gian — v20 còn preview, 20.2 stable, v21 thành mặc định; giúp bạn biết ở version của mình nên dùng thận trọng hay dùng tự nhiên.
+
 ## So sánh trước và sau Angular 20
+
+Mục này đối chiếu flow change detection kiểu Zone (quét toàn bộ) với kiểu Zoneless (quét đúng chỗ) — phần "Flow chi tiết" bên dưới vẽ lại từng bước.
 
 ### Trước Angular 20 (Zone-based)
 
-```typescript
-// Cần Zone.js để detect changes
-import { Component } from '@angular/core';
-
-@Component({
-  selector: 'app-counter',
-  template: `<p>{{ count }}</p>`
-})
-export class CounterComponent {
-  count = 0;
-
-  increment() {
-    // Zone.js detect thay đổi qua patched setTimeout
-    this.count++;
-    // Hoặc phải dùng NgZone.run()
-    // Hoặc phải triggerChangeDetection thủ công
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-truoc-angular-20-zone-based.ts`](examples/06-truoc-angular-20-zone-based.ts)
 
 ### Sau Angular 20 (Zoneless)
 
-```typescript
-// Không cần Zone.js
-import { Component, signal } from '@angular/core';
-
-@Component({
-  selector: 'app-counter',
-  template: `<p>{{ count() }}</p>`
-})
-export class CounterComponent {
-  count = signal(0);
-
-  increment() {
-    // Signal tự báo cho Angular
-    this.count.update(c => c + 1);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/07-sau-angular-20-zoneless.ts`](examples/07-sau-angular-20-zoneless.ts)
 
 **Lợi ích:**
 - ✅ Bundle size giảm ~35KB gzipped
@@ -243,39 +122,19 @@ Re-render specific components
 
 ### `signal()`
 
-```typescript
-const count = signal(0);
-count();        // Đọc giá trị
-count.set(1);   // Set giá trị mới
-count.update(c => c + 1);  // Update dựa trên giá trị cũ
-```
+> 📄 **Code ví dụ:** [`examples/08-signal.ts`](examples/08-signal.ts)
 
 ### `computed()`
 
-```typescript
-const count = signal(0);
-const double = computed(() => count() * 2);
-double();  // Tự cập nhật khi count thay đổi
-```
+> 📄 **Code ví dụ:** [`examples/09-computed.ts`](examples/09-computed.ts)
 
 ### `effect()`
 
-```typescript
-effect(() => {
-  console.log(count());  // Tự chạy khi count thay đổi
-});
-```
+> 📄 **Code ví dụ:** [`examples/10-effect.ts`](examples/10-effect.ts)
 
 ### `resource()` — experimental trong v20
 
-```typescript
-const data = resource({
-  params: () => ({ id: someSignal() }), // đúng: params function
-  loader: async ({ params }) => {
-    return await fetchData(params.id);
-  }
-});
-```
+> 📄 **Code ví dụ:** [`examples/11-resource-experimental-trong-v20.ts`](examples/11-resource-experimental-trong-v20.ts)
 
 ## Best practices
 
@@ -285,7 +144,11 @@ const data = resource({
 4. **Migrate dần** — Zoneless hoạt động song song với Zone.js
 5. **Test thoroughly** — Signal rendering deterministic hơn
 
+> **Tóm gọn 1 câu:** Zoneless = bỏ bảo vệ ghi sổ, mỗi phòng tự gắn cờ khi có việc — app nhẹ 35KB, render đúng chỗ cần, migrate dần được song song với Zone.js.
+
 ## Chạy thử
+
+Mục này hướng dẫn chạy demo zoneless.
 
 ```bash
 cd 4_angular-new-feature/7_angular-20/2_developer-experience/1_zoneless-change-detection

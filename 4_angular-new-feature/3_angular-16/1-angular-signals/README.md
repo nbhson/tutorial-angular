@@ -1,53 +1,33 @@
 # Angular Signals (Angular 16 - Developer Preview)
 
-> Signals là primitive reactive đại diện cho giá trị và cho phép theo dõi thay đổi theo cách được kiểm soát. Signals giúp Angular tối ưu change detection - chỉ update components thực sự thay đổi.
+> Signals là primitive reactive đại diện cho giá trị và cho phép theo dõi thay đổi theo cách được kiểm soát. Signals giúp Angular tối ưu change detection - chỉ update components thực sự thay đổi. Hiểu nôm na: signal là một chiếc chuông thông minh — bạn rung chuông (đổi giá trị), chỉ đúng người đăng ký nghe (phần UI phụ thuộc) mới chạy ra xem, cả khách sàn không phải dậy.
 
 ## Vấn đề
 
-Với Default Change Detection, Angular phải check **tất cả components** trên trang vì không biết chính xác cái gì đã thay đổi. Signals giúp Angular biết **chính xác** phần nào cần update.
+Với Default Change Detection, Angular phải check **tất cả components** trên trang vì không biết chính xác cái gì đã thay đổi. Giống như quản lý chấm công: thay vì hỏi từng nhân viên "anh có làm việc gì mới không?", cứ hỏi đúng những ai vừa báo cáo. Signals giúp Angular biết **chính xác** phần nào cần update.
+
+> **Tóm gọn 1 câu:** Signals cho Angular biết chính xác cái gì đổi — khỏi quét lại cả trang.
 
 ## Writable Signals
 
-```ts
-@Component({
-  selector: 'app-counter',
-  template: `
-    <h1>Counter: {{counter()}}</h1>
-    <button (click)="increment()">Increment</button>
-  `
-})
-export class CounterComponent {
-  counter = signal(0);
+Signpost: mục này dạy cách tạo signal và đọc/ghi giá trị — nền tảng cho mọi thứ phía sau.
 
-  increment() {
-    // set() - đặt giá trị mới trực tiếp
-    this.counter.set(this.counter() + 1);
+> 📄 **Code ví dụ:** [`examples/01-writable-signals.ts`](examples/01-writable-signals.ts)
 
-    // update() - tính từ giá trị cũ
-    this.counter.update(prev => prev + 1);
-  }
-}
-```
-
-**Cách đọc giá trị:** Gọi signal như function → `counter()`
+**Cách đọc giá trị:** Gọi signal như function → `counter()`. Khác React (`useState` trả về cặp giá trị), Angular cho gọi signal như hàm — gọn hơn.
 
 **Cách thay đổi:**
-```ts
-this.counter.set(5);                        // Đặt giá trị mới
-this.counter.update(prev => prev + 1);      // Tính từ giá trị cũ
-```
+> 📄 **Code ví dụ:** [`examples/02-writable-signals.ts`](examples/02-writable-signals.ts)
+
+> **Tóm gọn 1 câu:** Signal đọc bằng cách gọi như hàm `counter()`, ghi bằng `.set()`/`.update()`.
 
 ## Computed Signals
 
+Signpost: computed là signal sinh ra từ signal khác — tự cập nhật theo nguồn.
+
 Signal được tạo từ signal khác. Tự động cập nhật khi signal nguồn thay đổi:
 
-```ts
-counter = signal(0);
-multiplier = signal(10);
-derivedCounter = computed(() => {
-  return this.counter() * this.multiplier();
-});
-```
+> 📄 **Code ví dụ:** [`examples/03-computed-signals.ts`](examples/03-computed-signals.ts)
 
 **Cơ chế hoạt động:**
 1. Khi tạo computed, function được gọi 1 lần để lấy initial value
@@ -55,50 +35,29 @@ derivedCounter = computed(() => {
 3. Khi signal nguồn thay đổi → computed signal tự động cập nhật (lazy - chỉ tính lại khi có nơi đọc)
 
 **Lưu ý quan trọng - dependencies là động:**
-```ts
-counter = signal(0);
-multiplier = signal(5);
+> 📄 **Code ví dụ:** [`examples/04-computed-signals.ts`](examples/04-computed-signals.ts)
 
-// ❌ SAI - dependency bị mất khi multiplier() < 10 vì counter() không được gọi
-derivedCounter = computed(() => {
-  if (this.multiplier() < 10) return 0;
-  return this.counter() * this.multiplier();  // counter() không được gọi ở nhánh này!
-});
+**Dependencies là động** - được xác định lại mỗi khi computed function chạy lại. Chỉ signal nào thực sự được đọc ở lần chạy đó mới là dependency. Giống danh bạ được ghi lại mỗi lần gọi: lần này gọi ai thì lần đó danh bạ ghi tên đó.
 
-// ✅ ĐÚNG - luôn đọc signal nguồn trong mọi nhánh nếu muốn giữ dependency
-derivedCounter = computed(() => {
-  const count = this.counter();
-  if (this.multiplier() < 10) return 0;
-  return count * this.multiplier();
-});
-```
-
-**Dependencies là động** - được xác định lại mỗi khi computed function chạy lại. Chỉ signal nào thực sự được đọc ở lần chạy đó mới là dependency.
+> **Tóm gọn 1 câu:** computed tự tính lại theo signal nguồn — và danh sách nguồn được ghi lại động mỗi lần chạy.
 
 ## untracked() - Đọc không tạo dependency
 
-```ts
-derivedCounter = computed(() => {
-  return untracked(() => this.counter()) * 10;  // Đọc counter nhưng không tạo dependency
-});
-```
+Signpost: khi bạn muốn đọc signal mà không muốn bị "dính" theo dõi — dùng `untracked()`.
+
+> 📄 **Code ví dụ:** [`examples/05-untracked-oc-khong-tao-dependency.ts`](examples/05-untracked-oc-khong-tao-dependency.ts)
 
 > `untracked()` nhận vào một function, mọi signal đọc bên trong function đó đều không bị track làm dependency.
 
+> **Tóm gọn 1 câu:** `untracked()` là "đọc lén" — lấy giá trị nhưng không đăng ký theo dõi.
+
 ## Effect API
+
+Signpost: effect dùng để "làm việc ngoài lề" khi signal đổi — log, lưu localStorage, gọi API.
 
 Effect dùng cho side effects (logging, localStorage, API calls...). Effect tự động theo dõi các signal được đọc bên trong và chạy lại khi chúng thay đổi:
 
-```ts
-counter = signal(0);
-derivedCounter = computed(() => this.counter() * 10);
-
-effect(() => {
-  const currentCount = this.counter();
-  const derived = this.derivedCounter();
-  console.log(`values: ${currentCount} ${derived}`);
-});
-```
+> 📄 **Code ví dụ:** [`examples/06-effect-api.ts`](examples/06-effect-api.ts)
 
 **Quy tắc theo official:**
 - Effect theo dõi **động** các signal được đọc bên trong và chạy lại khi bất kỳ dependency nào thay đổi.
@@ -107,17 +66,13 @@ effect(() => {
 - Effect phải được tạo trong **injection context** (vd: field initializer, constructor của component/directive/service). Nếu tạo ở nơi khác phải truyền `Injector` qua option `{ injector: ... }`.
 - Mặc định effect tự hủy khi context (component/directive) bị destroy. Option `{ manualCleanup: true }` chỉ tồn tại trong giai đoạn v16 developer preview - từ v17 phải tạo effect trong injection context để tự cleanup, hoặc truyền `injector` tường minh nếu tạo ở nơi khác.
 
+> **Tóm gọn 1 câu:** Effect là "máy thu sóng": nghe signal đổi rồi làm việc ngoài lề — chỉ dùng cho side effect, tạo trong injection context để tự dọn dẹp.
+
 ### Cơ chế Dependency Tracking trong Effect
 
 **Điểm mấu chốt:** Chỉ có Signal **READ** (gọi signal function như `this.query()`) mới được theo dõi làm dependency. Signal **WRITE** (`.set()`, `.update()`) KHÔNG được track.
 
-```ts
-effect(() => {
-  const q = this.query();                    // ✅ READ → được track làm dependency
-  this.results.set(this.filterResults(q));   // ❌ GHI → KHÔNG được track
-});
-// → Effect chỉ chạy lại khi `query` thay đổi, KHÔNG chạy lại khi `results` thay đổi
-```
+> 📄 **Code ví dụ:** [`examples/07-co-che-dependency-tracking-trong-effect.ts`](examples/07-co-che-dependency-tracking-trong-effect.ts)
 
 **Bảng tóm tắt:**
 
@@ -127,24 +82,14 @@ effect(() => {
 | **Ghi signal** | `this.results.set(...)` | ❌ Không | ❌ Không |
 | **Đọc computed** | `this.fullName()` | ✅ Có | ✅ Có (khi giá trị thay đổi) |
 
+> **Cách đọc bảng này:** cột "Được track?" trả lời câu hỏi Angular có ghi nhớ phụ thuộc không; cột cuối trả lời thao tác đó có khiến effect chạy lại không. Nhớ quy tắc: gọi hàm `()` là đọc, `.set()`/`.update()` là ghi.
+
 **Vì sao không gây vòng lặp vô tận?**
 
-```ts
-// ✅ An toàn - chỉ đọc `query` làm trigger, ghi `results` không tạo loop
-effect(() => {
-  const q = this.query();              // READ → track query
-  this.results.set(this.filterResults(q)); // WRITE → không track
-});
-```
+> 📄 **Code ví dụ:** [`examples/08-co-che-dependency-tracking-trong-effect.ts`](examples/08-co-che-dependency-tracking-trong-effect.ts)
 
 **Trường hợp đọc và ghi CÙNG signal:**
-```ts
-// ❌ Angular phát hiện đọc + ghi cùng signal → BỎ QUA (skip write) để tránh loop
-effect(() => {
-  const count = this.count();          // READ → track count
-  this.count.set(count + 1);           // WRITE count → Angular SKIP write
-});
-```
+> 📄 **Code ví dụ:** [`examples/09-co-che-dependency-tracking-trong-effect.ts`](examples/09-co-che-dependency-tracking-trong-effect.ts)
 
 **Rule đơn giản:**
 ```
@@ -152,80 +97,37 @@ Gọi hàm signal ()  = READ  = Track (tạo dependency)
 Gọi .set()/.update() = GHI   = Không track (không tạo dependency)
 ```
 
-**Cleanup:**
-```ts
-// Tạo effect trong injection context (field/constructor) - tự cleanup khi destroy
-export class CounterComponent {
-  constructor() {
-    effect(() => {
-      console.log(this.counter());
-    });  // ✅ Tự destroy theo component, không cần manualCleanup
-  }
-}
+> **Tóm gọn 1 câu:** Trong effect, chỉ các dòng *đọc* signal mới được ghi vào sổ theo dõi — dòng *ghi* thì không.
 
-// onCleanup callback - dọn tài nguyên mỗi lần effect chạy lại hoặc bị destroy
-effect((onCleanup) => {
-  const subscription = this.dataService.getData().subscribe();
-  onCleanup(() => {
-    subscription.unsubscribe();  // Cleanup khi effect chạy lại hoặc destroyed
-  });
-});
-```
+**Cleanup:**
+> 📄 **Code ví dụ:** [`examples/10-co-che-dependency-tracking-trong-effect.ts`](examples/10-co-che-dependency-tracking-trong-effect.ts)
 
 > Lưu ý: `{ manualCleanup: true }` chỉ tồn tại ở v16 developer preview. Cách đúng từ v16 stable trở đi là tạo effect trong injection context để framework tự cleanup, hoặc truyền `injector` tường minh nếu cần.
 
 ## Equality Check
+
+Signpost: mục này giải thích vì sao đôi khi `set()` rồi mà UI không đổi — vì giá trị mới "bằng" giá trị cũ.
 
 Signal mặc định dùng `===` (object identity) để so sánh (`equal` mặc định là `defaultEquals`). Quy trình 2-phase:
 
 1. Khi `set()`/`update()` với giá trị mới, signal so sánh với giá trị cũ bằng hàm `equal`.
 2. Nếu `equal(a, b) === true` → không emit, computed/effect/template phụ thuộc sẽ không chạy lại.
 
-```ts
-// Object signal - === luôn khác vì khác reference dù data giống nhau
-object = signal({ id: 1, title: "Angular" });
+> 📄 **Code ví dụ:** [`examples/11-equality-check.ts`](examples/11-equality-check.ts)
 
-// Click Update nhiều lần → computed/effect chạy lại mỗi lần (wasteful!)
-this.object.set({ id: 1, title: "Angular" });  // Same data nhưng khác reference!
-
-// Giải pháp - custom equality function
-object = signal(
-  { id: 1, title: "Angular" },
-  {
-    equal: (a, b) => a.id === b.id && a.title === b.title,
-  }
-);
-```
+> **Tóm gọn 1 câu:** Signal chỉ "rung chuông" khi giá trị mới khác cũ theo `===` — đổi thuộc tính bên trong object thì cần tạo object mới.
 
 ## Mutating Objects/Arrays
 
-```ts
-list = signal(["Hello", "World"]);
-object = signal({ id: 1, title: "Angular" });
+Signpost: mục này nói về cái bẫy lớn nhất — sửa trực tiếp object/array bên trong signal.
 
-// ❌ SAI - mutate trực tiếp qua dấu [] (không trigger signal update)
-this.list().push("Again");
-this.object().title = "New Title";
-
-// ✅ ĐÚNG - luôn dùng set() hoặc update()
-this.list.update(prev => [...prev, "Again"]);
-this.object.update(prev => ({ ...prev, title: "New Title" }));
-```
+> 📄 **Code ví dụ:** [`examples/12-mutating-objects-arrays.ts`](examples/12-mutating-objects-arrays.ts)
 
 ## `mutate()` - Có ở v16, bị xóa ở v17 ❌
 
 > `mutate()` **vẫn tồn tại trong Angular 16** (developer preview). Nó chỉ bị **xóa từ Angular 17** (PR #51821). Từ v17 trở đi chỉ dùng `update()` với immutable pattern.
 
-```ts
-// ⚠️ mutate() - vẫn dùng được ở v16 nhưng KHÔNG nên dùng nữa (bị xóa ở v17)
-qtyAvailable = signal([1, 2, 3, 4, 5]);
-
-addQuantity() {
-  this.qtyAvailable.mutate(v => v.push(v[v.length - 1] + 1));
-}
-// mutate() thay đổi array/object bên trong signal trên cùng reference
-// → phá vỡ immutability, khó detect thay đổi → bị xóa ở v17 (PR #51821)
-```
+> 📄 **Code ví dụ:** [`examples/13-mutate-co-o-v16-bi-xoa-o-v17.ts`](examples/13-mutate-co-o-v16-bi-xoa-o-v17.ts)
 
 **Tại sao mutate bị xóa?**
 - `mutate()` mutate trực tiếp giá trị bên trong signal (giống `this.list().push()`)
@@ -233,29 +135,7 @@ addQuantity() {
 - Không thể detect được thay đổi một cách đáng tin cậy
 
 **Cách thay thế - dùng `update()`:**
-
-```ts
-qtyAvailable = signal([1, 2, 3, 4, 5]);
-
-// ✅ Thay thế mutate bằng update + spread operator
-addQuantity() {
-  this.qtyAvailable.update(prev => [...prev, prev[prev.length - 1] + 1]);
-}
-
-// ✅ Thay thế mutate cho object
-selectedVehicle = signal({ id: 1, name: 'AT-AT', price: 10000 });
-
-updatePrice() {
-  // ❌ mutate (deprecated)
-  // this.selectedVehicle.mutate(v => v.price = v.price + (v.price * 0.2));
-
-  // ✅ update (cách đúng)
-  this.selectedVehicle.update(prev => ({
-    ...prev,
-    price: prev.price + (prev.price * 0.2)
-  }));
-}
-```
+> 📄 **Code ví dụ:** [`examples/14-mutate-co-o-v16-bi-xoa-o-v17.ts`](examples/14-mutate-co-o-v16-bi-xoa-o-v17.ts)
 
 **So sánh mutate vs update:**
 ```
@@ -276,87 +156,34 @@ mutate():                          update():
                                     ✅ Trigger update!
 ```
 
+> **Tóm gọn 1 câu:** `mutate()` sửa đồ cũ nên signal không nhận ra — dùng `update()` với object mới để Angular "thấy" thay đổi.
+
 ## Read-Only Signals
 
-```ts
-counter = signal(0);
+Signpost: computed trả về signal chỉ đọc — tránh người khác ghi đè nhầm.
 
-// computed() tạo read-only signal
-const derived = computed(() => this.counter() * 10);
-// derived.set(50);  // ❌ Compile error
+> 📄 **Code ví dụ:** [`examples/15-read-only-signals.ts`](examples/15-read-only-signals.ts)
 
-// asReadonly() chuyển writable → read-only
-const readonlyCounter = this.counter.asReadonly();
-// readonlyCounter.set(5);  // ❌ Compile error
-```
+> **Tóm gọn 1 câu:** Read-only signal chỉ cho đọc — computed sinh ra loại này tự động.
 
 ## Signals & OnPush
 
+Signpost: mục này cho thấy signals làm OnPush "tự động hóa" — hết cảnh quên `markForCheck()`.
+
 Signals tự động integrate với OnPush components - không cần `markForCheck()`:
 
-```ts
-@Component({
-  selector: 'counter',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <p>Count: {{ count() }}</p>
-    <button (click)="increment()">+</button>
-  `
-})
-export class CounterComponent {
-  count = signal(0);
-
-  increment() {
-    this.count.update(v => v + 1);  // Auto markForCheck!
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/16-signals-onpush.ts`](examples/16-signals-onpush.ts)
 
 **So sánh với OnPush cũ:**
-```ts
-// Cũ - phải dùng markForCheck()
-num = 1;
-private cdr = inject(ChangeDetectorRef);
-ngOnInit() {
-  setInterval(() => {
-    this.num++;
-    this.cdr.markForCheck();  // Manual!
-  }, 1000);
-}
+> 📄 **Code ví dụ:** [`examples/17-signals-onpush.ts`](examples/17-signals-onpush.ts)
 
-// Mới - dùng signal
-num = signal(1);
-ngOnInit() {
-  setInterval(() => {
-    this.num.update(v => v + 1);  // Auto!
-  }, 1000);
-}
-```
+> **Tóm gọn 1 câu:** Signal đọc trong template tự kích hoạt OnPush — không cần gọi `markForCheck()` thủ công.
 
 ## Sharing Signals Across Components
 
-```ts
-// counter.service.ts
-@Injectable({ providedIn: 'root' })
-export class CounterService {
-  private counterSignal = signal(0);
-  readonly counter = this.counterSignal.asReadonly();
+Signpost: mục này dạy cách nhiều component dùng chung 1 signal qua Service.
 
-  incrementCounter() {
-    this.counterSignal.update(val => val + 1);
-  }
-}
-
-// component.ts
-export class AppComponent {
-  private counterService = inject(CounterService);
-  counter = this.counterService.counter;
-
-  increment() {
-    this.counterService.incrementCounter();
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/18-sharing-signals-across-components.ts`](examples/18-sharing-signals-across-components.ts)
 
 > **HTML sẽ tự động cập nhật khi signal ở Service thay đổi.** Không cần `markForCheck()` hay bất kỳ thao tác thủ công nào.
 
@@ -390,23 +217,7 @@ counter.service.ts          component.ts                template.html
 
 ### So sánh với cách cũ
 
-```ts
-// ❌ Cách cũ (OnPush) - service thay đổi, component KHÔNG tự update
-// Phải dùng markForCheck() thủ công
-increment() {
-  this.counterService.incrementCounter();
-  this.cdr.markForCheck();  // ← phải gọi thủ công!
-}
-
-// ✅ Cách mới (Signals) - TỰ ĐỘNG update, không cần markForCheck()
-export class AppComponent {
-  private counterService = inject(CounterService);
-
-  increment() {
-    this.counterService.incrementCounter();  // ← Done! Tự update
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/19-so-sanh-voi-cach-cu.ts`](examples/19-so-sanh-voi-cach-cu.ts)
 
 ## Flow Diagram
 
@@ -420,6 +231,8 @@ With Signals:
 
 ## Signals vs RxJS
 
+Signpost: bảng này trả lời câu hỏi nóng "Signals thay được RxJS không?" — đáp án: chỉ một phần.
+
 | Feature | Signals | RxJS |
 |---------|---------|------|
 | Syntax | Simple getter functions | Complex operators |
@@ -427,7 +240,13 @@ With Signals:
 | Use case | UI state, simple reactivity | Complex async, event streams |
 | Zone.js dependency | Future: no | Yes |
 
+> **Cách đọc bảng này:** đọc ngang từng dòng để so 2 công cụ cùng tiêu chí. RxJS như máy công nghiệp mạnh mẽ nhưng khó lái; Signals như xe máy gọn — đủ dùng cho hầu hết việc UI.
+
+> **Tóm gọn 1 câu:** Signals cho state UI đơn giản, RxJS giữ lại cho event stream/async phức tạp.
+
 ## So sánh: computed vs effect vs update/set
+
+Signpost: bảng này là "bản đồ phân công" — ai làm việc gì trong thế giới signals.
 
 | | `computed()` | `effect()` | `update()`/`set()` |
 |---|---|---|---|
@@ -439,33 +258,11 @@ With Signals:
 | **Khi nào chạy** | Lazy - chỉ khi có subscriber đọc | Mỗi lần signal dependency thay đổi | Chỉ khi gọi |
 | **Auto cleanup** | ❌ Không cần | ✅ Tự cleanup khi component destroy | ❌ Không cần |
 
+> **Cách đọc bảng này:** mỗi cột là 1 API; đọc xuống từng hàng để so mục đích/ràng buộc. Hàng "Đọc/Ghi signal" là quan trọng nhất — quyết định bạn được làm gì.
+
 ### Ví dụ minh họa
 
-```ts
-@Component({ ... })
-export class ExampleComponent {
-  count = signal(0);
-
-  // ✅ computed - tạo derived value, đọc signal, trả về signal mới
-  double = computed(() => this.count() * 2);
-
-  // ❌ computed KHÔNG được dùng cho side effect
-  // computed(() => { console.log(this.count()); });  // SAI!
-
-  // ✅ effect - thực hiện side effect, đọc signal, không trả về gì
-  // constructor() {
-  //   effect(() => { console.log('count changed:', this.count()); });
-  // }
-
-  // ❌ effect KHÔNG được dùng cho derived value
-  // double = effect(() => this.count() * 2);  // SAI!
-
-  // ✅ update/set - thay đổi signal, KHÔNG đọc signal
-  increment() {
-    this.count.update(v => v + 1);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/20-vi-du-minh-hoa.ts`](examples/20-vi-du-minh-hoa.ts)
 
 ### Flow khi signal thay đổi
 
@@ -484,43 +281,36 @@ effect(() => { console.log(double()); })  ← Chạy side effect
 - **Đọc signal + làm gì đó bên ngoài** (log, save, call API) → dùng `effect()`
 - **Ghi signal** → dùng `set()` hoặc `update()`
 
+> **Tóm gọn 1 câu:** computed để tính, effect để làm việc ngoài, set/update để ghi — không trộn vai.
+
 ## Best Practices
+
+Signpost: 4 quy tắc dưới đây là "luật chơi" khi dùng signals.
 
 1. **Luôn dùng `set()` hoặc `update()`** – Không mutate trực tiếp
 2. **Computed dependencies phải stable** – Luôn gọi signal trong mọi nhánh
 3. **Effect cho side effects** – Không dùng computed cho side effects
 4. **Signals + OnPush** – Kết hợp để tối ưu performance
 
+> **Tóm gọn 1 câu:** Ghi bằng set/update, computed thuần túy tính toán, effect làm việc ngoài — kết hợp OnPush.
+
 ## RxJS Interop - toSignal / takeUntilDestroyed (Developer Preview ở v16)
 
-```ts
-import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+Signpost: có code RxJS cũ? Mục này dạy cầu nối giữa 2 thế giới.
 
-// Observable → Signal
-export class UserComponent {
-  private userService = inject(UserService);
-
-  // ❌ RxJS thuần - phải subscribe/unsubscribe thủ công
-  // users$ = this.userService.getUsers();
-
-  // ✅ toSignal - tự unsubscribe theo DestroyRef
-  users = toSignal(this.userService.getUsers(), { initialValue: [] });
-  // template: @for (u of users(); track u.id) { ... }
-
-  constructor() {
-    // ✅ takeUntilDestroyed - thay cho takeUntil/ngOnDestroy boilerplate
-    this.userService.getUsers()
-      .pipe(takeUntilDestroyed())
-      .subscribe(users => console.log(users));
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/21-rxjs-interop-tosignal-takeuntildestroyed-developer-preview-o-v16.ts`](examples/21-rxjs-interop-tosignal-takeuntildestroyed-developer-preview-o-v16.ts)
 
 > `toSignal()` / `toObservable()` / `takeUntilDestroyed()` nằm trong `@angular/core/rxjs-interop`, ở v16 vẫn là developer preview. `takeUntilDestroyed()` phải gọi trong injection context (constructor/field initializer), hoặc truyền `DestroyRef` tường minh.
 
+> **Tóm gọn 1 câu:** Cầu nối RxJS ↔ signals có sẵn trong `rxjs-interop` — nhớ gọi trong injection context.
+
 ## Reference
+
+Signpost: nguồn chính thức để tra sâu về signals.
 
 - https://blog.angular.dev/angular-v16-is-here-4d7a28ec680d
 - https://angular.dev/guide/signals
 - https://angular.dev/guide/rxjs-interop
 - https://blog.angular-university.io/angular-signals/
+
+> **Tóm gọn 1 câu:** angular.dev/guide/signals là tài liệu chính thức đáng đọc nhất.

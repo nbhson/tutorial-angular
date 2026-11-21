@@ -4,111 +4,35 @@
 
 ## Tổng quan
 
-Signals có thể được sử dụng như một state management solution đơn giản, thay thế cho RxJS-based stores trong nhiều use cases.
+Mục này nói về việc dùng Signals như một "kho state" cho app. Đọc để biết khi nào Signals đủ dùng, khi nào vẫn cần RxJS store.
+
+Signals có thể được sử dụng như một state management solution đơn giản, thay thế cho RxJS-based stores trong nhiều use cases. Hãy hình dung: nếu NgRx là một kho hàng lớn với thủ kho, phiếu xuất nhập đầy đủ, thì Signals như cái tủ tại chỗ — mở lấy ngay, đủ dùng cho đồ ít, khỏi làm thủ tục.
+
+> **Tóm gọn 1 câu:** Signals có thể làm state management "tủ tại chỗ" gọn nhẹ, thay kho hàng lớn NgRx cho những app không cần thủ tục nặng.
 
 ## Signal Service Pattern
 
-```ts
-// counter.service.ts
-@Injectable({ providedIn: 'root' })
-export class CounterService {
-  // Private writable signal
-  private countSignal = signal(0);
+Mục này nói về cách tổ chức state trong service — nơi tập trung tạo và chỉnh signal thay vì rải rác trong component.
 
-  // Public read-only signal
-  readonly count = this.countSignal.asReadonly();
+> 📄 **Code ví dụ:** [`examples/01-signal-service-pattern.ts`](examples/01-signal-service-pattern.ts)
 
-  increment() {
-    this.countSignal.update(v => v + 1);
-  }
-
-  decrement() {
-    this.countSignal.update(v => v - 1);
-  }
-
-  reset() {
-    this.countSignal.set(0);
-  }
-}
-```
+> **Tóm gọn 1 câu:** Đặt signal trong service để state có "một chỗ ở chung" — component nào cần cũng đến đó đọc và ghi.
 
 ## Component Usage
 
-```ts
-@Component({
-  selector: 'app-counter',
-  template: `
-    <h2>Count: {{ count() }}</h2>
-    <button (click)="increment()">+</button>
-    <button (click)="decrement()">-</button>
-    <button (click)="reset()">Reset</button>
-  `
-})
-export class CounterComponent {
-  private counterService = inject(CounterService);
-  count = this.counterService.count;
+Mục này nói về cách component tiêu thụ state từ service ở trên.
 
-  increment() { this.counterService.increment(); }
-  decrement() { this.counterService.decrement(); }
-  reset() { this.counterService.reset(); }
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-component-usage.ts`](examples/02-component-usage.ts)
 
 ## Complex State with Signals
 
-```ts
-interface Todo {
-  id: number;
-  title: string;
-  completed: boolean;
-}
+Mục này nói về cách gom nhiều signal thành state phức tạp hơn — như ghép nhiều ngăn tủ thành một tủ lớn có phân loại.
 
-@Injectable({ providedIn: 'root' })
-export class TodoService {
-  private todosSignal = signal<Todo[]>([]);
-  private filterSignal = signal<'all' | 'active' | 'completed'>('all');
-
-  // Public read-only signals
-  readonly todos = this.todosSignal.asReadonly();
-  readonly filter = this.filterSignal.asReadonly();
-
-  // Computed - filtered todos
-  readonly filteredTodos = computed(() => {
-    switch (this.filterSignal()) {
-      case 'active':
-        return this.todosSignal().filter(t => !t.completed);
-      case 'completed':
-        return this.todosSignal().filter(t => t.completed);
-      default:
-        return this.todosSignal();
-    }
-  });
-
-  // Computed - stats
-  readonly totalCount = computed(() => this.todosSignal().length);
-  readonly activeCount = computed(() => this.todosSignal().filter(t => !t.completed).length);
-  readonly completedCount = computed(() => this.todosSignal().filter(t => t.completed).length);
-
-  addTodo(title: string) {
-    this.todosSignal.update(todos => [
-      ...todos,
-      { id: Date.now(), title, completed: false }
-    ]);
-  }
-
-  toggleTodo(id: number) {
-    this.todosSignal.update(todos =>
-      todos.map(t => t.id === id ? { ...t, completed: !t.completed } : t)
-    );
-  }
-
-  setFilter(filter: 'all' | 'active' | 'completed') {
-    this.filterSignal.set(filter);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-complex-state-with-signals.ts`](examples/03-complex-state-with-signals.ts)
 
 ## Flow Diagram
+
+Sơ đồ dưới đây so đường đi của dữ liệu giữa hai kiểu quản lý state — đọc từ trên xuống để thấy flow của Signals ngắn hơn hẳn.
 
 ```
 Traditional State Management (RxJS):
@@ -117,6 +41,8 @@ Traditional State Management (RxJS):
 Signals State Management:
   Component → Call Service Method → Signal Update → Computed Recalculates → Template Updates
 ```
+
+> **Tóm gọn 1 câu:** Flow của Signals cắt bớt các trạm trung gian (Action, Reducer) — dữ liệu đi đường tắt từ service tới template.
 
 ## So sánh với RxJS Store
 
@@ -128,7 +54,11 @@ Signals State Management:
 | Xử lý async / side-effect phức tạp | Thủ công (kết hợp `effect` + RxJS, xem `rxjs-interop`) | Mạnh (Effects/middleware chuyên dụng) |
 | Phù hợp | Simple–Medium apps, UI state cục bộ | Complex apps, nhiều event stream/async đan xen |
 
+> **Cách đọc bảng này:** mỗi dòng là một tiêu chí; cột Signals cho biết signal xử lý tiêu chí đó thế nào, cột RxJS Store (NgRx) là đối trọng. Đọc để cân hai bên theo đúng nhu cầu của app bạn, không phải tìm "bên nào thắng".
+
 > Đây là trade-off, không phải phán đoán "hơn/thua" tuyệt đối: nếu cần DevTools time-travel, middleware xử lý async phức tạp hoặc event sourcing thì NgRx/RxJS vẫn phù hợp hơn; nếu chỉ cần UI state đơn giản thì Signals gọn hơn nhiều.
+
+> **Tóm gọn 1 câu:** Signals thắng ở sự gọn, NgRx thắng ở công cụ mạnh — chọn theo độ phức tạp của app chứ không theo mốt.
 
 Nguồn official:
 - https://angular.dev/guide/signals
@@ -142,21 +72,21 @@ Nguồn official:
 3. **Service pattern** – Centralized state management
 4. **Immutable updates** – Luôn dùng update/set, không mutate
 
+> **Tóm gọn 1 câu:** Giấu signal, lộ readonly; tính derivation bằng computed; cập nhật luôn bằng `set`/`update`, đừng mutate.
+
 ## Lưu ý về equality với object state
 
-Signal mặc định so sánh bằng `===` (`defaultEquals`). Với object/array, mỗi lần `set`/`update` tạo reference mới (dù data giống nhau) đều bị coi là thay đổi → `computed`/`effect`/template phụ thuộc chạy lại. Cách xử lý:
+Mục này nói về "bẫy so sánh object" — bạn cần đọc để hiểu vì sao đôi khi signal báo thay đổi dù dữ liệu nhìn chẳng khác gì.
 
-```ts
-// Dùng update + spread để tạo object mới (immutable) khi data thật sự đổi
-this.todosSignal.update(todos => todos.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+Signal mặc định so sánh bằng `===` (`defaultEquals`). Với object/array, mỗi lần `set`/`update` tạo reference mới (dù data giống nhau) đều bị coi là thay đổi → `computed`/`effect`/template phụ thuộc chạy lại. Giống như đổi hộp đựng cùng một món đồ: với signal mặc định, đổi hộp là coi như đổi hàng. Cách xử lý:
 
-// Nếu cần tránh re-compute khi data giống nhau, truyền custom `equal`
-state = signal({ id: 1, title: 'Angular' }, {
-  equal: (a, b) => a.id === b.id && a.title === b.title,
-});
-```
+> 📄 **Code ví dụ:** [`examples/04-luu-y-ve-equality-voi-object-state.ts`](examples/04-luu-y-ve-equality-voi-object-state.ts)
+
+> **Tóm gọn 1 câu:** Mặc định signal so `===` theo reference — đổi hộp là tính đổi hàng, muốn so nội dung thì phải custom `equal`.
 
 ## Khi nào không nên dùng signals thay RxJS
+
+Mục này nói về ranh giới của Signals — đọc để tránh ôm Signals vào chỗ nó yếu.
 
 - Luồng async phức tạp, event stream đan xen (debounce, switchMap, retry, cancellation...): RxJS/NgRx phù hợp hơn.
 - Cần time-travel debugging, middleware/Effects tập trung, DevTools mạnh.
@@ -166,6 +96,8 @@ Nguồn official:
 - https://angular.dev/guide/signals
 - https://angular.dev/guide/rxjs-interop
 - https://blog.angular.dev/angular-v16-is-here-4d7a28ec680d
+
+> **Tóm gọn 1 câu:** Async đan xen và cần DevTools mạnh thì hãy để RxJS/NgRx làm — Signals đi kèm chứ không thay thế.
 
 ---
 

@@ -13,33 +13,23 @@ You can install this package either with `npm` or with `bower`.
 
 ### npm
 
-```shell
-npm install angular-resource
-```
+> 📄 **Code ví dụ:** [`examples/01-npm.sh`](examples/01-npm.sh)
 
 Then add `ngResource` as a dependency for your app:
 
-```javascript
-angular.module('myApp', [require('angular-resource')]);
-```
+> 📄 **Code ví dụ:** [`examples/02-npm.js`](examples/02-npm.js)
 
 ### bower
 
-```shell
-bower install angular-resource
-```
+> 📄 **Code ví dụ:** [`examples/03-bower.sh`](examples/03-bower.sh)
 
 Add a `<script>` to your `index.html`:
 
-```html
-<script src="/bower_components/angular-resource/angular-resource.js"></script>
-```
+> 📄 **Code ví dụ:** [`examples/04-bower.html`](examples/04-bower.html)
 
 Then add `ngResource` as a dependency for your app:
 
-```javascript
-angular.module('myApp', ['ngResource']);
-```
+> 📄 **Code ví dụ:** [`examples/05-bower.js`](examples/05-bower.js)
 
 ## Documentation
 

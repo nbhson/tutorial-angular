@@ -2,126 +2,53 @@
 
 > Standalone components là một dạng component được khai báo độc lập, không phụ thuộc việc khai báo trong NgModules. Standalone components gồm components, directives hoặc pipes.
 
+Ví von cho dễ hình dung: trước đây mỗi component như một món hàng bắt buộc phải gửi qua một "công ty vận chuyển" (NgModule) mới tới tay khách; giờ standalone component là món giao hàng trực tiếp — không cần qua trung gian nào cả.
+
 ## Trước Angular 14
+
+Mục này nhắc lại cách cũ để bạn thấy được cái "khó chịu" mà standalone khắc phục: khai báo một component mà phải chạy ngang qua NgModule.
 
 Mỗi component phải được khai báo trong một NgModule:
 
-```ts
-// app.module.ts
-@NgModule({
-  declarations: [AppComponent, HeaderComponent],
-  imports: [BrowserModule, CommonModule],
-  bootstrap: [AppComponent]
-})
-export class AppModule { }
-
-// app.component.ts
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css']
-})
-export class AppComponent { }
-```
+> 📄 **Code ví dụ:** [`examples/01-truoc-angular-14.ts`](examples/01-truoc-angular-14.ts)
 
 ## Sau Angular 14 - Standalone
 
+Mục này cho thấy cách mới: gọn hơn hẳn vì component tự lo chuyện dependencies của chính nó.
+
 Component được khai báo độc lập với `standalone: true`:
 
-```ts
-@Component({
-  selector: 'app-root',
-  standalone: true,
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css'],
-  imports: [CommonModule, ReactiveFormsModule]
-})
-export class AppComponent { }
-```
+> 📄 **Code ví dụ:** [`examples/02-sau-angular-14-standalone.ts`](examples/02-sau-angular-14-standalone.ts)
+
+> **Tóm gọn 1 câu:** `standalone: true` biến component thành "cửa hàng tự quản" — không cần khai báo qua NgModule trung gian nữa.
 
 ## Bootstrap với Standalone
 
-```ts
-// main.ts - Không cần NgModule
-import { bootstrapApplication } from '@angular/platform-browser';
+Mục này nói về điểm chạm đầu tiên của app: không còn `bootstrapModule`, giờ bạn bootstrap thẳng component gốc.
 
-bootstrapApplication(AppComponent, {
-  providers: [
-    provideRouter(routes),
-    provideHttpClient()
-  ]
-});
-```
+> 📄 **Code ví dụ:** [`examples/03-bootstrap-voi-standalone.ts`](examples/03-bootstrap-voi-standalone.ts)
 
 ## Ví dụ thực tế
 
-```ts
-// product-card.component.ts
-@Component({
-  selector: 'app-product-card',
-  standalone: true,
-  imports: [CommonModule, CurrencyPipe],
-  template: `
-    <div class="product-card">
-      <h3>{{ product.name }}</h3>
-      <p>{{ product.price | currency:'VND' }}</p>
-      <button (click)="addToCart(product)">Thêm vào giỏ</button>
-    </div>
-  `
-})
-export class ProductCardComponent {
-  @Input() product!: Product;
+Mục này mang standalone ra "đường đua" thực tế, xem cách dùng trong project thật trông thế nào.
 
-  constructor(private cartService: CartService) {}
-
-  addToCart(product: Product) {
-    this.cartService.add(product);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-vi-du-thuc-te.ts`](examples/04-vi-du-thuc-te.ts)
 
 ## Standalone Directive & Pipe
 
-```ts
-// standalone directive
-@Directive({
-  selector: '[appHighlight]',
-  standalone: true
-})
-export class HighlightDirective {
-  @Input() appHighlight = 'yellow';
+Mục này mở rộng ý standalone ra hai "anh em" khác: directive và pipe cũng khai báo độc lập được như component.
 
-  @HostListener('mouseenter') onMouseEnter() {
-    this.el.nativeElement.style.backgroundColor = this.appHighlight;
-  }
-
-  constructor(private el: ElementRef) {}
-}
-
-// standalone pipe
-@Pipe({
-  name: 'truncate',
-  standalone: true
-})
-export class TruncatePipe implements PipeTransform {
-  transform(value: string, limit: number = 50): string {
-    return value.length > limit ? value.substring(0, limit) + '...' : value;
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-standalone-directive-pipe.ts`](examples/05-standalone-directive-pipe.ts)
 
 ## Import từ Module sang Standalone
 
-```ts
-// Có thể import standalone components vào NgModule
-@NgModule({
-  imports: [CommonModule, ProductCardComponent],
-  declarations: [LegacyComponent]
-})
-export class SharedModule { }
-```
+Mục này nói về giai đoạn chuyển tiếp: app cũ dùng NgModule vẫn sống khỏe và import được standalone components vào — migrate dần chứ không cần làm một nước.
+
+> 📄 **Code ví dụ:** [`examples/06-import-tu-module-sang-standalone.ts`](examples/06-import-tu-module-sang-standalone.ts)
 
 ## Flow Diagram
+
+Sơ đồ dưới đây tóm gọn "đường đi" của component theo cách cũ và cách mới — một đường đi ngang thẳng, một đường phải qua trạm trung gian.
 
 ```
 Traditional Angular:
@@ -133,10 +60,14 @@ Standalone Angular:
 
 ## Best Practices
 
+Mục này là "quy tắc an toàn giao thông" khi đi standalone, tránh những cạm bẫy phổ biến.
+
 1. **Bắt đầu mới với standalone** – Không cần NgModule cho projects mới
 2. **Migrate dần** – Có thể import standalone components vào NgModule hiện có
 3. **Tránh circular imports** – Standalone components không nên import nhau vòng
 4. **Sử dụng `bootstrapApplication`** – Thay vì `platformBrowserDynamic().bootstrapModule()`
+
+> **Tóm gọn 1 câu:** Standalone là bước đầu "bỏ trung gian NgModule": bootstrap thẳng component, migrate dần được, nhưng nhớ tránh import vòng.
 
 ## Ref
 

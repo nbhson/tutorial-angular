@@ -1,0 +1,7 @@
+<!-- Template — cần formGroup, formControlName -->
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+  <input type="text" formControlName="name" />
+  @if(form.controls.name.invalid && form.controls.name.touched) {
+    <p>Name is required</p>
+  }
+</form>

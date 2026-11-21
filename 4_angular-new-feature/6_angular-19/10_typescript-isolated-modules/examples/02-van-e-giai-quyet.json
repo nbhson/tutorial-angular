@@ -1,0 +1,6 @@
+// ✅ Angular 18.2+ — transpile qua esbuild
+{
+  "compilerOptions": {
+    "isolatedModules": true
+  }
+}

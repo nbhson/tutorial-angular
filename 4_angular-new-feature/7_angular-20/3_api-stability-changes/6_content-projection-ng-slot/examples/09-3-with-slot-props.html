@@ -1,0 +1,7 @@
+<!-- Parent: access slot props -->
+<app-list [items]="data">
+  <ng-slot let-item let-index="index">
+    <span>{{ index + 1 }}. {{ item.name }}</span>
+    <button (click)="edit(item)">Edit</button>
+  </ng-slot>
+</app-list>

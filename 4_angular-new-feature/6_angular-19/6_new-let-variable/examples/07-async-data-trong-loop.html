@@ -1,0 +1,8 @@
+@let products = products$ | async;
+@if (products) {
+  @for (product of products; track product.id) {
+    <app-product-card [product]="product" />
+  }
+} @else {
+  <app-spinner />
+}

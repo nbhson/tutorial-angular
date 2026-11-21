@@ -4,23 +4,13 @@
 
 ## Content Security Policy (CSP)
 
-CSP là một **HTTP response header** (hoặc thẻ `<meta>`) ra lệnh cho trình duyệt: script/style/ảnh/frame chỉ được tải từ những nguồn được liệt kê. Đây là lớp phòng thủ hiệu quả nhất chống XSS — kể cả khi kẻ tấn công nhúng được `<script>` vào DOM, trình duyệt vẫn không chạy nó.
+Mục này nói về CSP — lớp "hàng rào" đầu tiên của app trước code độc. Đọc để hiểu vì sao kể cả khi kẻ xấu nhúng được script vào trang, trình duyệt vẫn không chạy nó.
+
+CSP là một **HTTP response header** (hoặc thẻ `<meta>`) ra lệnh cho trình duyệt: script/style/ảnh/frame chỉ được tải từ những nguồn được liệt kê. Hãy hình dung CSP như bảo vệ đứng cổng tòa nhà: ai không có tên trong danh sách khách mời thì cự tuyệt ngay tại cửa, mặc kệ người đó ăn mặc thế nào. Đây là lớp phòng thủ hiệu quả nhất chống XSS — kể cả khi kẻ tấn công nhúng được `<script>` vào DOM, trình duyệt vẫn không chạy nó.
 
 ### CSP cơ bản cho app Angular
 
-```http
-Content-Security-Policy:
-  default-src 'self';
-  script-src 'self';
-  style-src 'self' 'unsafe-inline';
-  img-src 'self' data: https://cdn.example.com;
-  font-src 'self' https://fonts.gstatic.com;
-  connect-src 'self' https://api.example.com;
-  frame-ancestors 'none';
-  base-uri 'self';
-  form-action 'self';
-  object-src 'none';
-```
+> 📄 **Code ví dụ:** [`examples/01-csp-co-ban-cho-app-angular.http`](examples/01-csp-co-ban-cho-app-angular.http)
 
 Giải thích từng chỉ thị quan trọng:
 
@@ -33,6 +23,8 @@ Giải thích từng chỉ thị quan trọng:
 | `frame-ancestors 'none'` | chống clickjacking — không cho app bị nhúng vào iframe |
 | `object-src 'none'` | chặn `<object>/<embed>` (vector cài Flash/plugin cũ) |
 
+> **Cách đọc bảng này:** mỗi dòng là một chỉ thị trong header CSP; cột Chỉ thị là cú pháp, cột Ý nghĩa cho biết nó "khóa cửa" nào. Hai dòng đáng nhớ nhất: `script-src 'self'` (không cho script lạ chạy) và `frame-ancestors 'none'` (chống bị nhúng vào iframe).
+
 ### CSP với Vite dev server
 
 Trong môi trường dev, Vite inject script qua `eval` và WebSocket HMR, nên CSP chặt sẽ phá dev server. Thông thường:
@@ -42,9 +34,7 @@ Trong môi trường dev, Vite inject script qua `eval` và WebSocket HMR, nên 
 
 ### Chế độ report-only để thử nghiệm
 
-```http
-Content-Security-Policy-Report-Only: default-src 'self'; report-uri /csp-violations
-```
+> 📄 **Code ví dụ:** [`examples/02-che-o-report-only-e-thu-nghiem.http`](examples/02-che-o-report-only-e-thu-nghiem.http)
 
 Trình duyệt chỉ **báo cáo** vi phạm chứ không chặn — dùng để phát hiện những nguồn bạn quên liệt kê trước khi bật chặn thật.
 
@@ -54,19 +44,17 @@ Trình duyệt chỉ **báo cáo** vi phạm chứ không chặn — dùng để
 - Tránh `eval`/`new Function` trong code và thư viện — với CSP `script-src 'self'` không có `'unsafe-eval'`, những đoạn này sẽ nổ.
 - Cân nhắc thêm header bổ trợ: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`.
 
-```nginx
-# nginx — set CSP cho static files của Angular
-add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.example.com; frame-ancestors 'none'" always;
-```
+> 📄 **Code ví dụ:** [`examples/03-csp-trong-angular-22.nginx.conf`](examples/03-csp-trong-angular-22.nginx.conf)
 
-```json
-// angular.json — CSP qua thẻ meta trong index.html (kém an toàn hơn header, dùng khi không kiểm soát được server)
-// <meta http-equiv="Content-Security-Policy" content="default-src 'self'; ...">
-```
+> 📄 **Code ví dụ:** [`examples/04-csp-trong-angular-22.json`](examples/04-csp-trong-angular-22.json)
+
+> **Tóm gọn 1 câu:** CSP là danh sách khách mời của trình duyệt — chỉ nguồn được liệt kê mới được nạp script/style, nên XSS dù lọt vào cũng không chạy được.
 
 ## CORS (Cross-Origin Resource Sharing)
 
-CORS là cơ chế **server** cho phép browser gọi API từ origin khác. Browser tự chặn response nếu thiếu header phù hợp — Angular không thể "tắt" CORS từ phía client, và đây là việc đúng đắn: CORS là chính sách của server, không phải của app.
+Mục này nói về CORS — thủ phạm quen thuộc sau dòng đỏ "blocked by CORS policy" trên console. Đọc để biết nó nằm ở server hay client, và sửa đúng chỗ thay vì mò mẫm.
+
+CORS là cơ chế **server** cho phép browser gọi API từ origin khác. Ví von: CORS như hải quan của server — không có giấy thông hành (header phù hợp) thì browser chặn response ngay tại cửa, không cho đọc. Browser tự chặn response nếu thiếu header phù hợp — Angular không thể "tắt" CORS từ phía client, và đây là việc đúng đắn: CORS là chính sách của server, không phải của app.
 
 ### Chuỗi handshake
 
@@ -83,51 +71,25 @@ has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is pres
 
 Cách xử lý **đúng** là sửa ở server:
 
-```typescript
-// Express
-app.use(cors({ origin: ['https://app.example.com'], credentials: true }));
-```
+> 📄 **Code ví dụ:** [`examples/05-loi-pho-bien-tren-console.ts`](examples/05-loi-pho-bien-tren-console.ts)
 
 ### Dev proxy — cách xử lý ở phía Angular
 
 Không bắt server production đích nào cấu hình CORS cho `localhost`. Dùng proxy của Angular CLI để browser tưởng request là same-origin:
 
-```json
-// proxy.conf.json
-{
-  "/api": {
-    "target": "https://api.example.com",
-    "secure": false,
-    "changeOrigin": true,
-    "pathRewrite": { "^/api": "" }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-dev-proxy-cach-xu-ly-o-phia-angular.json`](examples/06-dev-proxy-cach-xu-ly-o-phia-angular.json)
 
-```bash
-ng serve --proxy-config proxy.conf.json
-```
+> 📄 **Code ví dụ:** [`examples/07-dev-proxy-cach-xu-ly-o-phia-angular.sh`](examples/07-dev-proxy-cach-xu-ly-o-phia-angular.sh)
 
-```json
-// angular.json (v22)
-{
-  "projects": {
-    "app": {
-      "architect": {
-        "serve": {
-          "options": {
-            "proxyConfig": "proxy.conf.json"
-          }
-        }
-      }
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-dev-proxy-cach-xu-ly-o-phia-angular.json`](examples/08-dev-proxy-cach-xu-ly-o-phia-angular.json)
 
 > Với proxy này, code Angular chỉ gọi `/api/users` — same-origin, không preflight, không lộ domain API thật. Khi lên production, reverse proxy (nginx) làm vai trò tương tự.
 
+> **Tóm gọn 1 câu:** CORS là chính sách của server mà client không "tắt" được — ở dev dùng proxy của CLI để biến request thành same-origin, ở production để reverse proxy lo.
+
 ## Mối quan hệ CSP ↔ CORS ↔ CSRF
+
+Mục này nói về ba chữ viết tắt hay bị nhầm là một. Đọc để biết từng kỹ thuật chống gì và cấu hình ở đâu — nhớ kỹ sẽ đỡ sửa lẫn lộn về sau.
 
 | Kỹ thuật | Chống gì | Nơi cấu hình |
 |---|---|---|
@@ -136,6 +98,8 @@ ng serve --proxy-config proxy.conf.json
 | CSRF token | Làm giả request với cookie xác thực | Server + HttpClient |
 
 > CORS **không** chống CSRF: request vẫn được gửi đi đầy đủ, chỉ là response bị chặn đọc. Muốn chống CSRF thì xem bài [24-csrf-protection](../24-csrf-protection/README.md).
+
+> **Tóm gọn 1 câu:** Ba lớp giáp khác nhau chứ không thay thế nhau: CSP chặn script lạ trên trang, CORS chặn đọc response chéo origin, CSRF token chặn request giả mạo — đi cùng nhau mới đủ.
 
 ## Checklist
 

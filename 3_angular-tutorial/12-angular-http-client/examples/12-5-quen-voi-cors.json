@@ -1,0 +1,4 @@
+// proxy.conf.json — khai bao trong angular.json (serve.options.proxyConfig)
+{
+  "/api": { "target": "http://localhost:3000", "secure": false }
+}

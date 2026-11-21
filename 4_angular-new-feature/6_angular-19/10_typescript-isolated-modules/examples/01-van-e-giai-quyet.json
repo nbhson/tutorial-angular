@@ -1,0 +1,6 @@
+// ❌ Trước — dùng TypeScript compiler trực tiếp
+{
+  "compilerOptions": {
+    "isolatedModules": false  // hoặc không set
+  }
+}

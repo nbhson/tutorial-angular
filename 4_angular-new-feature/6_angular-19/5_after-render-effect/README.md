@@ -4,44 +4,21 @@
 
 `afterRenderEffect()` là lifecycle hook mới trong Angular 19 (experimental trong v19, **stable từ v20 / hiện tại đã stable**) kết hợp giữa `afterRender()` và `effect()`. Nó chỉ chạy lại callback khi **các signal dependency thay đổi** SAU KHI component render xong — thay vì chạy mỗi lần render như `afterRender()`.
 
+Ví von dễ hiểu: `afterRender()` như máy bảo trì chạy quanh nhà sau mỗi lần khách ghé — kể cả khi chẳng có gì hỏng. `afterRenderEffect()` thông minh hơn: chỉ thức dậy đúng khi có "hệ thống" (signal) mà nó theo dõi bị thay đổi.
+
+> **Tóm gọn 1 câu:** `afterRenderEffect()` = `afterRender()` + `effect()` — chờ render xong rồi chỉ chạy lại khi signal dependency thực sự đổi.
+
 > Cả `afterRender()` và `afterRenderEffect()` đều nhận callback `(onCleanup) => void` — dùng `onCleanup(fn)` để đăng ký hàm dọn dẹp trước lần chạy kế tiếp. Điểm khác: `afterRender()` trả về `void`, còn `afterRenderEffect()` trả về **`AfterRenderRef`** có method `.destroy()` để hủy effect.
 
 ## Vấn đề giải quyết
 
-```ts
-// ❌ afterRender() — chạy MỖI LẦN render, dù signal không thay đổi
-afterRender(() => {
-  console.log('rendered!'); // Log cả khi counter không đổi
-});
-```
+> 📄 **Code ví dụ:** [`examples/01-van-e-giai-quyet.ts`](examples/01-van-e-giai-quyet.ts)
 
-```ts
-// ✅ afterRenderEffect() — chỉ chạy KHI dependency thay đổi
-afterRenderEffect(() => {
-  console.log('counter:', this.counter()); // Chỉ log khi counter thay đổi
-});
-```
+> 📄 **Code ví dụ:** [`examples/02-van-e-giai-quyet.ts`](examples/02-van-e-giai-quyet.ts)
 
 ## Cú pháp
 
-```ts
-import { afterRenderEffect, AfterRenderPhase } from '@angular/core';
-
-// Chạy ít nhất 1 lần sau lần render kế tiếp, sau đó chỉ chạy lại khi signal đổi
-const ref: AfterRenderRef = afterRenderEffect((onCleanup) => {
-  // Đọc signal ở đây — Angular tự track dependency
-  const value = this.someSignal();
-  // Side effect sau render khi value thay đổi
-  doSomething(value);
-
-  onCleanup(() => cleanup(value));
-},
-// options mở rộng — chọn phase đọc/ghi DOM:
-{ injector, debugName, phase: 'mixedReadWrite' /* | 'earlyRead' | 'write' | 'read' */ });
-
-// Hủy khi không cần nữa
-ref.destroy();
-```
+> 📄 **Code ví dụ:** [`examples/03-cu-phap.ts`](examples/03-cu-phap.ts)
 
 | Phase | Mô tả |
 |-------|-------|
@@ -50,58 +27,19 @@ ref.destroy();
 | `mixedReadWrite` | Vừa đọc vừa ghi (mặc định) |
 | `read` | Chỉ đọc DOM sau khi ghi xong |
 
+> **Cách đọc bảng này:** đọc theo thứ tự dòng — đây chính là thứ tự các phase chạy trong một lượt render; cột Mô tả cho biết phase đó được phép làm gì (đọc, ghi, hay cả hai).
+
 > Chỉ chạy trên **browser** (không chạy trên server/SSR). Callback **luôn chạy ít nhất 1 lần** sau lần render kế tiếp, kể cả khi chưa có dependency nào — các lần sau mới gate theo signal change.
 
 ## Files trong project
 
 ### `src/app/app.component.ts`
 
-```ts
-import { afterRender, afterRenderEffect, Component, signal } from '@angular/core';
-
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html',
-})
-export class AppComponent {
-  counter = signal(0);
-  number = 0;
-
-  constructor() {
-    // ✅ Only runs when counter() changes, after render
-    afterRenderEffect(() => {
-      console.log('after render effect', this.counter());
-    });
-
-    // ❌ Runs every render, even if counter unchanged
-    afterRender(() => {
-      console.log('after render', this.counter());
-    });
-  }
-
-  updateSignal() {
-    this.counter.update(value => value + 1);
-    console.log('update view', this.counter());
-  }
-
-  updateNumber() {
-    this.number++;
-    console.log('update number', this.number);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-src-app-app-component-ts.ts`](examples/04-src-app-app-component-ts.ts)
 
 ### `src/app/app.component.html`
 
-```html
-<button (click)="updateSignal()">Update signal</button>
-<button (click)="updateNumber()">Update normal view</button>
-
-<br>
-{{ counter() }}
-<br>
-{{ number }}
-```
+> 📄 **Code ví dụ:** [`examples/05-src-app-app-component-html.html`](examples/05-src-app-app-component-html.html)
 
 ## Flow so sánh
 
@@ -128,12 +66,16 @@ Click "Update normal view":
 | Use case | DOM operations cố định | Side effects phụ thuộc signal |
 | Performance | Chạy thừa nếu không thay đổi | Tối ưu — chỉ chạy khi cần |
 
+> **Cách đọc bảng này:** mỗi dòng là một tiêu chí so sánh trực tiếp giữa hai hook; dòng "Khi chạy" và "Track signals" giải thích cốt lõi vì sao `afterRenderEffect()` tiết kiệm hơn, các dòng còn lại là chi tiết API.
+
 ## Khi nào dùng afterRenderEffect?
 
 - **Third-party library integration** cần update khi data thay đổi (chart, map)
 - **DOM manipulation** phụ thuộc reactive data
 - **Analytics/tracking** chỉ khi user thực sự thay đổi state
 - **Scroll position** restore sau khi data load xong
+
+> **Tóm gọn 1 câu:** Khi việc đụng DOM của bạn phụ thuộc signal — dùng `afterRenderEffect()` để nó chỉ chạy khi cần, đừng để `afterRender()` "vẽ lại nhà mỗi lần khách ghé".
 
 ## Reference
 

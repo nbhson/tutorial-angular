@@ -6,21 +6,13 @@
 
 ## Commands đúng (v20)
 
-```bash
-# Tạo app/component zoneless (schematic --zoneless mới v20):
-ng new my-app --zoneless
-ng generate component my-component
+Mục này liệt kê các lệnh CLI thật sự tồn tại trong v20 — đã lọc bỏ những lệnh "ma" như `ng analyze`, `ng performance`.
 
-# HMR template đã default trong v20 (không cần flag riêng)
-
-# Migrate project lên v20:
-ng update @angular/core @angular/cli
-
-# Dry run:
-ng update @angular/core --dry-run
-```
+> 📄 **Code ví dụ:** [`examples/01-commands-ung-v20.sh`](examples/01-commands-ung-v20.sh)
 
 ## Tại sao cần?
+
+Mục này nói về các "nỗi đau" mà CLI sinh ra để chữa. Đọc để hiểu vì sao nên dùng CLI thay vì làm tay.
 
 | Vấn đề | Giải thích |
 |---|---|
@@ -29,26 +21,23 @@ ng update @angular/core --dry-run
 | **Migration** | Phải upgrade thủ công từ version cũ |
 | **Bundle analysis** | Không biết bundle lớn do đâu |
 
+> **Cách đọc bảng này:** cột Vấn đề là nỗi đau khi làm tay, cột Giải thích nói rõ tại sao nó tốn thời gian — sau đó đoạn dưới cho biết CLI giải quyết thế nào.
+
 Angular Dev CLI giải quyết:
 - **Smart code generation** với templates
 - **Automated migration** scripts
 - **Bundle analysis** tools
 - **Performance optimization** suggestions
 
+> **Tóm gọn 1 câu:** CLI giống trợ lý đắc lực: sinh code, migrate, phân tích bundle giúp bạn thay vì tự làm tay từng bước.
+
 ## Ví dụ thực tế
+
+Ba ví dụ dưới đây đi từ sinh component, migrate project, tới test zoneless — mỗi ví dụ là một công việc thật hằng ngày.
 
 ### 1. Generate Component
 
-```bash
-# Generate component với routing
-ng generate component dashboard --routing --standalone
-
-# Generate component với test
-ng generate component user --spec
-
-# Generate component trong folder
-ng generate component features/admin/dashboard
-```
+> 📄 **Code ví dụ:** [`examples/02-1-generate-component.sh`](examples/02-1-generate-component.sh)
 
 **Kết quả:**
 ```
@@ -62,29 +51,15 @@ src/app/features/admin/dashboard/
 
 ### 2. Migrate lên v20 (thật)
 
-```bash
-# Upgrade Angular project
-ng update @angular/core @angular/cli
-
-# Dry run trước
-ng update @angular/core --dry-run
-```
+> 📄 **Code ví dụ:** [`examples/03-2-migrate-len-v20-that.sh`](examples/03-2-migrate-len-v20-that.sh)
 
 ### 3. Test zoneless với `TestBed.tick()` (mới quanh v20)
 
-```typescript
-// Trong zoneless tests, dùng TestBed.tick() để flush effects/render:
-import { TestBed } from '@angular/core/testing';
-
-it('updates zoneless', async () => {
-  const fixture = TestBed.createComponent(CounterComponent);
-  fixture.componentRef.setInput('count', 1);
-  TestBed.tick(); // flush thay vì fixture.detectChanges()/auto-detect
-  expect(fixture.nativeElement.textContent).toContain('1');
-});
-```
+> 📄 **Code ví dụ:** [`examples/04-3-test-zoneless-voi-testbed-tick-moi-quanh.ts`](examples/04-3-test-zoneless-voi-testbed-tick-moi-quanh.ts)
 
 ## Flow chi tiết
+
+Mục này mô tả hành trình một lệnh `ng generate` đi từ gõ phím tới sản phẩm — đọc để hiểu CLI đã làm hộ bạn những gì.
 
 ```
 ng generate component dashboard
@@ -105,7 +80,11 @@ Auto-update app.routes.ts
 Component sẵn sàng sử dụng
 ```
 
+> **Tóm gọn 1 câu:** Một dòng lệnh là CLI lo từ A–Z: sinh đủ 5 files, cập nhật routes, component sẵn sàng dùng ngay.
+
 ## Best practices
+
+Mục này là 5 quy tắc ngắn để dùng CLI v20 đúng cách — lưu ý dòng cuối là "cấm" vì lệnh không tồn tại.
 
 1. **Dùng `ng generate`** thay vì tạo files thủ công
 2. **Dùng `--zoneless`** cho project mới muốn thử zoneless preview
@@ -113,12 +92,8 @@ Component sẵn sàng sử dụng
 4. **Dùng `TestBed.tick()`** cho zoneless tests
 5. ❌ Không dùng `ng analyze` / `ng performance` — không tồn tại
 
+> **Tóm gọn 1 câu:** Nhớ đúng 3 lệnh thật (`ng generate`, `ng update`, `TestBed.tick()`) và khỏi mơ tới `ng analyze`/`ng performance`.
+
 ## Chạy thử
 
-```bash
-# Generate component
-ng generate component demo
-
-# Tạo app zoneless (mới v20)
-ng new my-app --zoneless
-```
+> 📄 **Code ví dụ:** [`examples/05-chay-thu.sh`](examples/05-chay-thu.sh)

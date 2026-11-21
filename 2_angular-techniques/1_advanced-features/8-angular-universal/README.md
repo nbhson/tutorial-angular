@@ -4,7 +4,9 @@
 
 ## Angular Universal đã được thay thế
 
-`@nguniversal/*` packages (Angular Universal) đã ngừng phát triển từ Angular 19 và được thay thế chính thức bằng **`@angular/ssr`** — server-side rendering tích hợp sẵn vào Angular CLI và ApplicationBuilder (esbuild). Tên gọi chính thức hiện nay là **Server-Side Rendering (SSR)**, không còn "Angular Universal".
+Mục này nói về một việc "dọn nhà": nếu bạn từng nghe đến Angular Universal, đây là nơi cập nhật lại tên gọi và công cụ hiện nay. Đọc để tránh cài nhầm package đã ngừng phát triển.
+
+`@nguniversal/*` packages (Angular Universal) đã ngừng phát triển từ Angular 19 và được thay thế chính thức bằng **`@angular/ssr`** — server-side rendering tích hợp sẵn vào Angular CLI và ApplicationBuilder (esbuild). Tên gọi chính thức hiện nay là **Server-Side Rendering (SSR)**, không còn "Angular Universal". Hãy ví von: Universal cũ như quán cà phê bán riêng bên cạnh, giờ đã "sáp nhập" vào chuỗi Angular chính thức — cùng địa chỉ, cùng thực đơn, khỏi đi lối riêng.
 
 ```
 Angular ≤ 16:   @nguniversal/express-engine (riêng biệt, config tay)
@@ -14,6 +16,8 @@ Angular 22:     @angular/ssr + hybrid rendering (RenderMode per route)
 
 ## CSR vs SSR vs SSG — khi nào dùng gì
 
+Mục này là "bản đồ ba chế độ render". Đọc bảng dưới để chọn đúng chế độ cho từng loại trang trước khi cấu hình gì thêm.
+
 | | CSR | SSR | SSG (Prerender) |
 |---|---|---|---|
 | Render | Client (browser) | Server, mỗi request | Server, lúc build |
@@ -22,17 +26,17 @@ Angular 22:     @angular/ssr + hybrid rendering (RenderMode per route)
 | Tải server | Thấp | Cao (mỗi request render) | Gần như không (CDN) |
 | Phù hợp | Dashboard, app nội bộ | Trang động cá nhân hoá | Trang nội dung (blog, landing, docs) |
 
+> **Cách đọc bảng này:** mỗi dòng là một tiêu chí so sánh (ai vẽ trang, nhanh cỡ nào, SEO ra sao, server có mỏi không); đọc ngang để so ba chế độ cho cùng một tiêu chí, đọc dọc cột "Phù hợp" để biết chọn chế độ nào cho loại trang của bạn.
+
 **Hybrid rendering**: mỗi route chọn một chế độ — trang landing prerender, trang `/products/:id` SSR, trang `/dashboard` CSR.
+
+> **Tóm gọn 1 câu:** Ba chế độ render như ba kiểu phục vụ: buffet tự lấy (CSR), đầu bếp nấu theo suất (SSR), món dọn sẵn (SSG) — và hybrid cho phép đổi kiểu phục vụ theo từng route.
 
 ## Thiết lập với Angular CLI
 
-```bash
-# Project mới
-ng new my-app --ssr
+Mục này nói về cách bật SSR chỉ với một lệnh. Đọc để biết `ng add @angular/ssr` đã tự sinh sẵn những gì — nhiều khi bạn không cần viết tay file nào.
 
-# Project cũ
-ng add @angular/ssr
-```
+> 📄 **Code ví dụ:** [`examples/01-thiet-lap-voi-angular-cli.sh`](examples/01-thiet-lap-voi-angular-cli.sh)
 
 Lệnh này tự sinh:
 - `app.config.server.ts` — config server, `provideServerRendering`
@@ -40,195 +44,77 @@ Lệnh này tự sinh:
 - `main.server.ts` — bootstrap server-side
 - Server Express (trong `server.ts`) — có thể deploy với Node hoặc serverless
 
+> **Tóm gọn 1 câu:** Một lệnh `ng add @angular/ssr` là cả bộ đồ bếp server được bưng ra: config server, route render mode, bootstrap server-side và Express server sẵn sàng deploy.
+
 ## app.routes.server.ts — hybrid rendering
 
-```typescript
-// app.routes.server.ts
-import {
-  RenderMode,
-  ServerRoute,
-  PrerenderFallback,
-} from '@angular/ssr';
+Mục này nói về trái tim của hybrid rendering: file khai báo route nào render ở đâu. Đọc để biết cách gán `RenderMode` cho từng route cụ thể.
 
-export const serverRoutes: ServerRoute[] = [
-  // Trang nội dung tĩnh → build một lần, deploy static
-  { path: '', renderMode: RenderMode.Prerender },
-  { path: 'about', renderMode: RenderMode.Prerender },
+> 📄 **Code ví dụ:** [`examples/02-app-routes-server-ts-hybrid-rendering.ts`](examples/02-app-routes-server-ts-hybrid-rendering.ts)
 
-  // Trang động theo tham số — render lúc request
-  {
-    path: 'post/:id',
-    renderMode: RenderMode.Prerender,
-    fallback: PrerenderFallback.Client, // nếu prerender thất bại → CSR
-    // Angular tự gọi hàm này để biết danh sách tham số cần prerender
-    async getPrerenderParams() {
-      const svc = inject(PostService);
-      const ids = await svc.getIds();
-      return ids.map((id) => ({ id }));
-    },
-  },
+> 📄 **Code ví dụ:** [`examples/03-app-routes-server-ts-hybrid-rendering.ts`](examples/03-app-routes-server-ts-hybrid-rendering.ts)
 
-  // Trang cần request-time data → SSR
-  { path: 'search', renderMode: RenderMode.Server },
-
-  // Dashboard nội bộ → CSR thuần
-  { path: '**', renderMode: RenderMode.Client },
-];
-```
-
-```typescript
-// app.config.server.ts
-import { ApplicationConfig } from '@angular/core';
-import { provideServerRendering, withRoutes } from '@angular/ssr';
-import { serverRoutes } from './app.routes.server';
-
-const serverConfig: ApplicationConfig = {
-  providers: [provideServerRendering(withRoutes(serverRoutes))],
-};
-
-export const config = mergeApplicationConfig(appConfig, serverConfig);
-```
-
-```typescript
-// app.config.ts — client, bật hydration
-import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core';
-import { provideClientHydration, withHttpTransferCacheOptions } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(routes),
-    provideZonelessChangeDetection(),
-    provideClientHydration(
-      withHttpTransferCacheOptions({
-        includeHeaders: ['ETag', 'Cache-Control'],
-        includePostRequests: true,
-      }),
-    ),
-  ],
-};
-```
+> 📄 **Code ví dụ:** [`examples/04-app-routes-server-ts-hybrid-rendering.ts`](examples/04-app-routes-server-ts-hybrid-rendering.ts)
 
 ## Hydration — tránh "flash" và re-render
 
-Sau khi server trả HTML, client Angular **hydrates** — gắn event listener và dữ liệu lên DOM có sẵn thay vì render lại từ đầu:
+Mục này giải thích vì sao sau khi server trả HTML, client vẫn phải "tiếp quản" DOM một cách khéo léo. Đọc để hiểu hydration khác gì với render lại từ đầu.
+
+Sau khi server trả HTML, client Angular **hydrates** — gắn event listener và dữ liệu lên DOM có sẵn thay vì render lại từ đầu. Hãy hình dung server đã bày sẵn bàn ăn; client không nấu lại món, chỉ ghép nút bấm vào từng món cho khách tương tác được:
 
 - **Không hydration**: server render HTML → client tải JS → **xoá DOM và render lại** → flash nội dung, layout shift.
 - **Có hydration**: client nhận diện DOM có sẵn, tái sử dụng trực tiếp — mượt hơn đáng kể về CLS/LCP.
 
-```typescript
-// Cấu hình hydration tối giản
-provideClientHydration()
+> 📄 **Code ví dụ:** [`examples/05-hydration-tranh-flash-va-re-render.ts`](examples/05-hydration-tranh-flash-va-re-render.ts)
 
-// Với incremental hydration (Angular 19+, ổn định ở v22):
-// chỉ hydrate section khi cần, phần còn lại giữ tĩnh
-```
-
-```html
-<!-- @defer kết hợp hydration -->
-@defer (hydrate on viewport) {
-  <app-heavy-comments [postId]="postId()" />
-} @placeholder {
-  <div class="comments-skeleton"></div>
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-hydration-tranh-flash-va-re-render.html`](examples/06-hydration-tranh-flash-va-re-render.html)
 
 Lợi ích incremental hydration so với hydration toàn trang: chỉ hydrate phần nhìn thấy (viewport), các phần còn lại giữ là HTML tĩnh đến khi người dùng tương tác — giảm JS chạy lúc đầu.
 
+> **Tóm gọn 1 câu:** Hydration giúp client "nhận bàn đã dọn sẵn" thay vì dọn lại từ đầu — và incremental hydration còn tiết kiệm hơn: chỉ ghép nút bấm cho phần khách đang nhìn.
+
 ## Viết code tương thích server
 
-```typescript
-// ❌ LỖI khi SSR: window/document không tồn tại trên Node
-@Component({...})
-export class MyComponent {
-  ngOnInit() {
-    console.log(window.innerWidth);
-  }
-}
+Mục này nói về "luật lệ vùng đất mới": code chạy trên server không được tuỳ tiện đụng vào `window`/`document` như trên browser. Đọc để biết thay thế bằng gì.
 
-// ✅ sauNextRender — chạy chỉ ở client, sau khi render
-export class MyComponent {
-  private el = inject(ElementRef);
+> 📄 **Code ví dụ:** [`examples/07-viet-code-tuong-thich-server.ts`](examples/07-viet-code-tuong-thich-server.ts)
 
-  constructor() {
-    afterNextRender(() => {
-      // an toàn để dùng window ở đây
-      this.setupChart(this.el.nativeElement);
-    });
-  }
-}
-
-// ✅ DOCUMENT token — thay document trực tiếp
-export class MyComponent {
-  private document = inject(DOCUMENT);
-  title = this.document.title;
-}
-```
-
-```typescript
-// HTTP state — dùng với HttpClient + provideServerRendering
-// Angular tự chờ Promise/Observable trả về, rồi render với data có sẵn
-this.http.get('/api/products').subscribe(); // SSR tự xử lý
-```
+> 📄 **Code ví dụ:** [`examples/08-viet-code-tuong-thich-server.ts`](examples/08-viet-code-tuong-thich-server.ts)
 
 ### `REQUEST` token — đọc thông tin request từ server
 
-```typescript
-import { REQUEST } from '@angular/ssr'; // hoặc REQUEST_CONTEXT
-
-export class SeoComponent {
-  private request = inject(REQUEST);
-  userAgent = this.request.headers.get('user-agent');
-}
-```
+> 📄 **Code ví dụ:** [`examples/09-request-token-oc-thong-tin-request-tu-server.ts`](examples/09-request-token-oc-thong-tin-request-tu-server.ts)
 
 ## Build và deploy
 
-```bash
-ng build                    # build cả client + server
-node dist/my-app/server/server.mjs   # chạy server Node
-```
+Mục này là chặng cuối: đóng gói app SSR và mang lên nơi vận hành. Đọc để biết các lựa chọn deploy phổ biến với Angular SSR.
 
-```json
-// angular.json — SSR builder
-{
-  "projects": {
-    "my-app": {
-      "architect": {
-        "server": {
-          "builder": "@angular-devkit/build-angular:server-application",
-          "options": {
-            "outputPath": "dist/my-app/server",
-            "main": "src/main.server.ts",
-            "tsConfig": "tsconfig.app.json"
-          }
-        }
-      }
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/10-build-va-deploy.sh`](examples/10-build-va-deploy.sh)
+
+> 📄 **Code ví dụ:** [`examples/11-build-va-deploy.json`](examples/11-build-va-deploy.json)
 
 Deploy với Docker / Cloud Run / Vercel / Netlify (Angular preset tự nhận diện SSR). Trước khi deploy, chạy `ng build` và test server locally.
 
+> **Tóm gọn 1 câu:** Build xong thì nhiều cửa deploy mở sẵn — Docker, Cloud Run, Vercel, Netlify đều nhận SSR — nhưng nhớ chạy thử server locally trước khi đưa lên.
+
 ## Chuyển từ Angular Universal cũ sang @angular/ssr
 
-```bash
-# 1. Xoá dependency cũ
-npm uninstall @nguniversal/express-engine @nguniversal/builders
+Mục này dành cho app đang chạy Universal cũ. Đọc để biết cần rà lại những gì khi "dọn nhà" sang `@angular/ssr`.
 
-# 2. Cài mới
-ng add @angular/ssr
-```
+> 📄 **Code ví dụ:** [`examples/12-chuyen-tu-angular-universal-cu-sang-angular-ssr.sh`](examples/12-chuyen-tu-angular-universal-cu-sang-angular-ssr.sh)
 
 Cần review lại: custom Express server (nếu có), config route render mode, hydration setting.
 
 ## Checklist
 
+Mục này là danh sách "soi trước khi đi ngủ" — kiểm đủ các dòng dưới là app SSR của bạn đã ổn về cơ bản.
+
 - [ ] Chọn RenderMode per route (Prerender/Server/Client), không để toàn bộ SSR một cách vô bổ.
 - [ ] Bật `provideClientHydration()`.
 - [ ] Không dùng `window`/`document` trong `ngOnInit` — dùng `afterNextRender`/`DOCUMENT`/`isPlatformBrowser`.
 - [ ] Đã test chạy SSR (`ng build && node dist/.../server.mjs`) trước khi deploy.
+
+> **Tóm gọn 1 câu:** Chọn render mode có chọn lọc, bật hydration, né `window`/`document` bừa bãi, và luôn chạy thử server trước khi deploy.
 
 ## Tham khảo
 

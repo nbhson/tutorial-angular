@@ -1,0 +1,5 @@
+@let isLoggedIn = user !== null && user.isActive;
+@let isAdmin = isLoggedIn && user.role === 'admin';
+@if (isAdmin) {
+  <admin-panel />
+}

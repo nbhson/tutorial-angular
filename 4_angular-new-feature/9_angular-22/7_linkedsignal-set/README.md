@@ -1,9 +1,14 @@
 # linkedSignal: Thêm Option `set` Tùy Biến
 
 ## Tổng quan
-Đính chính quan trọng: `linkedSignal` **đã writable từ trước** (có `.set()`/`.update()` từ lúc ra mắt) — không phải v22 mới thêm. Thay đổi thật trong Angular 22 là thêm option **`set` tùy biến** trong options, cho phép chặn (override) hành vi ghi mặc định để viết ngược (write back) về source of truth.
+
+Mục này nói về option `set` tùy biến của `linkedSignal` — và đính chính ngay từ đầu một nhầm lẫn phổ biến. Đọc để biết chính xác cái gì là mới của v22.
+
+Đính chính quan trọng: `linkedSignal` **đã writable từ trước** (có `.set()`/`.update()` từ lúc ra mắt) — không phải v22 mới thêm. Thay đổi thật trong Angular 22 là thêm option **`set` tùy biến** trong options, cho phép chặn (override) hành vi ghi mặc định để viết ngược (write back) về source of truth. Ví von: trước đây `.set()` chỉ ghi vào "bản nháp" local, giờ option `set` cho bạn cắm ống ghi ngược về "cuốn sổ chính".
 
 ## Tính năng chính
+
+Mục này tách phần cũ và phần mới để khỏi nhầm. Đọc để biết signature `set(value, rawSet)` hoạt động ra sao và dùng khi nào.
 
 - **Đã writable từ trước**: `linkedSignal` luôn trả về `WritableSignal` — `.set()`, `.update()`, `.asReadonly()` đều có sẵn
 - **Mới trong v22: option `set`**: `linkedSignal(computation, { set })` hoặc `linkedSignal({ source, computation, set })`
@@ -14,83 +19,19 @@
 
 ### linkedSignal vốn đã `.set()` được từ trước
 
-```typescript
-import { Component, signal, linkedSignal } from '@angular/core';
-
-@Component({
-  selector: 'app-counter',
-  template: `
-    <h2>Bộ đếm: {{ counter() }}</h2>
-    <button (click)="reset()">Đặt lại</button>
-    <button (click)="setToTen()">Đặt thành 10</button>
-  `
-})
-export class CounterComponent {
-  source = signal(0);
-
-  counter = linkedSignal(() => this.source());
-
-  reset() {
-    this.source.set(0); // Thay đổi source, counter tự cập nhật
-  }
-
-  setToTen() {
-    this.counter.set(10); // Đã làm được từ trước v22 — KHÔNG phải mới
-    this.counter.update(v => v + 1); // Cũng có sẵn từ trước
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-linkedsignal-von-a-set-uoc-tu-truoc.ts`](examples/01-linkedsignal-von-a-set-uoc-tu-truoc.ts)
 
 ### Mới v22: Custom `set` viết ngược về source
 
-```typescript
-import { signal, linkedSignal } from '@angular/core';
-
-const tempC = signal(0);
-// Hiển thị Fahrenheit nhưng source of truth là Celsius
-const tempF = linkedSignal(() => (tempC() * 9) / 5 + 32, {
-  set: (valF) => tempC.set(((valF - 32) * 5) / 9),
-});
-
-console.log(tempF()); // 32
-
-tempF.set(212); // Ghi F → tự convert ngược về C
-console.log(tempC()); // 100
-console.log(tempF()); // 212
-```
+> 📄 **Code ví dụ:** [`examples/02-moi-v22-custom-set-viet-nguoc-ve-source.ts`](examples/02-moi-v22-custom-set-viet-nguoc-ve-source.ts)
 
 ### Custom `set` update property trong parent object
 
-```typescript
-import { signal, linkedSignal } from '@angular/core';
-
-const order = signal({ id: 42, shippingMethod: 'Ground' });
-
-const shippingMethod = linkedSignal(() => order().shippingMethod, {
-  set: (newMethod) => {
-    // Ghi immutable ngược về parent object
-    order.update((current) => ({
-      ...current,
-      shippingMethod: newMethod,
-    }));
-  },
-});
-
-shippingMethod.set('Air'); // Cập nhật parent, không ghi đè local
-console.log(order()); // { id: 42, shippingMethod: 'Air' }
-```
+> 📄 **Code ví dụ:** [`examples/03-custom-set-update-property-trong-parent-object.ts`](examples/03-custom-set-update-property-trong-parent-object.ts)
 
 ### Dùng `rawSet` khi muốn ghi trực tiếp
 
-```typescript
-const tempF2 = linkedSignal(() => (tempC() * 9) / 5 + 32, {
-  set: (valF, rawSet) => {
-    // Vừa write-back về source, vừa ghi trực tiếp để tránh recompute đắt đỏ
-    tempC.set(((valF - 32) * 5) / 9);
-    rawSet(valF);
-  },
-});
-```
+> 📄 **Code ví dụ:** [`examples/04-dung-rawset-khi-muon-ghi-truc-tiep.ts`](examples/04-dung-rawset-khi-muon-ghi-truc-tiep.ts)
 
 ## Tham Chiếu API
 
@@ -102,20 +43,15 @@ const tempF2 = linkedSignal(() => (tempC() * 9) / 5 + 32, {
 | `option set(value, rawSet)` | Tùy biến hành vi ghi, write-back về source | ✅ **Mới v22** |
 | `.asReadonly()` | Lấy phiên bản chỉ đọc | Có sẵn |
 
+> **Cách đọc bảng này:** đọc cột "Từ khi nào" trước để tách phần cũ và phần mới — chỉ một dòng là ✅ mới v22, bốn dòng còn lại vốn có sẵn.
+
+> **Tóm gọn 1 câu:** `.set()` vốn có từ trước; cái mới của v22 là option `set(value, rawSet)` cho bạn cắm ống ghi ngược về source of truth thay vì ghi đè bản nháp local.
+
 ## Migration
 
 Không cần thay đổi gì cho các app hiện có. Option `set` mới hoàn toàn bổ sung thêm — chỉ dùng khi bạn cần write-back về source thay vì ghi đè local:
 
-```typescript
-// Pattern cũ vẫn chạy
-const counter = linkedSignal(() => this.source());
-counter.set(10);
-
-// Pattern mới v22 — khi cần convert ngược / update parent
-const tempF = linkedSignal(() => (tempC() * 9) / 5 + 32, {
-  set: (valF) => tempC.set(((valF - 32) * 5) / 9),
-});
-```
+> 📄 **Code ví dụ:** [`examples/05-migration.ts`](examples/05-migration.ts)
 
 ## Tham khảo
 - [Angular v22 changelog — feat(core): add custom set option to linkedSignal](https://github.com/angular/angular/releases/tag/v22.0.0)

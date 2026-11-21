@@ -8,30 +8,13 @@
 
 ## Feature thật
 
-```typescript
-// 1. DevTools: inspect signal values + dependency graph trong Components tab.
-// 2. Cấu hình check-no-changes (thay vì debug property):
-import { provideCheckNoChangesConfig } from '@angular/core';
+Mục này nêu rõ những gì v20 thực sự có quanh signal debugging (DevTools graph, `provideCheckNoChangesConfig`) — và những gì KHÔNG tồn tại (`.debug`).
 
-bootstrapApplication(App, {
-  providers: [
-    // #60906 — cấu hình mức check (ví dụ giữ behavior cũ khi migrate zoneless)
-    // xem docs provideCheckNoChangesConfig
-  ]
-});
-```
+> 📄 **Code ví dụ:** [`examples/01-feature-that.ts`](examples/01-feature-that.ts)
 
-```typescript
-// 3. Debug đúng cách: dùng effect() để log (runtime) + DevTools để inspect:
-import { signal, computed, effect } from '@angular/core';
+> 📄 **Code ví dụ:** [`examples/02-feature-that.ts`](examples/02-feature-that.ts)
 
-const count = signal(0);
-const doubled = computed(() => count() * 2);
-
-effect(() => {
-  console.log('count changed:', count(), 'doubled:', doubled());
-});
-```
+> **Tóm gọn 1 câu:** Không có `.debug()` — công cụ debug signal thật sự của v20 là Angular DevTools + `provideCheckNoChangesConfig()`.
 
 ## Tại sao vẫn cần `effect()`?
 
@@ -43,6 +26,8 @@ effect(() => {
 
 ## Tại sao cần feature này?
 
+Mục này kể về những "ca khó hiểu" kinh điển khi làm việc với Signals — lý do cần công cụ diagnostics.
+
 Khi làm việc với Signals, developer thường gặp các vấn đề:
 
 | Vấn đề | Giải thích |
@@ -52,7 +37,9 @@ Khi làm việc với Signals, developer thường gặp các vấn đề:
 | **Computed stale** | Không biết dependency chain |
 | **Circular dependency** | Signals tham chiếu lẫn nhau |
 
-Signal Diagnostics cung cấp:
+> **Cách đọc bảng này:** mỗi dòng là một tình huống signal "bướng bỉnh"; Signal Diagnostics là đèn pin soi vào từng tình huống này để tìm nguyên nhân.
+
+Ví von: debug signal không update giống như truy tìm đường ống nước bị nghẹt — bạn cần sơ đồ hệ thống (dependency graph) chứ không phải mò từng khớp nối bằng tay. Signal Diagnostics cung cấp chính cái sơ đồ đó:
 - **Debug metadata** cho mỗi signal
 - **Dependency graph** visualization
 - **Change tracking** logs
@@ -62,89 +49,29 @@ Signal Diagnostics cung cấp:
 
 ### 1. Debug đúng: effect + DevTools (thay cho `.debug`)
 
-```typescript
-import { signal, computed, effect } from '@angular/core';
-
-const count = signal(0);
-const doubled = computed(() => count() * 2);
-
-effect(() => {
-  console.log('count:', count(), 'doubled:', doubled());
-});
-// + Mở Angular DevTools → Components tab → xem signal graph.
-```
+> 📄 **Code ví dụ:** [`examples/03-1-debug-ung-effect-devtools-thay-cho-debug.ts`](examples/03-1-debug-ung-effect-devtools-thay-cho-debug.ts)
 
 ### 2. Component Debug đúng
 
-```typescript
-@Component({
-  selector: 'app-debug',
-  template: `
-    <p>Count: {{ count() }}</p>
-    <p>Double: {{ doubled() }}</p>
-    <button (click)="increment()">+</button>
-  `
-})
-export class DebugComponent {
-  count = signal(0);
-  doubled = computed(() => this.count() * 2);
-
-  constructor() {
-    effect(() => console.log('debug:', this.count(), this.doubled()));
-  }
-
-  increment() {
-    this.count.update(c => c + 1);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-2-component-debug-ung.ts`](examples/04-2-component-debug-ung.ts)
 
 ### 3. Template Debug
 
-```html
-<!-- Dev mode hiển thị signal values -->
-@defer {
-  <p>{{ count() }}</p>
-}
-
-<!-- Dev mode logs signal changes -->
-@if (count() > 10) {
-  <p>Count is large</p>
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-3-template-debug.html`](examples/05-3-template-debug.html)
 
 ### 4. Circular Dependency Detection
 
-```typescript
-// Angular sẽ detect và warn
-const a = computed(() => b() + 1);  // ⚠️ Warning
-const b = computed(() => a() + 1);  // Circular dependency!
-```
+> 📄 **Code ví dụ:** [`examples/06-4-circular-dependency-detection.ts`](examples/06-4-circular-dependency-detection.ts)
 
 ## So sánh trước và sau Angular 20
 
 ### Trước Angular 20
 
-```typescript
-// Không có debug tools
-const count = signal(0);
-
-// Phải console.log thủ công
-effect(() => {
-  console.log('count changed:', count());
-});
-```
+> 📄 **Code ví dụ:** [`examples/07-truoc-angular-20.ts`](examples/07-truoc-angular-20.ts)
 
 ### Sau (đúng): DevTools + effect + `provideCheckNoChangesConfig()` (#60906)
 
-```typescript
-const count = signal(0);
-
-effect(() => {
-  console.log('count changed:', count());
-});
-// + DevTools signals graph + error message cải thiện.
-```
+> 📄 **Code ví dụ:** [`examples/08-sau-ung-devtools-effect-providechecknochangesconfig-60906.ts`](examples/08-sau-ung-devtools-effect-providechecknochangesconfig-60906.ts)
 
 **Lợi ích (thật):**
 - ✅ Inspect signals trong Angular DevTools
@@ -163,29 +90,11 @@ effect(() => {
 
 `effect()` dùng để **thực thi code** mỗi khi signal thay đổi giá trị. Đây là reactive primitive phục vụ **business logic**:
 
-```typescript
-const count = signal(0);
-
-// effect THỰC HIỆN một hành động khi count thay đổi
-effect(() => {
-  localStorage.setItem('count', count());  // Side effect: ghi localStorage
-});
-
-effect(() => {
-  analytics.track('count_changed', count());  // Side effect: gửi analytics
-});
-
-effect(() => {
-  document.title = `Count: ${count()}`;  // Side effect: cập nhật DOM
-});
-```
+> 📄 **Code ví dụ:** [`examples/09-effect-cong-cu-runtime-thuc-thi-side-effects.ts`](examples/09-effect-cong-cu-runtime-thuc-thi-side-effects.ts)
 
 ### Inspect (DevTools) — chỉ xem trạng thái
 
-```typescript
-// Mở DevTools → xem signal values/graph. Không thực thi logic.
-// ❌ Không tồn tại: console.log(count.debug)
-```
+> 📄 **Code ví dụ:** [`examples/10-inspect-devtools-chi-xem-trang-thai.ts`](examples/10-inspect-devtools-chi-xem-trang-thai.ts)
 
 ### So sánh
 
@@ -206,9 +115,13 @@ effect(() => {
 3. Không có `effect()` thì bạn không có cách nào chạy side effects reactive
 4. Hai công cụ **bổ trợ** cho nhau: dùng debug để hiểu signal, dùng effect để phản ứng với sự thay đổi của signal
 
+> **Tóm gọn 1 câu:** DevTools là "camera giám sát" chỉ xem được, còn `effect()` là "công nhân trực ca" thực sự hành động khi signal đổi — thiếu một trong hai thì app của bạn vừa mù vừa ì.
+
 ---
 
 ## Best practices
+
+Mục này tổng hợp quy tắc dùng signal diagnostics đúng cách trong công việc hằng ngày.
 
 1. **Dùng Angular DevTools** để inspect signals (không có `.debug` API)
 2. **Dùng `provideCheckNoChangesConfig()`** (#60906) khi cần cấu hình check

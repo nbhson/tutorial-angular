@@ -11,7 +11,11 @@
 
 ## Khoi niem coi loi
 
+Mục này nói về bản đồ công cụ test trong Angular: test gì dùng tool gì. Đọc để định vị được mình đang ở tầng nào của "hộp test".
+
 ### Testing pyramid trong Angular
+
+Ví von: testing pyramid giống như hệ thống kiểm tra sức khỏe — unit test là đo mạch (nhanh, rẻ, chạy hàng ngày), integration test là chụp X-quang (kiểm tra bộ phận ghép với nhau), E2E là khám tổng quát toàn diện (chậm, tốn, chỉ làm định kỳ).
 
 | Loai | Tool | Chay | Muc dich |
 |---|---|---|---|
@@ -19,247 +23,47 @@
 | Integration | TestBed + HttpClientTestingModule | `ng test` | Test component + HTTP + DI |
 | E2E | Playwright | `npx playwright test` | Test luong nguoi dung tren browser that |
 
+> **Cách đọc bảng này:** đọc từ trên xuống theo tầng pyramid — càng lên đầu càng nhanh và rẻ, càng xuống cuối càng sát trải nghiệm thật; cột Chay là lệnh để chạy từng loại.
+
 ### Vitest la default tu v21
 
 Tu Angular v21, `ng new` tao project voi Vitest thay cho Karma/Jasmine (Karma da bi deprecate). Cau hinh:
 
-```bash
-# Project moi (v21+) da co san Vitest
-ng new my-app
-ng test              # chay unit test voi Vitest
+> 📄 **Code ví dụ:** [`examples/01-vitest-la-default-tu-v21.sh`](examples/01-vitest-la-default-tu-v21.sh)
 
-# Project cu: migrate tu Jasmine sang Vitest
-ng generate @schematics/angular:refactor-jasmine-vitest
-```
+> 📄 **Code ví dụ:** [`examples/02-vitest-la-default-tu-v21.json`](examples/02-vitest-la-default-tu-v21.json)
 
-```json
-// angular.json — builder unit-test moi
-{
-  "projects": {
-    "my-app": {
-      "architect": {
-        "test": {
-          "builder": "@angular/build:unit-test"
-        }
-      }
-    }
-  }
-}
-```
+> **Tóm gọn 1 câu:** Angular chia test thành 3 tầng (unit → integration → E2E) và từ v21 mặc định dùng Vitest thay Karma đã bị deprecate.
 
 ## Vi du chi tiet
 
+Mục này là 5 ví dụ theo tầng pyramid: unit test component, test service với HTTP giả lập, test input/output, E2E với Playwright, và test pipe.
+
 ### 1. Unit test component co signal
 
-```ts
-// counter.component.ts
-import { Component, signal, computed } from '@angular/core';
+> 📄 **Code ví dụ:** [`examples/03-1-unit-test-component-co-signal.ts`](examples/03-1-unit-test-component-co-signal.ts)
 
-@Component({
-  standalone: true,
-  selector: 'app-counter',
-  template: `
-    <p>Count: {{ count() }}</p>
-    <p>Double: {{ double() }}</p>
-    <button (click)="increment()">Tang</button>
-  `,
-})
-export class CounterComponent {
-  count = signal(0);
-  double = computed(() => this.count() * 2);
-
-  increment() {
-    this.count.update(v => v + 1);
-  }
-}
-```
-
-```ts
-// counter.component.spec.ts (Vitest + TestBed)
-import { TestBed } from '@angular/core/testing';
-import { CounterComponent } from './counter.component';
-import { expect, it, describe } from 'vitest';
-
-describe('CounterComponent', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [CounterComponent],
-    }).compileComponents();
-  });
-
-  it('tao component thanh cong', () => {
-    const fixture = TestBed.createComponent(CounterComponent);
-    expect(fixture.componentInstance).toBeTruthy();
-  });
-
-  it('hien thi count ban dau la 0', () => {
-    const fixture = TestBed.createComponent(CounterComponent);
-    TestBed.tick(); // zoneless (v20+): dung TestBed.tick() thay fixture.detectChanges()
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('p')?.textContent).toContain('Count: 0');
-  });
-
-  it('tang count khi click nut', () => {
-    const fixture = TestBed.createComponent(CounterComponent);
-    const comp = fixture.componentInstance;
-    const el = fixture.nativeElement as HTMLElement;
-
-    comp.increment();
-    TestBed.tick();
-
-    expect(comp.count()).toBe(1);
-    expect(comp.double()).toBe(2);
-    expect(el.querySelector('p')?.textContent).toContain('Count: 1');
-  });
-});
-```
+> 📄 **Code ví dụ:** [`examples/04-1-unit-test-component-co-signal.ts`](examples/04-1-unit-test-component-co-signal.ts)
 
 **Zoneless (v20+)**: thay `fixture.detectChanges()` bang `TestBed.tick()` — dong bo hon, khong can `fakeAsync`/`tick` nua.
 
 ### 2. Test service voi HttpTestingController
 
-```ts
-// user.service.spec.ts
-import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { UserService } from './user.service';
-import { expect, it, describe, beforeEach, afterEach } from 'vitest';
-
-describe('UserService', () => {
-  let service: UserService;
-  let httpMock: HttpTestingController;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),        // HttpClient that
-        provideHttpClientTesting(), // Mock backend
-      ],
-    });
-    service = TestBed.inject(UserService);
-    httpMock = TestBed.inject(HttpTestingController);
-  });
-
-  // Sau moi test, kiem tra khong con request nao bi bo sot
-  afterEach(() => httpMock.verify());
-
-  it('goi GET /users va tra ve danh sach', () => {
-    const mockUsers = [
-      { id: 1, name: 'An', email: 'an@example.com' },
-      { id: 2, name: 'Binh', email: 'binh@example.com' },
-    ];
-
-    service.getUsers().subscribe(users => {
-      expect(users.length).toBe(2);
-      expect(users[0].name).toBe('An');
-    });
-
-    // "chot" request dang cho
-    const req = httpMock.expectOne('https://api.example.com/users');
-    expect(req.request.method).toBe('GET');
-    req.flush(mockUsers); // gia lap response
-  });
-
-  it('xu ly loi 404', () => {
-    let errorResponse: any;
-    service.getUsers().subscribe({ error: (err: any) => errorResponse = err });
-
-    const req = httpMock.expectOne('https://api.example.com/users');
-    req.flush('Not Found', { status: 404, statusText: 'Not Found' });
-    expect(errorResponse.status).toBe(404);
-  });
-});
-```
+> 📄 **Code ví dụ:** [`examples/05-2-test-service-voi-httptestingcontroller.ts`](examples/05-2-test-service-voi-httptestingcontroller.ts)
 
 ### 3. Test component co input + output
 
 Voi component `GreeterComponent` co `name = input.required<string>()` va `greeted = output<string>()`, test nhu sau:
 
-```ts
-// greeter.component.spec.ts
-import { TestBed } from '@angular/core/testing';
-import { GreeterComponent } from './greeter.component';
-import { expect, it, describe } from 'vitest';
-
-describe('GreeterComponent', () => {
-  it('emit su kien greeted khi click', () => {
-    const fixture = TestBed.createComponent(GreeterComponent);
-    const comp = fixture.componentInstance;
-    TestBed.tick();
-
-    let received = '';
-    comp.greeted.subscribe((name: string) => received = name);
-
-    // Test output qua subscribe
-    const btn = fixture.nativeElement.querySelector('button');
-    btn.click();
-    TestBed.tick();
-
-    expect(received).toBe('Huy');
-  });
-});
-```
+> 📄 **Code ví dụ:** [`examples/06-3-test-component-co-input-output.ts`](examples/06-3-test-component-co-input-output.ts)
 
 ### 4. Playwright E2E — test luong nguoi dung
 
-```bash
-npm i -D @playwright/test
-npx playwright install chromium
-```
+> 📄 **Code ví dụ:** [`examples/07-4-playwright-e2e-test-luong-nguoi-dung.sh`](examples/07-4-playwright-e2e-test-luong-nguoi-dung.sh)
 
-```ts
-// e2e/login.spec.ts
-import { test, expect } from '@playwright/test';
+> 📄 **Code ví dụ:** [`examples/08-4-playwright-e2e-test-luong-nguoi-dung.ts`](examples/08-4-playwright-e2e-test-luong-nguoi-dung.ts)
 
-test.describe('Login flow', () => {
-  test('login thanh cong roi redirect ve dashboard', async ({ page }) => {
-    await page.goto('http://localhost:4200/login');
-
-    await page.getByLabel('Email').fill('admin@example.com');
-    await page.getByLabel('Mat khau').fill('secret123');
-    await page.getByRole('button', { name: 'Dang nhap' }).click();
-
-    // Cho redirect + assert URL
-    await expect(page).toHaveURL(/dashboard/);
-    await expect(page.getByText('Chao mung admin')).toBeVisible();
-  });
-});
-test.describe('CRUD users', () => {
-  test('them user moi roi xoa', async ({ page }) => {
-    await page.goto('http://localhost:4200/users');
-
-    // Them user
-    await page.getByPlaceholder('Ten').fill('Test User');
-    await page.getByPlaceholder('Email').fill('test@example.com');
-    await page.getByRole('button', { name: 'Them' }).click();
-    await expect(page.getByText('Test User')).toBeVisible();
-
-    // Xoa user
-    const row = page.locator('tr', { hasText: 'Test User' });
-    await row.getByRole('button', { name: 'Xoa' }).click();
-    await expect(row).not.toBeVisible();
-  });
-});
-```
-
-```json
-// playwright.config.ts
-import { defineConfig } from '@playwright/test';
-
-export default defineConfig({
-  testDir: './e2e',
-  use: {
-    baseURL: 'http://localhost:4200',
-    screenshot: 'only-on-failure',
-  },
-  webServer: {
-    command: 'npm run start',  // tu khoi dong dev server truoc khi chay test
-    url: 'http://localhost:4200',
-    reuseExistingServer: true,
-  },
-});
-```
+> 📄 **Code ví dụ:** [`examples/09-4-playwright-e2e-test-luong-nguoi-dung.json`](examples/09-4-playwright-e2e-test-luong-nguoi-dung.json)
 
 ### 5. Test pipe — khong can TestBed
 
@@ -277,24 +81,13 @@ Pipe la class thuan nen test truc tiep: `new TruncatePipe().transform('hello wor
 | E2E | Playwright | Playwright |
 | Zoneless test | `TestBed.tick()` | (khong lien quan) |
 
-```tsx
-// React equivalent: Vitest + React Testing Library
-import { render, screen, fireEvent } from '@testing-library/react';
-import { expect, it, describe } from 'vitest';
-import Counter from './Counter';
+> **Cách đọc bảng này:** mỗi dòng là một việc khi viết test (render, query DOM, mock HTTP, fake timer...); so ngang để thấy hầu hết tooling giờ đã giống nhau giữa Angular và React.
 
-describe('Counter', () => {
-  it('tang count khi click', () => {
-    render(<Counter />);
-    expect(screen.getByText(/Count: 0/)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Tang' }));
-    expect(screen.getByText(/Count: 1/)).toBeInTheDocument();
-  });
-});
-```
+> 📄 **Code ví dụ:** [`examples/10-so-sanh-angular-vs-react.tsx`](examples/10-so-sanh-angular-vs-react.tsx)
 
 Giong nhau: ca 2 deu khuyen test theo **hanh vi nguoi dung** (query by role/text) thay vi implementation detail. Khac nhau: Angular TestBed tao full DI context, React test chi render component thuần.
+
+> **Tóm gọn 1 câu:** Test Angular và React giờ giống nhau về triết lý (test hành vi người dùng) — khác ở chỗ TestBed của Angular kèm sẵn cả hệ DI.
 
 ## Loi thuong gap
 
@@ -318,6 +111,8 @@ Dung `await expect(...)` (Playwright auto-wait) thay vi `page.waitForTimeout(300
 
 Playwright config nen khai bao `webServer` de tu khoi dong dev server. Neu khong, test bi loi `ECONNREFUSED`.
 
+> **Tóm gọn 1 câu:** Đa số test hỏng oan uổng đều do "đồng bộ": quên tick lại change detection, quên mock HTTP, hay để test phụ thuộc thời gian thật.
+
 ## Best practices
 
 1. **Unit test la nen tang**: moi component/service/pipe nen co unit test, chay nhanh.
@@ -325,6 +120,8 @@ Playwright config nen khai bao `webServer` de tu khoi dong dev server. Neu khong
 3. **Zoneless**: dung `TestBed.tick()` thay `fixture.detectChanges()` trong project v20+.
 4. **E2E chi giu cac luong chinh** (login, checkout, CRUD chinh) — khong viet E2E cho moi chi tiet, vi cham va de vo.
 5. **CI**: chay `ng test` + `npx playwright test` trong CI cho moi PR; chay Chromium + 1 mobile viewport la du cho da truong hop.
+
+> **Tóm gọn 1 câu:** Nền tảng là unit test chạy nhanh theo hành vi người dùng, E2E chỉ giữ vài luồng chính, và cả hai phải chạy trong CI cho mỗi PR.
 
 ## Bai tap
 

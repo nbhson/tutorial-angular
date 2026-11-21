@@ -1,0 +1,9 @@
+// Trước
+{
+  "builder": "@angular-devkit/build-angular:browser"
+}
+
+// Sau - sử dụng esBuild
+{
+  "builder": "@angular-devkit/build-angular:browser-esbuild"
+}

@@ -1,0 +1,17 @@
+// angular.json — ng lint config
+{
+  "projects": {
+    "my-app": {
+      "architect": {
+        "lint": {
+          "builder": "@angular-devkit/build-angular:eslint",
+          "options": {
+            "eslintConfig": "eslint.config.js",
+            "fix": true,
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# .github/workflows/lint.yml
+- name: ESLint
+  run: npm run lint -- --max-warnings 0
+  env:
+    CI: true

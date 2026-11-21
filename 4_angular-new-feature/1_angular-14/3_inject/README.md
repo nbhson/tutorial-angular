@@ -2,202 +2,73 @@
 
 > `inject()` function cho phép inject dependencies bên ngoài constructor, sử dụng trong class properties, field initializers, hoặc factory functions.
 
+Ví von cho dễ hình dung: constructor injection giống như phải xếp hàng nhận quà đúng một ô cửa duy nhất; `inject()` là dịch vụ giao hàng tận nơi — bạn "gọi" dependency ở bất cứ đâu trong class, không cần chờ constructor.
+
 ## Trước Angular 14
 
-```ts
-@Component({ ... })
-export class AppComponent {
-  constructor(
-    private authService: AuthService,
-    private userService: UserService
-  ) {
-    console.log(this.authService.currentUser);
-  }
-}
-```
+Mục này cho thấy cách cũ: mọi thứ phải chen chúc trong constructor.
+
+> 📄 **Code ví dụ:** [`examples/01-truoc-angular-14.ts`](examples/01-truoc-angular-14.ts)
 
 ## Sau Angular 14 - `inject()`
 
-```ts
-@Component({ ... })
-export class AppComponent {
-  private authService = inject(AuthService);
-  private userService = inject(UserService);
+Mục này cho thấy cách mới: gọn hơn, và dependency được "giao tận nơi" ngay lúc khai báo property.
 
-  currentUser = this.authService.currentUser;
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-sau-angular-14-inject.ts`](examples/02-sau-angular-14-inject.ts)
 
 ## Ví dụ 1: Basic Injection
 
-```ts
-import { Component, inject } from '@angular/core';
+Mục này bắt đầu series 6 ví dụ từ dễ đến khó, mở màn bằng cách inject cơ bản nhất.
 
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html'
-})
-export class AppComponent {
-  // inject() thay thế constructor injection
-  private auth = inject(AuthService);
-  private logger = inject(LoggerService);
-
-  ngOnInit() {
-    this.logger.log('Component initialized');
-    console.log(this.auth.currentUser);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-vi-du-1-basic-injection.ts`](examples/03-vi-du-1-basic-injection.ts)
 
 ## Ví dụ 2: InjectionToken
 
-```ts
-const API_URL = new InjectionToken<string>('apiUrl');
+Mục này nói về InjectionToken — "thẻ tên" để lấy những giá trị cấu hình không phải class (URL, config...).
 
-@Component({
-  selector: 'app-api',
-  providers: [
-    { provide: API_URL, useValue: 'https://api.example.com' }
-  ]
-})
-export class ApiComponent {
-  private apiUrl = inject(API_URL);
-
-  fetchData() {
-    return fetch(this.apiUrl + '/data');
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-vi-du-2-injectiontoken.ts`](examples/04-vi-du-2-injectiontoken.ts)
 
 ## Ví dụ 3: `@Inject()` vs `inject()`
 
-```ts
-// Cách cũ - @Inject() trong constructor
-@Component({ ... })
-export class OldComponent {
-  constructor(
-    @Inject('myToken') private token: string,
-    @Inject(MY_TOKEN) private myToken: string,
-  ) {}
-}
+Mục này đối chiếu decorator cũ với function mới — hai cách nói cùng một yêu cầu.
 
-// Cách mới - inject() function
-@Component({ ... })
-export class NewComponent {
-  private token = inject<string>('myToken');
-  private myToken = inject(MY_TOKEN);
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-vi-du-3-inject-vs-inject.ts`](examples/05-vi-du-3-inject-vs-inject.ts)
 
 ## Ví dụ 4: inject trong Factory
 
-```ts
-// inject() hoạt động trong factory functions
-export function createLogger() {
-  const config = inject(AppConfig);
-  return {
-    log: (msg: string) => console.log(`[${config.level}] ${msg}`)
-  };
-}
+Mục này cho thấy `inject()` hoạt động cả trong factory functions — chỗ mà constructor injection không thể vào được.
 
-// Usage trong component
-@Component({ ... })
-export class AppComponent {
-  private logger = createLogger();
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-vi-du-4-inject-trong-factory.ts`](examples/06-vi-du-4-inject-trong-factory.ts)
 
 ## Ví dụ 5: Conditional Injection
 
-```ts
-@Component({ ... })
-export class SmartComponent {
-  // inject với optional dependency
-  private analytics = inject(AnalyticsService, { optional: true });
+Mục này mở khóa khả năng mới: chỉ inject khi thực sự cần — như chỉ gọi thợ khi có việc, thay vì thuê thường xuyên.
 
-  trackEvent(event: string) {
-    if (this.analytics) {
-      this.analytics.track(event);
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/07-vi-du-5-conditional-injection.ts`](examples/07-vi-du-5-conditional-injection.ts)
 
 ## Ví dụ 6: `inject()` trong Service
+
+Mục này trả lời câu hỏi hay gặp: "inject() có dùng được cho Service không?". 
 
 > **Có!** `providers` + `inject()` không chỉ dùng cho Component mà còn dùng được cho Service.
 
 ### Hiểu cách InjectionToken mapping
 
-```ts
-// ── Tạo token ──
-// new InjectionToken<T>('description')
-//                         ↑ chuỗi này CHỈ dùng để debug (hiện trong error messages)
-//                           KHÔNG liên quan gì đến giá trị được inject
+Mục này bóc tách cách token "đến đâu ra đấy": vì sao `inject(API_URL)` biết mình cần giá trị nào. Đọc để khỏi nhầm giữa description của token và key thực sự dùng để mapping.
 
-export const API_URL = new InjectionToken<string>('apiUrl');
-//                          'apiUrl' ← chỉ là description, KHÔNG phải giá trị
-
-// Thậm chí có thể bỏ trống:
-export const API_URL_2 = new InjectionToken<string>('');
-// Hoặc mô tả bất kỳ:
-export const API_URL_3 = new InjectionToken<string>('This is the backend API url');
-```
+> 📄 **Code ví dụ:** [`examples/08-hieu-cach-injectiontoken-mapping.ts`](examples/08-hieu-cach-injectiontoken-mapping.ts)
 
 **Mapping giữa token và giá trị được quyết định hoàn toàn bởi `providers`:**
 
-```ts
-// { provide: token_key, useValue: actual_value }
-//         ↑                        ↑
-//    InjectionToken object    giá trị thực sự
-//    (chính là API_URL)       ('https://api.example.com')
-
-providers: [
-  { provide: API_URL, useValue: 'https://api.example.com' }
-]
-```
+> 📄 **Code ví dụ:** [`examples/09-hieu-cach-injectiontoken-mapping.ts`](examples/09-hieu-cach-injectiontoken-mapping.ts)
 
 ### Ví dụ đầy đủ
 
-```ts
-import { Injectable, inject, InjectionToken } from '@angular/core';
-
-// ── Tạo tokens ──
-// Parameter string bên trong KHÔNG phải giá trị, chỉ là description
-export const API_URL = new InjectionToken<string>('apiUrl');
-export const TIMEOUT = new InjectionToken<number>('timeout');
-
-// ── Service dùng inject() ──
-@Injectable()
-export class ApiService {
-  private apiUrl = inject(API_URL);   // ← lookup: providers[API_URL] → 'https://api.example.com'
-  private timeout = inject(TIMEOUT);  // ← lookup: providers[TIMEOUT] → 5000
-
-  getData() {
-    return fetch(this.apiUrl + '/data', {
-      signal: AbortSignal.timeout(this.timeout)
-    });
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/10-vi-du-ay-u.ts`](examples/10-vi-du-ay-u.ts)
 
 **Cung cấp giá trị (providers) – đây mới là nơi quyết định value:**
 
-```ts
-@Component({
-  selector: 'app-dashboard',
-  providers: [
-    { provide: API_URL, useValue: 'https://api.example.com' },
-    //  ↑ key (token object)          ↑ value (string thật)
-    { provide: TIMEOUT, useValue: 5000 },
-    //  ↑ key (token object)     ↑ value (number thật)
-    ApiService
-  ]
-})
-export class DashboardComponent {
-  private api = inject(ApiService);
-}
-```
+> 📄 **Code ví dụ:** [`examples/11-vi-du-ay-u.ts`](examples/11-vi-du-ay-u.ts)
 
 > **Tóm lại mapping:**
 > 
@@ -214,82 +85,27 @@ export class DashboardComponent {
 
 ### Cách cung cấp values cho Service
 
+Mục này liệt kê 4 địa điểm có thể khai báo `providers` cho Service, từ gần (component cha) đến xa (route config) — giống chọn nơi "đăng ký cung cấp": càng gần, phạm vi ảnh hưởng càng hẹp.
+
 **Cách 1: providers ở Component cha**
 
-```ts
-@Component({
-  selector: 'app-dashboard',
-  providers: [
-    // Giá trị thực cho token
-    { provide: API_URL, useValue: 'https://api.example.com' },
-    { provide: TIMEOUT, useValue: 5000 },
-    ApiService  // Register service tại component level
-  ]
-})
-export class DashboardComponent {
-  // DashboardComponent và các child component
-  // có thể inject ApiService với giá trị đã config
-  private api = inject(ApiService);
-}
-```
+> 📄 **Code ví dụ:** [`examples/12-cach-cung-cap-values-cho-service.ts`](examples/12-cach-cung-cap-values-cho-service.ts)
 
 **Cách 2: providers ở Module**
 
-```ts
-@NgModule({
-  providers: [
-    { provide: API_URL, useValue: 'https://api.example.com' },
-    { provide: TIMEOUT, useValue: 5000 },
-    ApiService
-  ]
-})
-export class AppModule { }
-```
+> 📄 **Code ví dụ:** [`examples/13-cach-cung-cap-values-cho-service.ts`](examples/13-cach-cung-cap-values-cho-service.ts)
 
 **Cách 3: providers ở route config (Angular 15+)**
 
-```ts
-// Standalone app - cấu hình route
-export const routes: Routes = [
-  {
-    path: 'dashboard',
-    providers: [
-      { provide: API_URL, useValue: 'https://api.example.com' },
-      { provide: TIMEOUT, useValue: 5000 },
-      ApiService
-    ],
-    loadComponent: () =>
-      import('./dashboard/dashboard.component')
-        .then(m => m.DashboardComponent)
-  }
-];
-```
+> 📄 **Code ví dụ:** [`examples/14-cach-cung-cap-values-cho-service.ts`](examples/14-cach-cung-cap-values-cho-service.ts)
 
 **Cách 4: multi providers - nhiều giá trị cho cùng token**
 
-```ts
-const LOGGER = new InjectionToken<Function[]>('logger');
-
-@Injectable()
-export class LoggingService {
-  private loggers = inject(LOGGER);  // Logger[]
-
-  log(msg: string) {
-    this.loggers.forEach(fn => fn(msg));
-  }
-}
-
-// Cung cấp nhiều logger
-@Component({
-  providers: [
-    { provide: LOGGER, useValue: console.log, multi: true },
-    { provide: LOGGER, useValue: (msg: string) => alert(msg), multi: true },
-  ]
-})
-export class AppComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/15-cach-cung-cap-values-cho-service.ts`](examples/15-cach-cung-cap-values-cho-service.ts)
 
 ## So sánh chi tiết
+
+Mục này đặt constructor injection và `inject()` lên bàn cân trên 5 tiêu chí. Đọc từng dòng để chọn cách phù hợp cho từng tình huống.
 
 | Feature | Constructor Injection | `inject()` |
 |---------|----------------------|------------|
@@ -299,12 +115,20 @@ export class AppComponent {}
 | Lazy init | ❌ Luôn resolve khi create | ✅ Có thể conditional |
 | Test | Dễ mock qua constructor | Cần TestBed setup |
 
+> **Cách đọc bảng này:** so ngang từng dòng giữa hai cách; dấu ✅/❌ cho biết cách nào có lợi điểm đó. Ví dụ dòng "Lazy init": `inject()` thắng vì có thể resolve có điều kiện, còn constructor luôn resolve ngay khi object được tạo.
+
+> **Tóm gọn 1 câu:** `inject()` hiện đại và linh hoạt hơn (dùng được ngoài constructor, có thể conditional), nhưng constructor injection vẫn dễ mock khi test — chọn theo ngữ cảnh.
+
 ## Best Practices
+
+Mục này là "quy tắc an toàn" khi áp `inject()` vào codebase thật.
 
 1. **Ưu tiên `inject()`** – Code gọn hơn, modern hơn
 2. **Sử dụng `inject()` cho field initializers** – Thay vì constructor
 3. **Factory functions** – `inject()` hoạt động tốt trong factories
 4. **Thử nghiệm dần** – Có thể mix cả hai cách trong cùng codebase
+
+> **Tóm gọn 1 câu:** `inject()` là phiên bản "giao hàng tận nơi" của DI — gọn, linh hoạt, dùng được cả trong factory, và vẫn mix được với constructor injection cũ.
 
 ---
 

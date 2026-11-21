@@ -6,46 +6,35 @@
 
 > `Signals` là lớp bao bọc xung quanh một giá trị có thể thông báo cho người dùng quan tâm khi giá trị đó thay đổi.
 
+Hãy hình dung signal như một cái chuông gắn trên giá trị: ai "đăng ký nghe chuông" (template, computed, effect) sẽ được báo ngay khi giá trị thay đổi — không cần ai rung chuông tay.
+
 > Ghi chú: lệnh `ng generate environments` không liên quan đến Signals (dùng để tạo file `environment.ts`), đã được bỏ khỏi doc này để tránh lạc chủ đề. Nếu muốn migrate project sang standalone thì dùng `ng generate @angular/core:standalone`.
+
+> **Tóm gọn 1 câu:** Signal là "hộp giá trị có chuông" — đổi giá trị trong hộp, mọi nơi đang nghe đều tự biết.
 
 ## Writable Signals
 
-```ts
-// Tạo signal với giá trị ban đầu
-const count = signal(0);
+Mục này nói về loại signal cơ bản nhất: signal mà bạn đọc và ghi được trực tiếp — như một cuốn sổ tay bạn tự cầm bút ghi.
 
-// Đọc giá trị - gọi signal như function
-console.log('The count is: ' + count());
-```
+> 📄 **Code ví dụ:** [`examples/01-writable-signals.ts`](examples/01-writable-signals.ts)
 
 ### Cách thay đổi giá trị
 
-```ts
-// 1. set() - đặt giá trị mới trực tiếp (phải tuân thủ type ban đầu)
-this.count.set(3);
+> 📄 **Code ví dụ:** [`examples/02-cach-thay-oi-gia-tri.ts`](examples/02-cach-thay-oi-gia-tri.ts)
 
-// 2. update() - tính từ giá trị trước đó
-this.count.update(value => value + 1);
-
-// 3. update() với object - luôn tạo object mới bằng spread (immutable)
-this.object.update(prev => {
-  return { ...prev, name: 'Son', age: 18 };
-});
-```
+> **Tóm gọn 1 câu:** Writable signal là sổ tay tự ghi: `set` ghi đè cả trang, `update` sửa dựa trên giá trị đang có.
 
 ## Computed Signals
 
+Mục này nói về signal "tự động cập nhật theo signal khác" — như bảng tính Excel: ô tổng tự đổi khi bạn sửa ô thành phần.
+
 Khi signal thay đổi, computed variable tự động cập nhật theo:
 
-```ts
-const count: WritableSignal<number> = signal(0);
-const doubleCount: Signal<number> = computed(() => count() * 2);
-
-// count = 1 → doubleCount = 2
-// count = 5 → doubleCount = 10
-```
+> 📄 **Code ví dụ:** [`examples/03-computed-signals.ts`](examples/03-computed-signals.ts)
 
 > `signal()` trả về `WritableSignal` (đọc + ghi bằng `set`/`update`/`asReadonly`), còn `computed()` trả về `Signal` chỉ đọc (không có `set`/`update`). Muốn chia sẻ state ra ngoài mà không cho ghi trực tiếp thì dùng `mySignal.asReadonly()`.
+
+> **Tóm gọn 1 câu:** Computed giống ô công thức trong Excel — phụ thuộc đổi là kết quả tự tính lại, và bạn không được ghi tay đè lên.
 
 Nguồn official:
 - https://angular.dev/guide/signals
@@ -53,75 +42,29 @@ Nguồn official:
 
 ## Effects
 
+Mục này nói về "hành động chạy theo signal" — signal đổi thì effect tự chạy lại, giống đèn tự bật khi bạn mở cửa.
+
 Effect theo dõi signal và tự động chạy lại khi signal thay đổi:
 
-```ts
-// Theo dõi đồng thời nhiều signals
-effect(() => {
-  console.log(Date.now(), this.signalInput(), this.signalCount());
-});
+> 📄 **Code ví dụ:** [`examples/04-effects.ts`](examples/04-effects.ts)
 
-// Hoặc theo dõi riêng lẻ
-effect(() => {
-  console.log(Date.now(), this.signalInput());
-});
-
-effect(() => {
-  console.log(Date.now(), this.signalCount());
-});
-```
+> **Tóm gọn 1 câu:** Effect là "công việc chạy kèm signal" — signal đổi là nó tự chạy lại, khỏi phải gọi tay.
 
 ## Signals & OnPush Change Detection
 
+Mục này nói về lý do Signals đáng học: so sánh cách OnPush component re-render khi có và khi không có Signals.
+
 ### Without Signals (cũ)
 
-```ts
-@Component({
-  selector: 'app-simple-signals',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<p>{{ signalBoolean }}</p>`
-})
-export class SimpleSignalsComponent {
-  signalBoolean = true;
-
-  // ❌ UI không render đúng sau 500ms!
-  updateBoolean() {
-    setTimeout(() => {
-      this.signalBoolean = !this.signalBoolean;
-    }, 500);
-  }
-
-  // ✅ Phải dùng markForCheck thủ công
-  constructor(private cdr: ChangeDetectorRef) {}
-
-  updateBooleanFixed() {
-    setTimeout(() => {
-      this.signalBoolean = !this.signalBoolean;
-      this.cdr.markForCheck();  // Manual!
-    }, 500);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-without-signals-cu.ts`](examples/05-without-signals-cu.ts)
 
 ### With Signals (mới)
 
-```ts
-@Component({
-  selector: 'app-simple-signals',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<p>{{ signalBoolean() }}</p>`
-})
-export class SimpleSignalsComponent {
-  signalBoolean = signal<boolean>(false);
-
-  // ✅ Tự động update UI - không cần markForCheck!
-  updateBoolean() {
-    this.signalBoolean.update(previousValue => !previousValue);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-with-signals-moi.ts`](examples/06-with-signals-moi.ts)
 
 **Kết luận:** Với Signals + OnPush, không cần `ChangeDetectorRef.markForCheck()` nữa. Angular tự động biết khi nào cần re-render.
+
+> **Tóm gọn 1 câu:** Có Signals thì khỏi vẫy tay gọi `markForCheck()` — Angular tự biết lúc nào cần vẽ lại.
 
 ## Reference
 

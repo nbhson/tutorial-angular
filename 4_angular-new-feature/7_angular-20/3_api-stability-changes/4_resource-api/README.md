@@ -6,21 +6,15 @@
 
 ## API đúng (v20 experimental)
 
-```typescript
-import { resource, signal } from '@angular/core';
+Mục này giới thiệu cú pháp `resource()` đúng chuẩn v20 — nhớ dùng `params` + `loader`, đừng nhầm với `request`/`query` trong tài liệu mới.
 
-const userId = signal(1);
+> 📄 **Code ví dụ:** [`examples/01-api-ung-v20-experimental.ts`](examples/01-api-ung-v20-experimental.ts)
 
-const userProfile = resource({
-  params: () => ({ userId: userId() }), // ← đúng: params là reactive function
-  loader: async ({ params }) => {
-    const response = await fetch(`/api/users/${params.userId}`);
-    return response.json();
-  }
-});
-```
+Ví von: `resource()` giống thuê một trợ lý giao hàng — bạn chỉ dặn "khi địa chỉ (params) đổi thì đi lấy hàng (loader)", còn trạng thái đang đi/lỗi/thành công trợ lý tự báo cáo.
 
 ## Tại sao cần feature này?
+
+Mục này so sánh cách làm thủ công trước đây với `resource()`. Đọc để thấy được đỡ bao nhiêu việc.
 
 | Trước | Sau (`resource()`) |
 |---|---|
@@ -29,91 +23,37 @@ const userProfile = resource({
 | No built-in cache | Automatic cache |
 | Manual re-fetch | Auto re-fetch khi `params` thay đổi |
 
+> **Cách đọc bảng này:** mỗi dòng là một việc bạn từng làm tay bên trái, và `resource()` tự động làm hộ bên phải.
+
+> **Tóm gọn 1 câu:** `resource()` là trợ lý async trọn gói: tự quản loading/error/cache và tự đi lấy lại khi params đổi — bạn chỉ định địa chỉ và cách lấy hàng.
+
 ## Ví dụ thực tế
+
+Ba ví dụ dưới đây minh họa từ usage cơ bản tới search reactive và defaultValue.
 
 ### 1. Basic Usage
 
-```typescript
-@Component({
-  selector: 'app-user-profile',
-  template: `
-    @if (profile.isLoading()) {
-      <p>Loading...</p>
-    } @else if (profile.error()) {
-      <p>Error: {{ profile.error() }}</p>
-    } @else {
-      <h2>{{ profile.value()?.name }}</h2>
-      <p>{{ profile.value()?.email }}</p>
-    }
-  `
-})
-export class UserProfileComponent {
-  userId = signal(1);
-
-  profile = resource({
-    params: () => ({ id: this.userId() }),
-    loader: async ({ params }) => {
-      const res = await fetch(`/api/users/${params.id}`);
-      return res.json();
-    }
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-1-basic-usage.ts`](examples/02-1-basic-usage.ts)
 
 ### 2. Search
 
-```typescript
-@Component({
-  selector: 'app-search',
-  template: `
-    <input [value]="query()" (input)="onSearch($event)" />
-    @if (results.isLoading()) {
-      <p>Searching...</p>
-    } @else {
-      @for (item of results.value(); track item.id) {
-        <div>{{ item.name }}</div>
-      }
-    }
-  `
-})
-export class SearchComponent {
-  query = signal('');
-
-  results = resource({
-    params: () => ({ q: this.query() }),
-    loader: async ({ params }) => {
-      if (!params.q) return [];
-      const res = await fetch(`/api/search?q=${encodeURIComponent(params.q)}`);
-      return res.json();
-    }
-  });
-
-  onSearch(event: Event) {
-    this.query.set((event.target as HTMLInputElement).value);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-2-search.ts`](examples/03-2-search.ts)
 
 ### 3. With `defaultValue`
 
-```typescript
-const items = resource({
-  params: () => ({ cat: this.category() }),
-  loader: async ({ params }) => {
-    const res = await fetch(`/api/items?category=${params.cat}`);
-    return res.json();
-  },
-  defaultValue: []  // Giá trị mặc định trước khi load xong
-});
-```
+> 📄 **Code ví dụ:** [`examples/04-3-with-defaultvalue.ts`](examples/04-3-with-defaultvalue.ts)
 
 ## Best practices
+
+Mục này là 5 quy tắc dùng `resource()` an toàn — lưu ý nó vẫn experimental nên dùng có cân nhắc.
 
 1. **Dùng `resource()`** thay vì manual fetch + state
 2. **Set `defaultValue`** để tránh undefined errors
 3. **Cache data** qua `params` signal thay đổi
 4. **Handle errors** với `profile.error()`
 5. **Combine** với `computed()` cho derived data
+
+> **Tóm gọn 1 câu:** Đặt `defaultValue` ngay từ đầu, xử lý `error()` cẩn thận, và nhớ rằng API này vẫn experimental tới v22.
 
 ## Chạy thử
 

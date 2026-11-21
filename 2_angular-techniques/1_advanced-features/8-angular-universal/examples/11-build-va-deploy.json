@@ -1,0 +1,17 @@
+// angular.json — SSR builder
+{
+  "projects": {
+    "my-app": {
+      "architect": {
+        "server": {
+          "builder": "@angular-devkit/build-angular:server-application",
+          "options": {
+            "outputPath": "dist/my-app/server",
+            "main": "src/main.server.ts",
+            "tsConfig": "tsconfig.app.json"
+          }
+        }
+      }
+    }
+  }
+}

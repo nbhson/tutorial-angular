@@ -7,28 +7,21 @@
 
 ## Tổng quan
 
+Mục này nói về `Injector.destroy()` — API chủ động dọn dẹp injector từ v20. Đọc để biết cách giải phóng resources đúng cách, tránh memory leak.
+
 Angular 20 giới thiệu `Injector.destroy()` — cho phép **huỷ bỏ injector và tất cả các dependencies** mà nó quản lý một cách chủ động. Đây là API mới trong DI (Dependency Injection) system, giải quyết vấn đề "memory leak" khi cần cleanup resources một cách imperative.
+
+Ví von: injector giống như một căn phòng chứa đồ dùng (services). Trước đây bạn không có chìa khóa đóng cửa — đồ cứ nằm đó mãi (memory leak). Giờ `destroy()` chính là chìa khóa khóa cửa: một lượt là mọi đồ trong phòng (ngOnDestroy của từng service) được dọn sạch.
+
+> **Tóm gọn 1 câu:** `Injector.destroy()` = chìa khóa khóa cửa injector — dọn sạch mọi service con một lượt, hết cảnh memory leak.
 
 ## API mới
 
-```typescript
-import { Injector, EnvironmentInjector, inject } from '@angular/core';
-
-const injector = Injector.create({
-  providers: [
-    { provide: DataService, deps: [] },
-  ],
-  parent: inject(EnvironmentInjector) // parent phải là EnvironmentInjector
-});
-
-const dataService = injector.get(DataService);
-
-// Huỷ bỏ — sau dòng này KHÔNG reuse injector:
-injector.destroy(); // Tự động gọi ngOnDestroy cho tất cả services đã tạo
-// injector.get(DataService); // ❌ Error: injector đã disposed
-```
+> 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts)
 
 ## Tại sao cần feature này?
+
+Mục này liệt kê các nỗi đau khi cleanup injector trước v20 — nền để hiểu vì sao API này đáng giá.
 
 Trước Angular 20, việc cleanup injector cực kỳ khó khăn:
 
@@ -39,176 +32,37 @@ Trước Angular 20, việc cleanup injector cực kỳ khó khăn:
 | **Nested injectors** | Không có cách cleanup subtree dependencies |
 | **Component-scoped DI** | Injector tự destroy khi component unmount, nhưng imperative injector không có |
 
+> **Cách đọc bảng này:** mỗi dòng là một nỗi đau của thế hệ injector cũ; cả bốn đều được `destroy()` giải quyết một lần — đọc để nhận ra vấn đề bạn đang gặp thuộc dòng nào.
+
 `Injector.destroy()` giải quyết tất cả vấn đề này bằng một API đơn giản.
 
 ## Ví dụ thực tế
 
 ### 1. Basic Usage
 
-```typescript
-import { Injector, inject } from '@angular/core';
-
-// Tạo injector
-const injector = Injector.create({
-  providers: [
-    { provide: LoggerService, deps: [] },
-    { provide: DataService, deps: [LoggerService] },
-  ]
-});
-
-// Sử dụng services
-const logger = injector.get(LoggerService);
-const dataService = injector.get(DataService);
-
-logger.log('Hello!');
-
-// Khi không cần nữa - cleanup tất cả
-injector.destroy();
-// LoggerService.ngOnDestroy() được gọi tự động
-// DataService.ngOnDestroy() được gọi tự động
-```
+> 📄 **Code ví dụ:** [`examples/02-1-basic-usage.ts`](examples/02-1-basic-usage.ts)
 
 ### 2. Component with Custom Injector
 
-```typescript
-@Component({
-  selector: 'app-dashboard',
-  template: `<div>Dashboard</div>`
-})
-export class DashboardComponent implements OnDestroy {
-  private customInjector: Injector;
-  private logger: LoggerService;
-
-  constructor() {
-    // Tạo custom injector với scoped services
-    this.customInjector = Injector.create({
-      providers: [
-        { provide: LoggerService, deps: [] },
-        { provide: DataService, deps: [LoggerService] },
-        { provide: CacheService, deps: [] },
-      ],
-      parent: inject(EnvironmentInjector)
-    });
-
-    this.logger = this.customInjector.get(LoggerService);
-  }
-
-  ngOnDestroy() {
-    // Cleanup tất cả services trong custom injector
-    this.customInjector.destroy();
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-2-component-with-custom-injector.ts`](examples/03-2-component-with-custom-injector.ts)
 
 ### 3. Dynamic Component Lifecycle
 
-```typescript
-@Component({
-  selector: 'app-plugin-host',
-  template: `
-    @for (plugin of activePlugins; track plugin.id) {
-      <div [id]="'plugin-' + plugin.id">
-        <!-- Dynamic plugin content -->
-      </div>
-    }
-  `
-})
-export class PluginHostComponent {
-  private injectors = new Map<string, Injector>();
-  activePlugins: PluginConfig[] = [];
-
-  loadPlugin(config: PluginConfig) {
-    // Tạo injector riêng cho mỗi plugin
-    const injector = Injector.create({
-      providers: [
-        { provide: PLUGIN_CONFIG, useValue: config },
-        { provide: PluginDataService, deps: [PLUGIN_CONFIG] },
-      ],
-      parent: inject(EnvironmentInjector)
-    });
-
-    this.injectors.set(config.id, injector);
-    this.activePlugins.push(config);
-  }
-
-  unloadPlugin(pluginId: string) {
-    const injector = this.injectors.get(pluginId);
-    if (injector) {
-      injector.destroy(); // Cleanup plugin resources
-      this.injectors.delete(pluginId);
-      this.activePlugins = this.activePlugins.filter(p => p.id !== pluginId);
-    }
-  }
-
-  ngOnDestroy() {
-    // Cleanup tất cả plugins
-    this.injectors.forEach(injector => injector.destroy());
-    this.injectors.clear();
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-3-dynamic-component-lifecycle.ts`](examples/04-3-dynamic-component-lifecycle.ts)
 
 ### 4. Scoped Service Cleanup
 
-```typescript
-@Injectable()
-export class ScopedCacheService implements OnDestroy {
-  private cache = new Map<string, any>();
-
-  set(key: string, value: any) {
-    this.cache.set(key, value);
-  }
-
-  get(key: string) {
-    return this.cache.get(key);
-  }
-
-  ngOnDestroy() {
-    // Cleanup cache khi injector bị destroy
-    console.log('Cache cleared:', this.cache.size, 'items');
-    this.cache.clear();
-  }
-}
-
-// Sử dụng
-const injector = Injector.create({
-  providers: [
-    { provide: ScopedCacheService, deps: [] },
-  ]
-});
-
-const cache = injector.get(ScopedCacheService);
-cache.set('key1', 'value1');
-
-// Cleanup tự động
-injector.destroy(); // → "Cache cleared: 1 items"
-```
+> 📄 **Code ví dụ:** [`examples/05-4-scoped-service-cleanup.ts`](examples/05-4-scoped-service-cleanup.ts)
 
 ## So sánh trước và sau Angular 20
 
 ### Trước Angular 20
 
-```typescript
-// Không có cách destroy injector
-// Phải manually gọi cleanup
-const injector = Injector.create({ providers: [...] });
-
-// Không có cleanup API
-// Memory leak khi injector không còn sử dụng
-// Phải đợi garbage collection (không đáng tin cậy)
-```
+> 📄 **Code ví dụ:** [`examples/06-truoc-angular-20.ts`](examples/06-truoc-angular-20.ts)
 
 ### Sau Angular 20
 
-```typescript
-const injector = Injector.create({ providers: [...] });
-
-// Cleanup tất cả services
-injector.destroy(); // ← API mới, đơn giản
-
-// Tự động gọi ngOnDestroy cho tất cả services
-// Không còn memory leak
-```
+> 📄 **Code ví dụ:** [`examples/07-sau-angular-20.ts`](examples/07-sau-angular-20.ts)
 
 **Lợi ích:**
 - ✅ API đơn giản: `injector.destroy()`
@@ -242,95 +96,23 @@ Injector bị dispose, không thể reuse
 
 ## Các use case phổ biến
 
+Mục này liệt kê 4 tình huống thực tế cần `Injector.destroy()` — từ plugin system đến lazy-loaded feature.
+
 ### 1. Plugin System
 
-```typescript
-// Load plugin với scoped injector
-loadPlugin(config: PluginConfig): Injector {
-  return Injector.create({
-    providers: [
-      { provide: PLUGIN_CONFIG, useValue: config },
-      { provide: PluginService, deps: [PLUGIN_CONFIG] },
-    ],
-    parent: this.rootInjector
-  });
-}
-
-// Unload plugin - cleanup tự động
-unloadPlugin(injector: Injector) {
-  injector.destroy(); // Cleanup tất cả plugin services
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-1-plugin-system.ts`](examples/08-1-plugin-system.ts)
 
 ### 2. Test Isolation
 
-```typescript
-describe('DataService', () => {
-  let injector: Injector;
-
-  beforeEach(() => {
-    injector = Injector.create({
-      providers: [
-        { provide: DataService, deps: [] },
-        { provide: MockApiService, deps: [] },
-      ]
-    });
-  });
-
-  afterEach(() => {
-    injector.destroy(); // Cleanup sau mỗi test
-  });
-
-  it('should fetch data', () => {
-    const service = injector.get(DataService);
-    expect(service).toBeTruthy();
-  });
-});
-```
+> 📄 **Code ví dụ:** [`examples/09-2-test-isolation.ts`](examples/09-2-test-isolation.ts)
 
 ### 3. Dynamic Form Fields
 
-```typescript
-// Mỗi form field có scope riêng
-createFieldInjector(field: FormField): Injector {
-  return Injector.create({
-    providers: [
-      { provide: FIELD_CONFIG, useValue: field },
-      { provide: FieldValidator, deps: [FIELD_CONFIG] },
-      { provide: FieldFormatter, deps: [FIELD_CONFIG] },
-    ],
-    parent: this.formInjector
-  });
-}
-
-// Khi xóa field - cleanup resources
-removeField(fieldId: string) {
-  const injector = this.fieldInjectors.get(fieldId);
-  injector?.destroy();
-  this.fieldInjectors.delete(fieldId);
-}
-```
+> 📄 **Code ví dụ:** [`examples/10-3-dynamic-form-fields.ts`](examples/10-3-dynamic-form-fields.ts)
 
 ### 4. Lazy-loaded Feature Modules
 
-```typescript
-// Feature module với scoped services
-loadFeature(featureName: string): Injector {
-  return Injector.create({
-    providers: [
-      { provide: FEATURE_NAME, useValue: featureName },
-      { provide: FeatureApiService, deps: [FEATURE_NAME] },
-      { provide: FeatureCacheService, deps: [] },
-    ],
-    parent: this.appInjector
-  });
-}
-
-// Unload feature
-unloadFeature(injector: Injector) {
-  injector.destroy(); // Cleanup feature-specific services
-}
-```
+> 📄 **Code ví dụ:** [`examples/11-4-lazy-loaded-feature-modules.ts`](examples/11-4-lazy-loaded-feature-modules.ts)
 
 ## Best practices
 
@@ -340,12 +122,12 @@ unloadFeature(injector: Injector) {
 4. **Dùng custom injector** cho scoped dependencies
 5. **Test cleanup** bằng cách verify `ngOnDestroy` được gọi
 
+> **Tóm gọn 1 câu:** Injector tạo tay thì phải destroy tay — một lệnh `destroy()` thay cho việc gọi `ngOnDestroy` từng service.
+
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/1_new-feature/5_injector-destroy
-npm install
-ng serve
-```
+Mục này hướng dẫn chạy demo để xem injector lifecycle hoạt động.
+
+> 📄 **Code ví dụ:** [`examples/12-chay-thu.sh`](examples/12-chay-thu.sh)
 
 Mở `http://localhost:4200` để xem injector lifecycle hoạt động.

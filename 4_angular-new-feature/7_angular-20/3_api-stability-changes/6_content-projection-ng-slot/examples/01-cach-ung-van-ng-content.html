@@ -1,0 +1,15 @@
+<!-- Child: named projection + fallback -->
+<div class="card">
+  <ng-content select="[header]">Default Header</ng-content>
+  <ng-content>Default Body</ng-content>
+  <ng-content select="[footer]">
+    <button>Close</button>
+  </ng-content>
+</div>
+
+<!-- Parent -->
+<app-card>
+  <div header>Custom Header</div>
+  <p>Body content</p>
+  <div footer>Custom Footer</div>
+</app-card>

@@ -4,96 +4,70 @@
 
 ## Mô tả
 
-Angular 19 giới thiệu **extended diagnostics** mới — phát hiện các standalone imports không được sử dụng trong templates. Tính năng này giúp giảm bundle size và improve compile time bằng cách identify unused declarations.
+Angular 19 giới thiệu **extended diagnostics** mới — phát hiện các standalone imports không được sử dụng trong templates. Tính năng này giúp giảm bundle size và improve compile time bằng cách identify unused declarations. Ví von: giống như soát vé tại cửa — compiler giờ kiểm tra từng "vé import", vé nào không ai dùng sẽ bị gạch ngay khỏi đoàn, đoàn (bundle) nhờ thế nhẹ đi.
+
+> **Tóm gọn 1 câu:** Extended diagnostics của v19 gạch tên import thừa ngay lúc compile — bundle nhẹ hơn, compile nhanh hơn.
 
 ## Vấn đề giải quyết
 
-```ts
-// ❌ Problem — imports array chứa component không dùng
-@Component({
-  selector: 'app-root',
-  imports: [HeaderComponent, SidebarComponent, FooterComponent],
-  // FooterComponent KHÔNG BAO GIỜ được dùng trong template!
-})
-export class AppComponent {}
-```
+Mục này nói về hiện trạng "âm thầm phình to" của bundle trước v19.
+
+> 📄 **Code ví dụ:** [`examples/01-van-e-giai-quyet.ts`](examples/01-van-e-giai-quyet.ts)
 
 Trước Angular 19:
 - Không có warning khi import unused components
 - Bundle size tăng vô hình
 - Compile time chậm hơn
 
+> **Tóm gọn 1 câu:** Trước v19, import thừa là "kẻ ăn trộm vô hình" — không ai báo, bundle cứ phình và compile cứ chậm.
+
 ## Cú pháp — Configuration trong tsconfig.json
 
-```json
-{
-  "angularCompilerOptions": {
-    "extendedDiagnostics": {
-      "checks": {
-        "unusedStandaloneImports": "warning"
-      }
-    }
-  }
-}
-```
+Mục này nói về cách bật/tinh chỉnh diagnostics qua tsconfig.
+
+> 📄 **Code ví dụ:** [`examples/02-cu-phap-configuration-trong-tsconfig-json.json`](examples/02-cu-phap-configuration-trong-tsconfig-json.json)
 
 ## Diagnostic Levels
 
+Mục này nói về ba mức độ phản ứng khi phát hiện import thừa. Đọc để chọn mức phù hợp cho từng loại project.
+
 ### `warning` (Default)
 
-```json
-"unusedStandaloneImports": "warning"
-```
+> 📄 **Code ví dụ:** [`examples/03-warning-default.json`](examples/03-warning-default.json)
 
 Hiển thị warning nhưng **KHÔNG** fail compilation. Developers có thể thấy message nhưng build vẫn thành công.
 
 ### `error`
 
-```json
-"unusedStandaloneImports": "error"
-```
+> 📄 **Code ví dụ:** [`examples/04-error.json`](examples/04-error.json)
 
 Fail toàn bộ compilation nếu có unused imports. **Strict mode** — buộc developers phải clean up.
 
 ### `suppress`
 
-```json
-"unusedStandaloneImports": "suppress"
-```
+> 📄 **Code ví dụ:** [`examples/05-suppress.json`](examples/05-suppress.json)
 
 Tắt hoàn toàn diagnostic. Hữu ích khi bạn cố ý giữ unused imports (ví dụ: re-export purposes).
+
+Ví von: ba mức giống ba thái độ của quản lý với nhân viên đi muộn — `warning` nhắc nhẹ, `error` phạt cứng, `suppress` giả bộ không thấy.
+
+> **Tóm gọn 1 câu:** Ba mức `warning`/`error`/`suppress` cho bạn tuỳ quyền "soát vé": nhắc nhẹ, chặn cứng, hoặc giả điếc.
 
 ## Files trong project
 
 ### `src/app/app.component.ts`
 
-```ts
-import { Component } from '@angular/core';
-
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html',
-})
-export class AppComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/06-src-app-app-component-ts.ts`](examples/06-src-app-app-component-ts.ts)
 
 > Component này minh họa concept — trong thực tế bạn sẽ có unused imports trigger diagnostic.
 
 ### tsconfig.json configuration
 
-```json
-{
-  "angularCompilerOptions": {
-    "extendedDiagnostics": {
-      "checks": {
-        "unusedStandaloneImports": "warning"
-      }
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/07-tsconfig-json-configuration.json`](examples/07-tsconfig-json-configuration.json)
 
 ## So sánh với trước Angular 19
+
+Mục này đặt trước và sau v19 cạnh nhau để thấy giá trị của diagnostics.
 
 | Feature | Trước Angular 19 | Angular 19 |
 |---------|------------------|------------|
@@ -102,88 +76,52 @@ export class AppComponent {}
 | Configurable | ❌ | ✅ warning/error/suppress |
 | Compile time impact | ❌ Không detect | ✅ Giảm khi clean imports |
 
+> **Cách đọc bảng này:** so từng dòng giữa cột "Trước" và "v19" — cả bốn dòng đều có sự chênh lệch, càng xác nhận đây là tính năng "từ không có thành có đủ".
+
+> **Tóm gọn 1 câu:** Bảng này chứng minh v19 biến việc dọn import thừa từ "không ai quản" thành "có máy soát vé 4 lớp".
+
 ## Các loại extended diagnostics khác
 
 Angular 19 hỗ trợ nhiều diagnostics khác:
 
-```json
-{
-  "angularCompilerOptions": {
-    "extendedDiagnostics": {
-      "checks": {
-        "unusedStandaloneImports": "warning",
-        "uninvokedFunction": "warning",
-        "invalidBananaInTemplate": "error",
-        "missingControlFlowDirective": "warning",
-        "missingNgForTrackBy": "warning",
-        "missingNullForwardedProjection": "error"
-      }
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-cac-loai-extended-diagnostics-khac.json`](examples/08-cac-loai-extended-diagnostics-khac.json)
 
 ### `uninvokedFunction` (mới v19)
 
 Phát hiện function được tham chiếu mà không invoke trong template — lỗi hay gặp khi quên `()`:
 
-```html
-<!-- ❌ Quên gọi hàm — bind function object thay vì kết quả -->
-<p>{{ getName }}</p>
+> 📄 **Code ví dụ:** [`examples/09-uninvokedfunction-moi-v19.html`](examples/09-uninvokedfunction-moi-v19.html)
 
-<!-- ✅ Đúng -->
-<p>{{ getName() }}</p>
-```
-
-```json
-"uninvokedFunction": "warning"
-```
+> 📄 **Code ví dụ:** [`examples/10-uninvokedfunction-moi-v19.json`](examples/10-uninvokedfunction-moi-v19.json)
 
 ### `strictStandalone` (mới v19)
 
 Enforce mọi component/directive/pipe đều khai báo `standalone` explicit (hoặc tuân thủ standalone-by-default), bắt lỗi khi còn component non-standalone lẫn vào graph:
 
-```json
-{
-  "angularCompilerOptions": {
-    "strictStandalone": true
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/11-strictstandalone-moi-v19.json`](examples/11-strictstandalone-moi-v19.json)
 
 Kết hợp với schematic migration standalone:
 
-```bash
-ng generate @angular/core:standalone-migration
-```
+> 📄 **Code ví dụ:** [`examples/12-strictstandalone-moi-v19.sh`](examples/12-strictstandalone-moi-v19.sh)
 
 ### Schematic dọn unused imports
 
 Sau khi bật `unusedStandaloneImports: warning/error`, dùng schematic để auto-cleanup:
 
-```bash
-ng generate @angular/core:cleanup-unused-imports
-```
+> 📄 **Code ví dụ:** [`examples/13-schematic-don-unused-imports.sh`](examples/13-schematic-don-unused-imports.sh)
 
 ## Use Cases phổ biến
 
+Mục này gợi ý cấu hình theo từng bối cảnh thực tế — đọc để chọn ngay cấu hình hợp với project của bạn.
+
 ### CI/CD pipeline
-```json
-// production build — strict mode
-"unusedStandaloneImports": "error"
-```
+> 📄 **Code ví dụ:** [`examples/14-ci-cd-pipeline.json`](examples/14-ci-cd-pipeline.json)
 
 ### Development — warning only
-```json
-// development — soft warnings
-"unusedStandaloneImports": "warning"
-```
+> 📄 **Code ví dụ:** [`examples/15-development-warning-only.json`](examples/15-development-warning-only.json)
 
 ### Legacy project — suppress temporarily
-```json
-// khi migrate, suppress trước
-"unusedStandaloneImports": "suppress"
-```
+> 📄 **Code ví dụ:** [`examples/16-legacy-project-suppress-temporarily.json`](examples/16-legacy-project-suppress-temporarily.json)
 
 ## Khi nào dùng?
 
@@ -191,6 +129,8 @@ ng generate @angular/core:cleanup-unused-imports
 - **Existing projects**: bật `warning` trước, fix dần, rồi chuyển sang `error`
 - **CI/CD**: set `error` để enforce code quality
 - **Performance critical**: giảm bundle size bằng cách remove unused imports
+
+> **Tóm gọn 1 câu:** Đi dần từ `warning` lên `error` theo độ trưởng thành của project, và để CI/CD làm "chốt chặn cuối".
 
 ## Reference
 

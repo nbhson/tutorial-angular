@@ -1,0 +1,8 @@
+<button aria-label="Đóng dialog" (click)="close()">×</button>
+<nav aria-label="Điều hướng chính">
+  <a routerLink="/home">Trang chủ</a>
+</nav>
+<div role="alert" aria-live="polite">
+  @if (error()) { <p id="err">{{ error() }}</p> }
+</div>
+<input aria-describedby="err" [formControl]="name" />

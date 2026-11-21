@@ -8,6 +8,8 @@ Tổng hợp các feature mới trong Angular 17. Mỗi folder chứa một demo
 
 ### I. Rendering & Control Flow
 
+Mục này nói về cách Angular 17 vẽ giao diện và điều khiển hiện/ẩn/lặp trong template. Đây là nhóm thay đổi lớn nhất của v17, nên đọc trước.
+
 Angular 17 đại cải thiện rendering và introduces built-in control flow — một bước ngoặt lớn trong cách viết template:
 
 | # | Feature | Mô tả |
@@ -15,6 +17,10 @@ Angular 17 đại cải thiện rendering và introduces built-in control flow �
 | 1 | [Hydration](1_hydration/) | Full non-destructive hydration stable cho SSR apps, cải thiện LCP 40-50% |
 | 2 | [Built-in Control Flow](2_built-in-control-flow/) | `@if`, `@for`, `@switch` thay thế `*ngIf`, `*ngFor`, `*ngSwitch` |
 | 3 | [Deferrable Views](3_deferrable-variable/) | `@defer` loading components on-demand với nhiều triggers |
+
+> **Cách đọc bảng này:** cột `#` trùng số thứ tự ở mục "Chi tiết từng feature", cột Feature là link tới demo project, cột Mô tả tóm tắt feature đó làm gì.
+
+> **Tóm gọn 1 câu:** Nhóm này gồm 3 trụ cột của v17: hydration stable, control flow mới, và `@defer` để lazy load ngay trong template.
 
 ### II. Lifecycle & Performance
 
@@ -24,6 +30,10 @@ Angular 17 đại cải thiện rendering và introduces built-in control flow �
 | 5 | [Vite & esBuild Default](5_vite-and-esbuild-the-default-for-new-projects/) | Build system mới mặc định, nhanh hơn 67-87% |
 | 6 | [Experimental View Transitions](6_experimental-view-transitions-support/) | Page transition animations dùng View Transitions API |
 
+> **Cách đọc bảng này:** mỗi dòng là một feature về hiệu năng; Feature trỏ tới demo project, Mô tả cho biết nó giải quyết việc gì.
+
+> **Tóm gọn 1 câu:** Nhóm này cho bạn hooks đụng DOM đúng lúc, build nhanh hơn, và hiệu ứng chuyển trang.
+
 ### III. Templates & Styling
 
 | # | Feature | Mô tả |
@@ -31,39 +41,23 @@ Angular 17 đại cải thiện rendering và introduces built-in control flow �
 | 7 | [Input Value Transforms](7_input-value-transforms/) | Transform input values khi set với `booleanAttribute` |
 | 8 | [Style & styleUrls as Strings](8_style-and styleUrls-as-strings/) | `styleUrl` (string) thay vì `styleUrls` (array) |
 
+> **Cách đọc bảng này:** hai dòng là hai tính năng dọn dẹp cú pháp template; Feature trỏ tới demo, Mô tả nêu thay đổi chính.
+
+> **Tóm gọn 1 câu:** Nhóm này giúp khai báo input và style trong component gọn gàng, ít code rườm rà hơn.
+
 ---
 
 ## Chi tiết từng feature
 
 ### 1. Hydration
 
-Hydration là cơ chế cho phép Angular tái sử dụng DOM đã render trên server thay vì render lại từ đầu trên client. Angular 17 đưa full non-destructive hydration lên stable (cải thiện LCP khoảng 40-50% so với re-render, theo blog v17), không phải incremental hydration.
+Hydration là gì? Hãy tưởng tượng server đã bày sẵn bàn ăn. Client không nấu lại từ đầu mà chỉ "nhận bếp": giữ nguyên món đã dọn, chỉ gắn nút bấm để khách tương tác. Đó chính là hydration — Angular tái sử dụng DOM đã render trên server thay vì render lại từ đầu trên client. Angular 17 đưa full non-destructive hydration lên stable, cải thiện LCP khoảng 40-50% so với re-render (theo blog v17). Đây là bản full, không phải incremental hydration.
 
 > Note version: `withEventReplay()` là v18+, incremental hydration (`@defer` hydration triggers) là v19 developer preview. Trong v17 chỉ dùng `provideClientHydration()` thuần.
 
-```ts
-// app.config.ts — Client-side hydration (v17)
-import { provideClientHydration } from '@angular/platform-browser';
+> 📄 **Code ví dụ:** [`examples/01-1-hydration.ts`](examples/01-1-hydration.ts)
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideClientHydration() // Kích hoạt hydration (v17: chưa có withEventReplay)
-  ]
-};
-```
-
-```ts
-// app.config.server.ts — Server-side rendering
-import { provideServerRendering } from '@angular/platform-server';
-import { mergeApplicationConfig } from '@angular/core';
-
-const serverConfig: ApplicationConfig = {
-  providers: [
-    provideServerRendering(), // Cung cấp SSR
-  ]
-};
-export const config = mergeApplicationConfig(appConfig, serverConfig);
-```
+> 📄 **Code ví dụ:** [`examples/02-1-hydration.ts`](examples/02-1-hydration.ts)
 
 **Lợi ích:**
 - Giảm đáng kể thời gian TTI (Time to Interactive)
@@ -72,49 +66,29 @@ export const config = mergeApplicationConfig(appConfig, serverConfig);
 
 Tham khảo: https://angular.dev/guide/hydration, https://angular.dev/guide/incremental-hydration, https://angular.dev/api/platform-browser/provideClientHydration
 
+> **Tóm gọn 1 câu:** Hydration giúp client "nhận bếp" từ server thay vì nấu lại từ đầu, giúp trang SSR hiển thị tương tác nhanh hơn 40-50%.
+
 ---
 
 ### 2. Built-in Control Flow (`@if`, `@for`, `@switch`)
 
-Angular 17 giới thiệu cú pháp control flow mới trong template (developer preview trong v17), gọn hơn và performant hơn so với structural directives cũ.
+Angular 17 giới thiệu cú pháp control flow mới trong template (developer preview trong v17), gọn hơn và performant hơn so với structural directives cũ. Hãy nghĩ thế này: `*ngIf/*ngFor/*ngSwitch` như ba cái điều khiển rời, còn `@if/@for/@switch` là một remote duy nhất với nút rõ ràng, dễ bấm hơn.
 
 > Migration tự động: `ng g @angular/core:control-flow` để chuyển `*ngIf/*ngFor/*ngSwitch` sang `@if/@for/@switch`.
 
 #### `@if` / `@else if` / `@else`
 
-```html
-<!-- Cũ -->
-<!-- <div *ngIf="a > b">{{a}} is greater than {{b}}</div> -->
-
-<!-- New syntax — gọn hơn, không cần import NgIf -->
-@if (a > b) {
-  <p>{{a}} is greater than {{b}}</p>
-} @else if (b > a) {
-  <p>{{a}} is less than {{b}}</p>
-} @else {
-  <p>{{a}} is equal to {{b}}</p>
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-if-else-if-else.html`](examples/03-if-else-if-else.html)
 
 **Aliasing — lưu kết quả condition:**
 
-```html
-@if (user.profile.settings.startDate; as startDate) {
-  <p>Start date: {{ startDate }}</p>
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-if-else-if-else.html`](examples/04-if-else-if-else.html)
 
 #### `@for` với `track`
 
-> `track` là bắt buộc. Nếu collection là primitives và không có id, dùng `track $index` (default fallback).
+> `track` là bắt buộc. Hãy hình dung mỗi phần tử được đeo một thẻ tên. Khi danh sách thay đổi, Angular đọc thẻ tên để biết ai là ai, không vẽ nhầm người. Nếu collection là primitives và không có id, dùng `track $index` (default fallback).
 
-```html
-@for (item of items; track item.id) {
-  <li>{{ item.name }}</li>
-} @empty {
-  <li>No items available.</li>
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-for-voi-track.html`](examples/05-for-voi-track.html)
 
 **Contextual variables có sẵn trong `@for`:**
 
@@ -127,168 +101,72 @@ Angular 17 giới thiệu cú pháp control flow mới trong template (developer
 | `$even` | Index có chẵn không |
 | `$odd` | Index có lẻ không |
 
-```html
-@for (item of items; track item.id; let idx = $index, e = $even) {
-  <p [class.even]="e">Item #{{ idx }}: {{ item.name }}</p>
-}
-```
+> **Cách đọc bảng này:** cột Variable là biến bạn dùng trực tiếp trong template của `@for`, cột Meaning giải nghĩa biến đó ứng với gì.
+
+> 📄 **Code ví dụ:** [`examples/06-for-voi-track.html`](examples/06-for-voi-track.html)
 
 #### `@switch`
 
-```html
-@switch (accessLevel) {
-  @case ('admin') { <admin-dashboard /> }
-  @case ('moderator') { <moderator-dashboard /> }
-  @default { <user-dashboard /> }
-}
-```
+> 📄 **Code ví dụ:** [`examples/07-switch.html`](examples/07-switch.html)
 
 **Tại sao tốt hơn?**
 - Không cần import `NgIf`, `NgFor`, `NgSwitch`
 - Angular compiler optimizes better với built-in syntax
 - `track` trong `@for` giúp Angular maintain DOM-node relationship efficiently
 
+> **Tóm gọn 1 câu:** Control flow mới giúp template gọn, nhanh hơn và khỏi import directives, nhờ `track` Angular còn nhớ đúng từng phần tử trong list.
+
 ---
 
 ### 3. Deferrable Views (`@defer`)
 
-`@defer` cho phép lazy loading các components ngay trong template — một bước tiến lớn so với router-based lazy loading.
+`@defer` cho phép lazy loading các components ngay trong template — một bước tiến lớn so với router-based lazy loading. Hãy ví von như nhà hàng: món nhẹ dọn ra ngay, món nấu lâu thì đợi khách gọi mới vào bếp, tránh làm bếp quá tải ngay từ đầu.
 
 #### Cơ bản
 
-```html
-<h2>Main content always displayed</h2>
-
-@defer {
-  <app-large />
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-co-ban.html`](examples/08-co-ban.html)
 
 Angular sẽ tự động tách `<app-large />` thành bundle riêng và tải khi browser idle (mặc định).
 
 #### Triggers (Built-in)
 
-```html
-<!-- idle: mặc định, tải khi browser idle -->
-@defer (on idle) { <app-large /> }
-
-<!-- viewport: tải khi element scroll vào viewport -->
-@defer (on viewport) {
-  <app-large />
-} @placeholder {
-  <p>Scroll down to load...</p>
-}
-
-<!-- interaction: tải khi user click/interact -->
-@defer (on interaction) {
-  <app-large />
-} @placeholder {
-  <button>Click to load chart</button>
-}
-
-<!-- hover: tải khi user hover -->
-@defer (on hover) {
-  <app-large />
-} @placeholder {
-  <span>Hover to preview</span>
-}
-
-<!-- timer: tải sau khoảng thời gian -->
-@defer (on timer(5s)) { <app-large /> }
-
-<!-- immediate: tải ngay lập tức -->
-@defer (on immediate) { <app-large /> }
-```
+> 📄 **Code ví dụ:** [`examples/09-triggers-built-in.html`](examples/09-triggers-built-in.html)
 
 #### Prefetching & Custom Triggers
 
-```html
-<!-- Prefetch on viewport, display on interaction -->
-@defer (on interaction; prefetch on viewport) {
-  <app-large />
-} @placeholder {
-  <input type="text" />
-}
-```
+> 📄 **Code ví dụ:** [`examples/10-prefetching-custom-triggers.html`](examples/10-prefetching-custom-triggers.html)
 
-```ts
-// Custom triggers với when
-export class AppComponent {
-  showChart = signal(false);
-  shouldPreload = signal(false);
-}
-```
+> 📄 **Code ví dụ:** [`examples/11-prefetching-custom-triggers.ts`](examples/11-prefetching-custom-triggers.ts)
 
-```html
-@defer (when showChart; prefetch when shouldPreload) {
-  <app-large />
-}
-```
+> 📄 **Code ví dụ:** [`examples/12-prefetching-custom-triggers.html`](examples/12-prefetching-custom-triggers.html)
 
 #### Sub-blocks: `@placeholder`, `@loading`, `@error`
 
-```html
-@defer (on interaction) {
-  <app-large />
-} @placeholder (minimum 2s) {
-  <div>Click to load chart</div>
-} @loading (after 500ms; minimum 1s) {
-  <spinner />
-} @error {
-  <p>Failed to load. Please try again.</p>
-}
-```
+> 📄 **Code ví dụ:** [`examples/13-sub-blocks-placeholder-loading-error.html`](examples/13-sub-blocks-placeholder-loading-error.html)
 
 **Lưu ý:**
 - `@defer` chỉ hỗ trợ **standalone components**
 - Components trong `@placeholder` và `@loading` vẫn được **eager loaded**
 - `@defer` ≠ `@if`: một khi đã render, không thể ẩn lại bằng `@defer`. Kết hợp đúng là sibling (không lồng `@placeholder` vào trong `@if`):
-```html
-@defer (on interaction) {
-  @if (cond) { <app-large /> }
-} @placeholder {
-  <div>Click to load chart</div>
-}
-```
+> 📄 **Code ví dụ:** [`examples/14-sub-blocks-placeholder-loading-error.html`](examples/14-sub-blocks-placeholder-loading-error.html)
 - `on viewport` cần `@placeholder` hoặc template ref để làm target quan sát; `prefetch` chỉ tải bundle (fetch) còn trigger chính mới render
 - Testing: dùng `withDeferBlockBehavior(DeferBlockBehavior.Manual)` trong TestBed để control thủ công
 
 Tham khảo: https://angular.dev/guide/templates/defer
 
+> **Tóm gọn 1 câu:** `@defer` giống nhà hàng dọn món theo yêu cầu — component nặng chỉ tải khi cần, kèm placeholder/loading/error và nhiều kiểu trigger.
+
 ---
 
 ### 4. `afterRender` / `afterNextRender`
 
-Hai lifecycle hooks mới giúp truy cập DOM sau khi render — thay thế `ngAfterViewInit` cho nhiều use cases.
+Mục này nói về hai hooks mới giúp bạn đụng vào DOM đúng thời điểm — sau khi Angular đã vẽ xong. Cần nó vì nhiều việc (đo kích thước, init thư viện ngoài) chỉ làm được khi DOM thật đã sẵn sàng.
+
+Hai lifecycle hooks mới giúp truy cập DOM sau khi render — thay thế `ngAfterViewInit` cho nhiều use cases. Ví von dễ hiểu: giống như dọn tiệc, phải chờ khách về hết mới dọn được; Angular cũng chờ render xong mới gọi callback của bạn.
 
 > Note version: trong v17 API chỉ là `afterRender(cb, {phase})` / `afterNextRender(cb)` — `cb` nhận `AfterRenderRef` để cleanup bằng `.destroy()`. Object spec `{write, read, mixedReadWrite, earlyRead}` là từ v18.1+. `viewChild.required()` là v17.2 preview / v18 stable. Từ v20 `afterRender` được rename thành `afterEveryRender` (giữ alias).
 
-```ts
-import { afterRender, afterNextRender, Component, ElementRef, viewChild } from '@angular/core';
-
-@Component({
-  selector: 'app-chart',
-  template: `<div #chartContainer></div>`,
-})
-export class ChartComponent {
-  // Note: viewChild.required có từ v17.2 preview / v18 stable
-  chartContainer = viewChild<ElementRef>('chartContainer');
-
-  constructor() {
-    // Chạy MỘT LẦN sau render đầu tiên — lý tưởng cho library init
-    afterNextRender(() => {
-      const el = this.chartContainer()?.nativeElement;
-      if (el) new Chart(el, { /* config */ });
-    });
-
-    // Chạy sau MỖI render cycle (v17 style: callback + options)
-    const ref = afterRender(() => {
-      // Ghi/đọc DOM ở đây
-    }, { phase: 'write' });
-    // ref.destroy() để cleanup khi không cần nữa
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/15-4-afterrender-afternextrender.ts`](examples/15-4-afterrender-afternextrender.ts)
 
 #### Phases trong `afterRender` (v17: qua `options.phase`)
 
@@ -301,6 +179,8 @@ export class ChartComponent {
 | `mixedReadWrite` | Đọc và ghi xen kẽ | Sử dụng thận trọng |
 | `read` | Đọc DOM sau khi ghi | Không ghi trong phase này |
 
+> **Cách đọc bảng này:** đọc theo thứ tự dòng — `earlyRead` chạy trước, `read` chạy sau; cột Lưu ý nói rõ phase nào chỉ đọc, phase nào chỉ ghi.
+
 **Lưu ý quan trọng:**
 - Chỉ dùng trong **injection context**
 - **Không hoạt động trên SSR** hoặc pre-rendering
@@ -310,25 +190,22 @@ export class ChartComponent {
 
 Tham khảo: https://angular.dev/guide/components/lifecycle
 
+> **Tóm gọn 1 câu:** Hai hooks này cho bạn chạm DOM sau khi vẽ xong — nhớ chia đọc/ghi đúng phase và luôn `.destroy()` để tránh leak.
+
 ---
 
 ### 5. Vite & esBuild mặc định
 
-Angular 17 đưa Vite + esBuild trở thành build system mặc định cho tất cả projects mới.
+Mục này nói về "động cơ" build mới của Angular. Bạn cần quan tâm vì nó quyết định project build và reload nhanh cỡ nào mỗi ngày làm việc.
+
+Angular 17 đưa Vite + esBuild trở thành build system mặc định cho tất cả projects mới. Ví von: giống như đổi xe máy cũ lấy xe số tự động — cùng con đường đó nhưng tới đích nhanh và mượt hơn hẳn.
 
 **Cải thiện performance (số liệu từ blog v17 — theo ngữ cảnh, không phải mọi build):**
 - `ng build` hybrid SSR/SSG demo app của team: **lên đến 87% nhanh hơn**
 - Enterprise partners báo cáo: **67% build time improvement** trong production apps
 - `ng serve` edit-refresh loop: nhanh hơn đáng kể (HMR gần như instant)
 
-```bash
-# Tạo project mới — mặc định dùng Vite + esBuild
-ng new my-app
-
-# Kiểm tra build config
-cat angular.json | grep builder
-# "builder": "@angular-devkit/build-angular:application"
-```
+> 📄 **Code ví dụ:** [`examples/16-5-vite-esbuild-mac-inh.sh`](examples/16-5-vite-esbuild-mac-inh.sh)
 
 **So sánh builder cũ/mới:**
 
@@ -339,100 +216,59 @@ cat angular.json | grep builder
 | SSR | Có thể phức tạp | Built-in support |
 | Bundle | Không tối ưu | Tree-shaking tốt hơn |
 
+> **Cách đọc bảng này:** so sánh từng mặt giữa builder webpack cũ và builder Vite + esBuild mới, từ tốc độ build đến kích thước bundle.
+
 > Phân biệt builder: `browser-esbuild` (v16 developer preview, output browser-only) vs `application` (v17 default, browser + server/SSR). Schematic `ng g @angular/core:build-system-migration` có từ v18 để migrate tự động.
+
+> **Tóm gọn 1 câu:** Vite + esBuild là động cơ build mặc định mới, giúp build nhanh tới 87% và HMR gần như instant.
 
 ---
 
 ### 6. Experimental View Transitions
 
-Tích hợp View Transitions API của browser vào Angular Router. Trong v17 là experimental, từ v19/v20 là developer preview.
+Mục này nói về hiệu ứng chuyển cảnh giữa các trang. Bạn cần nó khi muốn trang web chuyển view mượt như chuyển cảnh phim, không bị "nhảy" khô khan.
 
-```ts
-// app.config.ts
-import { provideRouter, withViewTransitions } from '@angular/router';
+Tích hợp View Transitions API của browser vào Angular Router. Ví von: giống như hiệu ứng chuyển cảnh trong phim — cảnh cũ mờ dần, cảnh mới trượt vào, tất cả do trình duyệt lo. Trong v17 là experimental, từ v19/v20 là developer preview.
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(routes, withViewTransitions({
-      onViewTransitionCreated: ({ transition, from, to }) => {
-        console.log('Transition:', from, '->', to, transition);
-        // Chạy trong injection context; có thể dùng skipTransition() hoặc document.startViewTransition tùy browser
-      },
-    })),
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/17-6-experimental-view-transitions.ts`](examples/17-6-experimental-view-transitions.ts)
 
 > Alternative cho NgModule: `RouterModule.forRoot(routes, { enableViewTransitions: true })`. Có `skipTransition()` cho fragment navigation / reduced-motion. Browser support: Chromium-based là chính, các browser khác progressive enhancement (không có transition nhưng vẫn navigate bình thường).
 
-```html
-<!-- Template — gán viewTransitionName cho element cần transition -->
-<img
-  [src]="photo.thumbnail"
-  [style.viewTransitionName]="'photo-id-' + photo.id"
-/>
-```
+> 📄 **Code ví dụ:** [`examples/18-6-experimental-view-transitions.html`](examples/18-6-experimental-view-transitions.html)
 
-```css
-/* CSS custom transitions */
-::view-transition-old(photo-detail) {
-  animation: fade-out 300ms ease-in;
-}
-::view-transition-new(photo-detail) {
-  animation: fade-in 300ms ease-out;
-}
-```
+> 📄 **Code ví dụ:** [`examples/19-6-experimental-view-transitions.css`](examples/19-6-experimental-view-transitions.css)
+
+> **Tóm gọn 1 câu:** View Transitions cho bạn hiệu ứng chuyển trang mượt bằng native browser API — vẫn experimental nên dùng có cân nhắc.
 
 ---
 
 ### 7. Input Value Transforms
 
-Cho phép transform input values khi chúng được set — giải quyết bài toán common type mismatches.
+Mục này nói về cách "làm rõ" giá trị input ngay lúc được gán. Bạn cần nó vì template hay đẩy giá trị sai kiểu (string thay boolean) vào component.
+
+Cho phép transform input values khi chúng được set — giải quyết bài toán common type mismatches. Ví von: khách đưa tiền USD hay VND cô thu ngân cũng đổi ra một loại tiền để sổ sách thống nhất.
 
 > Attribution đúng: `@Input({transform})` có từ v16.1. Trong v17 vẫn là decorator-based. Signal `input()` với `transform` option mới là v17.2 developer preview.
 
-```ts
-@Component({
-  selector: 'my-expander',
-  template: `...`
-})
-export class Expander {
-  // Cũ: <my-expander expanded/> sẽ truyền string thay vì boolean
-  // Mới: transform tự động convert string → boolean
-  @Input({ transform: booleanAttribute }) expanded: boolean = false;
+> 📄 **Code ví dụ:** [`examples/20-7-input-value-transforms.ts`](examples/20-7-input-value-transforms.ts)
 
-  // Signal input style (v17.2+ preview):
-  // readonly expanded = input(false, { transform: booleanAttribute });
-}
-```
+> 📄 **Code ví dụ:** [`examples/21-7-input-value-transforms.html`](examples/21-7-input-value-transforms.html)
 
-```html
-<!-- Bây giờ có thể dùng boolean attribute syntax -->
-<my-expander expanded />
-<my-expander [expanded]="true" />
-```
+> **Tóm gọn 1 câu:** Input transforms tự đổi kiểu giá trị ngay lúc gán, giúp component khỏi nhận dữ liệu "lạc quẻ".
 
 ---
 
 ### 8. `styleUrl` & `styles` as Strings
 
-Đơn giản hóa cách khai báo styles trong component decorator.
+Mục này nói về cách khai báo style gọn hơn trong component. Bạn cần nó vì cách cũ bắt bọc style trong mảng dù chỉ có một file.
 
-```ts
-// Cũ (vẫn support)
-@Component({
-  styleUrls: ['styles.css'],
-  styles: [`h1 { color: red; }`]
-})
+Đơn giản hóa cách khai báo styles trong component decorator. Ví von: trước đây ghi danh sách người nhận dù chỉ gửi cho một người, giờ ghi thẳng một tên cho nhanh.
 
-// New syntax — gọn hơn
-@Component({
-  styleUrl: 'styles.css',       // string thay vì array
-  styles: `h1 { color: red; }`  // string thay vì array
-})
-```
+> 📄 **Code ví dụ:** [`examples/22-8-styleurl-styles-as-strings.ts`](examples/22-8-styleurl-styles-as-strings.ts)
 
 > Note: chỉ `styleUrl`/`styles` có singular form. `templateUrl` không có `template` singular tương ứng — vẫn dùng `templateUrl` + `template` như cũ.
+
+> **Tóm gọn 1 câu:** `styleUrl` cho phép khai báo một file style bằng một chuỗi đơn thay vì mảng — ít chữ hơn, không đổi cách hoạt động.
 
 ---
 
@@ -447,12 +283,16 @@ export class Expander {
 5. **View Transitions** – Page transitions mượt mà dùng native browser API
 6. **`afterRender`/`afterNextRender`** – DOM lifecycle hooks (v17 chỉ callback + `{phase}`, object spec từ v18.1+)
 
+> **Tóm gọn 1 câu:** Sáu điểm mạnh xoay quanh một ý: Angular 17 làm template, build và SSR đều nhanh và gọn hơn hẳn.
+
 ### Điểm cần lưu ý:
 
 1. **View Transitions vẫn experimental trong v17** – API có thể thay đổi (dev preview từ v19/v20)
 2. **Breaking changes từ control flow cũ** – Cần migrate `*ngIf`, `*ngFor`, `*ngSwitch` (dev preview, dùng schematic control-flow)
 3. **`@defer` chỉ hoạt động với standalone components** – Cần migrate trước
 4. **esBuild có thể có edge cases** – Kiểm tra compatibility với một số libraries
+
+> **Tóm gọn 1 câu:** Phần cần lưu ý đều xoay quanh "mới nên thận trọng": API experimental, cần migrate, và esBuild còn vài edge case.
 
 ### Lời khuyên:
 
@@ -462,10 +302,16 @@ export class Expander {
 - Sử dụng `afterRender`/`afterNextRender` thay vì `ngAfterViewInit` cho DOM logic
 - Áp dụng View Transitions cho simple page transitions trước khi dùng complex animations
 
+> **Tóm gọn 1 câu:** Tổng thể Angular 17 là bản nâng cấp đáng lấy: template gọn hơn, build nhanh hơn, SSR mượt hơn — chỉ cần migrate cẩn thận phần control flow cũ.
+
 ## Yêu cầu
+
+Mục này nói về điều kiện tối thiểu để chạy demo. Bạn cần chúng vì các feature dùng API mới của Angular và Node.
 
 - Angular 17+
 - Node.js 18+
+
+> **Tóm gọn 1 câu:** Cần Angular 17 trở lên và Node.js 18 trở lên là chạy được.
 
 ## Chạy thử
 

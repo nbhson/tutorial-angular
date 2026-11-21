@@ -1,0 +1,6 @@
+// Bật strict mode trong tsconfig.json (migration v22 có thể tự thêm strictTemplates khi ng update)
+{
+  "angularCompilerOptions": {
+    "strictTemplates": true
+  }
+}

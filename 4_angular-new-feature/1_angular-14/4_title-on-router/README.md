@@ -2,143 +2,43 @@
 
 > Angular 14 cho phép set page title trực tiếp trong route config, không cần `TitleService` thủ công.
 
+Ví von: trước đây việc đặt tên trang giống như phải nhờ một người chạy đi dán biển hiệu sau mỗi lần đổi phòng; giờ cái tên được ghi sẵn ngay trong "sơ đồ phòng" (route config) — đổi phòng đến đâu, biển hiệu tự đổi theo.
+
 ## Trước Angular 14
 
-```ts
-// Phải inject TitleService và gọi manual
-@Component({ ... })
-export class HomeComponent implements OnInit {
-  constructor(private title: Title) {}
+Mục này cho thấy cách cũ: phải gọi `TitleService` thủ công ở từng component — lặp đi lặp lại và dễ quên.
 
-  ngOnInit() {
-    this.title.setTitle('Home Page');
-  }
-}
-
-// Route config không có title
-const routes: Routes = [
-  { path: '', component: HomeComponent }
-];
-```
+> 📄 **Code ví dụ:** [`examples/01-truoc-angular-14.ts`](examples/01-truoc-angular-14.ts)
 
 ## Sau Angular 14
 
-```ts
-// Route config với title trực tiếp
-const routes: Routes = [
-  {
-    path: '',
-    component: HomeComponent,
-    title: 'Home Page'
-  },
-  {
-    path: 'about',
-    component: AboutComponent,
-    title: 'About Us'
-  },
-  {
-    path: 'products',
-    component: ProductsComponent,
-    title: 'Products'
-  }
-];
-```
+Mục này cho thấy cách mới: ghi `title` ngay trong route config, Router tự lo phần dán biển hiệu.
+
+> 📄 **Code ví dụ:** [`examples/02-sau-angular-14.ts`](examples/02-sau-angular-14.ts)
+
+> **Tóm gọn 1 câu:** Từ Angular 14, title của trang khai báo ngay trong route config — Router tự set, không cần gọi `TitleService` thủ công từng component.
 
 ## Dynamic Title với `titleResolver`
 
-```ts
-// Resolver function
-export const productTitleResolver: ResolveFn<string> = (route) => {
-  const productService = inject(ProductService);
-  const productId = route.params['id'];
+Mục này xử lý trường hợp title phụ thuộc dữ liệu (ví dụ tên bài viết lấy từ API) — giải pháp là một resolver trả về title động.
 
-  return productService.getProduct(productId).pipe(
-    map(product => `${product.name} - My Shop`)
-  );
-};
-
-// Route config
-const routes: Routes = [
-  {
-    path: 'product/:id',
-    component: ProductDetailComponent,
-    title: productTitleResolver
-  }
-];
-```
+> 📄 **Code ví dụ:** [`examples/03-dynamic-title-voi-titleresolver.ts`](examples/03-dynamic-title-voi-titleresolver.ts)
 
 ## Title Strategy Pattern
 
-```ts
-// Custom title strategy
-@Injectable()
-export class CustomTitleStrategy extends TitleStrategy {
-  private title = inject(Title);
+Mục này nâng cấp thêm một nấc: tự định nghĩa chiến lược format title thống nhất cho cả app — như một quy tắc viết biển hiệu chung cho tất cả các phòng.
 
-  override buildTitle(snapshot: ActivatedRouteSnapshot): string {
-    let pageTitle = snapshot.data['title'];
-    if (pageTitle) {
-      pageTitle = `MyApp | ${pageTitle}`;
-    } else {
-      pageTitle = 'MyApp';
-    }
-    this.title.setTitle(pageTitle);
-    return pageTitle;
-  }
-}
-
-// Config
-@NgModule({
-  providers: [
-    { provide: TitleStrategy, useClass: CustomTitleStrategy }
-  ]
-})
-export class AppModule { }
-```
+> 📄 **Code ví dụ:** [`examples/04-title-strategy-pattern.ts`](examples/04-title-strategy-pattern.ts)
 
 ## Ví dụ thực tế
 
-```ts
-//.routes.ts
-const routes: Routes = [
-  {
-    path: '',
-    component: HomeComponent,
-    title: 'Trang chủ - MyApp'
-  },
-  {
-    path: 'products',
-    component: ProductListComponent,
-    title: 'Sản phẩm - MyApp'
-  },
-  {
-    path: 'product/:id',
-    component: ProductDetailComponent,
-    title: productTitleResolver  // Dynamic
-  },
-  {
-    path: 'admin',
-    component: AdminComponent,
-    title: 'Quản trị',
-    canActivate: [authGuard]
-  },
-  {
-    path: '**',
-    component: NotFoundComponent,
-    title: '404 - Không tìm thấy'
-  }
-];
+Mục này ghép tất cả vào một demo hoàn chỉnh để chạy thử.
 
-// main.ts
-bootstrapApplication(AppComponent, {
-  providers: [
-    provideRouter(routes),
-    withComponentInputBinding()  // Thêm input binding
-  ]
-});
-```
+> 📄 **Code ví dụ:** [`examples/05-vi-du-thuc-te.ts`](examples/05-vi-du-thuc-te.ts)
 
 ## Flow Diagram
+
+Sơ đồ dưới đây vẽ lại "hành trình" của một title: từ lúc người dùng bấm link đến khi title hiện lên tab trình duyệt.
 
 ```
 Route navigation:
@@ -150,10 +50,14 @@ titleResolver:
 
 ## Best Practices
 
+Mục này là "quy tắc đặt biển hiệu" — làm thế nào để title vừa đúng, vừa nhất quán, vừa tốt cho SEO.
+
 1. **Luôn set title cho mọi route** – Tốt cho SEO và UX
 2. **Sử dụng `titleResolver`** – Cho title động từ data
 3. **Custom TitleStrategy** – Cho format title thống nhất
 4. **Avoid `Title.setTitle()` manual** – Dùng route config thay thế
+
+> **Tóm gọn 1 câu:** Đặt title như dán biển hiệu trong route config: tĩnh thì ghi `title`, động thì dùng `titleResolver`, thống nhất format thì dùng Custom TitleStrategy.
 
 ## Ref
 

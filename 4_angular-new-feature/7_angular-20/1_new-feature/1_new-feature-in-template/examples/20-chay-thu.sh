@@ -1,0 +1,3 @@
+cd 4_angular-new-feature/7_angular-20/1_new-feature/1_new-feature-in-template
+npm install
+ng serve

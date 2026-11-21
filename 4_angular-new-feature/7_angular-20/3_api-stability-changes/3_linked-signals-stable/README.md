@@ -5,23 +5,17 @@
 
 ## Tổng quan
 
+Mục này trả lời: `linkedSignal()` là gì và vì sao v20 đưa nó lên stable? Hãy hình dung `computed()` như chiếc gương — chỉ phản chiếu, không cầm được lên tay; `linkedSignal()` như chiếc gương thông minh: mặc định phản chiếu theo nguồn, nhưng bạn vẫn có thể vẽ lên đó nét của riêng mình (override).
+
 Angular 20 chính thức đưa `linkedSignal()` từ **Developer Preview** sang **Stable** (#60741/#60865). `linkedSignal()` tạo signal có giá trị phụ thuộc vào signal khác, nhưng có thể **ghi đè độc lập** — kết hợp giữa `computed()` (reactive) và `signal()` (writable).
+
+> **Tóm gọn 1 câu:** `linkedSignal()` = `computed()` reactive + được phép ghi đè — gương vừa phản chiếu vừa vẽ được, và trong v20 đã chính thức lên menu.
 
 ## API mới
 
-```typescript
-import { linkedSignal, signal } from '@angular/core';
+Mục này so `linkedSignal()` với hai anh em `signal()`/`computed()` để thấy nó đứng đâu trong gia đình signals.
 
-const source = signal('hello');
-const derived = linkedSignal(() => source().toUpperCase());
-
-derived(); // "HELLO"
-source.set('world');
-derived(); // "WORLD"
-
-// Có thể ghi đè độc lập!
-derived.set('CUSTOM'); // source vẫn là 'world'
-```
+> 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts)
 
 **So với các Signal APIs khác:**
 
@@ -31,7 +25,11 @@ derived.set('CUSTOM'); // source vẫn là 'world'
 | `computed()` | ✅ | ❌ | Derived state read-only |
 | `linkedSignal()` | ✅ | ✅ | Derived state nhưng có thể override |
 
+> **Cách đọc bảng này:** quét 3 dòng để thấy mối quan hệ dần dần — `signal()` writable nhưng không reactive, `computed()` reactive nhưng không writable, `linkedSignal()` giữ được cả hai ưu điểm.
+
 ## Tại sao cần feature này?
+
+Mục này liệt kê 4 tình huống mà cả `signal()` lẫn `computed()` đều "kém một chân", nên cần `linkedSignal()`.
 
 | Vấn đề | Giải thích |
 |---|---|
@@ -40,115 +38,33 @@ derived.set('CUSTOM'); // source vẫn là 'world'
 | Form state | Cần reactive nhưng cũng cần user override |
 | Selection state | Reset selection khi list thay đổi, nhưng giữ selection hiện tại |
 
+> **Cách đọc bảng này:** cột Vấn đề là tình huống thật, cột Giải thích nói vì sao API hiện có chưa đủ — trường hợp selection state là ví dụ kinh điển nhất.
+
+> **Tóm gọn 1 câu:** Khi state vừa cần tự cập nhật theo nguồn, vừa cần người dùng "can thiệp tay" — đó chính là đất diễn của `linkedSignal()`.
+
 ## Ví dụ thực tế
+
+Bốn ví dụ dưới đây đi từ usage cơ bản tới các tình huống override — đọc theo thứ tự sẽ thấy dần sức mạnh của linkedSignal.
 
 ### 1. Basic Usage
 
-```typescript
-import { linkedSignal, signal } from '@angular/core';
-
-const items = signal(['Angular', 'React', 'Vue']);
-const selectedIndex = signal(0);
-
-// linkedSignal: reset khi items thay đổi
-const currentItem = linkedSignal(() => {
-  // Reset index khi items thay đổi
-  if (selectedIndex() >= items().length) {
-    selectedIndex.set(0);
-  }
-  return items()[selectedIndex()];
-});
-
-console.log(currentItem()); // "Angular"
-```
+> 📄 **Code ví dụ:** [`examples/02-1-basic-usage.ts`](examples/02-1-basic-usage.ts)
 
 ### 2. Form Auto-reset
 
-```typescript
-@Component({
-  selector: 'app-form',
-  template: `
-    <select [value]="selectedCategory()" (change)="onCategoryChange($event)">
-      @for (cat of categories(); track cat) {
-        <option [value]="cat">{{ cat }}</option>
-      }
-    </select>
-    <input [value]="filter()" (input)="filter.set($any($event.target).value)" />
-  `
-})
-export class FormComponent {
-  categories = signal(['All', 'Electronics', 'Clothing', 'Food']);
-
-  selectedCategory = signal('All');
-  filter = linkedSignal(() => this.selectedCategory());
-
-  onCategoryChange(event: Event) {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectedCategory.set(value);
-    // filter tự reset về category name
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-2-form-auto-reset.ts`](examples/03-2-form-auto-reset.ts)
 
 ### 3. Selection State
 
-```typescript
-@Component({
-  selector: 'app-list',
-  template: `
-    <ul>
-      @for (item of items(); track item.id) {
-        <li
-          [class.selected]="selectedItem()?.id === item.id"
-          (click)="selectItem(item)"
-        >
-          {{ item.name }}
-        </li>
-      }
-    </ul>
-  `
-})
-export class ListComponent {
-  items = signal([
-    { id: 1, name: 'Item 1' },
-    { id: 2, name: 'Item 2' },
-    { id: 3, name: 'Item 3' },
-  ]);
-
-  // Auto-reset selection khi items thay đổi
-  selectedItem = linkedSignal(() => {
-    const current = this.selectedItem();
-    if (current && this.items().some(i => i.id === current.id)) {
-      return current; // Giữ selection hiện tại
-    }
-    return null; // Reset nếu item không còn tồn tại
-  });
-
-  selectItem(item: any) {
-    this.selectedItem.set(item);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-3-selection-state.ts`](examples/04-3-selection-state.ts)
 
 ### 4. Computed Override
 
-```typescript
-const source = signal(10);
-const derived = linkedSignal(() => source() * 2);
-
-console.log(derived()); // 20
-
-source.set(15);
-console.log(derived()); // 30
-
-derived.set(100); // Override!
-console.log(derived()); // 100
-
-source.set(5);
-console.log(derived()); // 10 (quay lại reactive mode)
-```
+> 📄 **Code ví dụ:** [`examples/05-4-computed-override.ts`](examples/05-4-computed-override.ts)
 
 ## Flow chi tiết
+
+Mục này chạy thử `linkedSignal()` từng bước trong đầu: tự cập nhật theo source, nhưng vẫn ghi đè được độc lập.
 
 ```
 source = signal('hello')
@@ -173,13 +89,19 @@ derived() === "CUSTOM" ✅ (override)
 source() === 'world' (không đổi)
 ```
 
+> **Tóm gọn 1 câu:** `linkedSignal()` theo nguồn tự động như bóng đổ, nhưng khi bạn ghi đè thì giữ nguyên lựa chọn riêng cho tới khi nguồn đổi tiếp.
+
 ## Best practices
+
+Mục này là 5 quy tắc chọn đúng loại signal và dùng linkedSignal an toàn.
 
 1. **Dùng `linkedSignal()`** khi cần derived state có thể override
 2. **Dùng `computed()`** khi chỉ cần derived state read-only
 3. **Dùng `signal()`** khi cần standalone state
 4. **Reset logic** trong linkedSignal callback
 5. **Test override behavior** khi viết tests
+
+> **Tóm gọn 1 câu:** Chọn signal theo nhu cầu: chỉ đọc thì `computed()`, độc lập thì `signal()`, vừa theo nguồn vừa được ghi đè thì `linkedSignal()`.
 
 ## Chạy thử
 

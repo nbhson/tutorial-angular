@@ -2,120 +2,68 @@
 
 ## Tổng quan
 
+Mục này trả lời: v21 đổi gì ở `SimpleChanges`? Ví von: trước đây `ngOnChanges` trao cho bạn một vali đen thui không dán nhãn — mở ra không biết bên trong là gì, phải đoán và ép kiểu; giờ vali được dán nhãn rõ từng ngăn: ngăn nào chứa gì, kiểu gì, nhìn phát biết liền.
+
 Trong Angular 21, `SimpleChanges` đã được cập nhật thành **generic type**, cho phép developer định nghĩa rõ ràng kiểu dữ liệu cho từng `@Input()` property. Previously, `SimpleChange` dùng `any` cho `previousValue` và `currentValue`, không có compile-time type checking.
+
+> **Tóm gọn 1 câu:** `SimpleChanges` giờ là generic: mỗi input có "ngăn vali dán nhãn" đúng kiểu dữ liệu — hết thời mở vali đen và ép kiểu mù.
 
 ## Tại sao cần thay đổi?
 
+Mục này cho thấy vấn đề ngay trong code: trước đây IDE không cứu được bạn, giờ compile-time bắt lỗi sớm.
+
 Trước Angular 21:
 
-```typescript
-ngOnChanges(changes: SimpleChanges) {
-  // changes.age.currentValue — type: any
-  // Không có type safety → runtime errors tiềm ẩn
-  const newAge = changes.age.currentValue; // any
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-tai-sao-can-thay-oi.ts`](examples/01-tai-sao-can-thay-oi.ts)
 
 Sau Angular 21:
 
-```typescript
-ngOnChanges(changes: SimpleChanges<User>) {
-  // changes.age.currentValue — type: number ✅
-  // Compile-time error nếu accessed sai type
-  const newAge = changes.age.currentValue; // number
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-tai-sao-can-thay-oi.ts`](examples/02-tai-sao-can-thay-oi.ts)
+
+> **Tóm gọn 1 câu:** Generic `SimpleChanges` biến lỗi sai kiểu từ "đến lúc chạy mới nổ" thành "vừa gõ code đã đỏ" — phát hiện sớm, sửa rẻ.
 
 ## Ví dụ chi tiết
 
+Ba bước dưới đây lắp ráp từ interface model → component class → so sánh trước/sau Angular 21.
+
 ### Interface Model
 
-```typescript
-export interface User {
-  userName: string;
-  age: number;
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-interface-model.ts`](examples/03-interface-model.ts)
 
 ### Component Class
 
-```typescript
-@Component({
-  selector: 'app-user-info',
-  template: `
-    <h2>{{ userName }}</h2>
-    <p>Tuổi: {{ age }}</p>
-    <button (click)="birthday()">🎉 Sinh nhật!</button>
-  `
-})
-export class UserInfoComponent {
-  @Input({ required: true }) userName!: string;
-  @Input({ required: true }) age!: number;
-
-  // SimpleChanges<User> — generic type parameter
-  ngOnChanges(changes: SimpleChanges<User>) {
-    if (changes.age) {
-      const newAge = changes.age.currentValue;    // type: number
-      const oldAge = changes.age.previousValue;   // type: number
-
-      if (oldAge !== undefined) {
-        const diff = newAge - oldAge;
-        console.log(`Age increased by ${diff} years`);
-      }
-    }
-
-    if (changes.userName) {
-      const newName = changes.userName.currentValue;  // type: string
-      console.log(`Name changed to: ${newName}`);
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-component-class.ts`](examples/04-component-class.ts)
 
 ### So sánh trước và sau
 
 #### Trước Angular 21
 
-```typescript
-// Không có type safety
-ngOnChanges(changes: SimpleChanges) {
-  if (changes.age) {
-    // TypeScript không biết age là number
-    // Cần cast thủ công
-    const newAge = changes.age.currentValue as number;
-    const oldAge = changes.age.previousValue as number;
-    const diff = newAge - oldAge;
-    console.log(`Age increased by ${diff} years`);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-truoc-angular-21.ts`](examples/05-truoc-angular-21.ts)
 
 #### Sau Angular 21
 
-```typescript
-// Type-safe — không cần cast
-ngOnChanges(changes: SimpleChanges<User>) {
-  if (changes.age) {
-    const newAge = changes.age.currentValue;  // tự động type: number
-    const oldAge = changes.age.previousValue; // tự động type: number
-    const diff = newAge - oldAge;             // không cần cast
-    console.log(`Age increased by ${diff} years`);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-sau-angular-21.ts`](examples/06-sau-angular-21.ts)
 
 ## Lợi ích
+
+Mục này chốt 4 lợi ích của generic type — tất cả xoay quanh "trình biên dịch đứng về phía bạn".
 
 1. **Compile-time type checking** — Phát hiện lỗi sớm khi code
 2. **Không cần type assertion** (`as number`, `as string`)
 3. **Better IDE support** — Autocomplete chính xác hơn
 4. **Code cleaner** — Không còn `as Type` casts
 
+> **Tóm gọn 1 câu:** Với generic, trình biên dịch và IDE thay bạn canh lỗi: hết ép kiểu, autocomplete chính xác, code sạch hơn.
+
 ## Best Practices
+
+Mục này là 3 quy tắc dùng generic đúng — nhớ luôn kiểm tra `changes.inputName` vì input có thể chưa từng thay đổi.
 
 1. **Define interface cho Input properties** — Để dùng generic type parameter
 2. **Luôn dùng `SimpleChanges<Interface>`** — Thay vì `SimpleChanges` thường
 3. **Kiểm tra `changes.inputName` trước khi truy cập** — Vì input có thể chưa thay đổi
+
+> **Tóm gọn 1 câu:** Định nghĩa interface, khai báo `SimpleChanges<Interface>`, và luôn kiểm tra key tồn tại trước khi mở "ngăn vali" — ba bước là an toàn.
 
 ## Tham khảo
 

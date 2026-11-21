@@ -1,0 +1,4 @@
+<div *ngFor="let author of authors; index as idx; count as total">
+  ({{idx}})/({{total}}): {{author.id}} - {{author.firstName}}
+  {{author.lastName}}
+</div>

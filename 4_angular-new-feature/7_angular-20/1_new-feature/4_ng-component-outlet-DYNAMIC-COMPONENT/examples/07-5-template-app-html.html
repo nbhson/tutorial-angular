@@ -1,0 +1,9 @@
+<!-- Basic dynamic component -->
+<ng-container [ngComponentOutlet]="currentComponent" />
+
+<!-- With context -->
+<ng-container
+  [ngComponentOutlet]="currentComponent"
+  [ngComponentOutletInputs]="inputs"
+  [ngComponentOutletOutputs]="outputs"
+/>

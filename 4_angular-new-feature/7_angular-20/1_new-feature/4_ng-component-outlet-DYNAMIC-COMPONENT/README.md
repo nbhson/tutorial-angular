@@ -6,17 +6,9 @@
 
 ## API mới
 
-```typescript
-@Component({
-  imports: [NgComponentOutlet],
-  template: `
-    <ng-container [ngComponentOutlet]="currentComponent" />
-  `
-})
-export class DashboardComponent {
-  currentComponent = AdminPanelComponent;
-}
-```
+Mục này nêu trạng thái thật của `ngComponentOutlet`: directive có từ v14–v16, còn v20 chỉ "đánh bóng" thêm input/two-way/outputs.
+
+> 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts)
 
 **Trạng thái đúng:**
 
@@ -24,146 +16,39 @@ export class DashboardComponent {
 |---|---|
 | `[ngComponentOutlet]="componentClass"` cơ bản | input binding #60137, two-way #60342, outputs |
 
+> **Cách đọc bảng này:** bảng 2 ô tách rõ "cái đã có từ trước" (cột trái) và "mảnh polish v20 thêm vào" (cột phải) — tránh nhầm `ngComponentOutlet` là tính năng mới của v20.
+
 ## Tại sao cần feature này?
+
+Mục này kể về "cái thời khó" của dynamic component trước khi có directive — để bạn trân trọng độ gọn hiện tại.
 
 Trước Angular 20, việc render dynamic components cực kỳ phức tạp:
 
-```typescript
-// Trước Angular 20 - Phức tạp!
-@Component({
-  selector: 'app-dashboard',
-  template: `<div #container></div>`
-})
-export class DashboardComponent implements AfterViewInit {
-  @ViewChild('container', { read: ViewContainerRef })
-  container!: ViewContainerRef;
+> 📄 **Code ví dụ:** [`examples/02-tai-sao-can-feature-nay.ts`](examples/02-tai-sao-can-feature-nay.ts)
 
-  ngAfterViewInit() {
-    const factory = this.componentFactoryResolver.resolveComponentFactory(
-      AdminPanelComponent
-    );
-    this.container.clear();
-    const componentRef = this.container.createComponent(factory);
-    componentRef.instance.data = this.data;
-  }
-}
-```
-
-Angular 20 giải quyết bằng template directive đơn giản.
+Angular 20 giải quyết bằng template directive đơn giản. Hãy hình dung: trước đây phải tự dựng giàn giáo (ViewContainerRef, factory...) để treo component; giờ chỉ cần chỉ tay vào vị trí và nói "đứng vào đây".
 
 ## Ví dụ thực tế
 
 ### 1. Basic Usage
 
-```typescript
-import { Component } from '@angular/core';
-import { NgComponentOutlet } from '@angular/common';
-import { AdminPanelComponent } from './admin-panel.component';
-import { UserPanelComponent } from './user-panel.component';
-
-@Component({
-  selector: 'app-dashboard',
-  imports: [NgComponentOutlet],
-  template: `
-    <ng-container [ngComponentOutlet]="currentComponent" />
-  `
-})
-export class DashboardComponent {
-  currentComponent = AdminPanelComponent;
-
-  switchToUser() {
-    this.currentComponent = UserPanelComponent;
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-1-basic-usage.ts`](examples/03-1-basic-usage.ts)
 
 ### 2. With Inputs
 
-```typescript
-@Component({
-  imports: [NgComponentOutlet],
-  template: `
-    <ng-container
-      [ngComponentOutlet]="currentComponent"
-      [ngComponentOutletInputs]="componentInputs"
-    />
-  `
-})
-export class DashboardComponent {
-  currentComponent = AdminPanelComponent;
-  componentInputs = {
-    title: 'Admin Dashboard',
-    isAdmin: true,
-    data: this.dashboardData
-  };
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-2-with-inputs.ts`](examples/04-2-with-inputs.ts)
 
 ### 3. With Outputs
 
-```typescript
-@Component({
-  imports: [NgComponentOutlet],
-  template: `
-    <ng-container
-      [ngComponentOutlet]="currentComponent"
-      [ngComponentOutletInputs]="componentInputs"
-      [ngComponentOutletOutputs]="componentOutputs"
-    />
-  `
-})
-export class DashboardComponent {
-  currentComponent = UserPanelComponent;
-
-  componentInputs = {
-    title: 'User Dashboard'
-  };
-
-  componentOutputs = {
-    onAction: (event: any) => this.handleAction(event),
-    onLogout: () => this.handleLogout()
-  };
-
-  handleAction(event: any) {
-    console.log('Action received:', event);
-  }
-
-  handleLogout() {
-    console.log('User logged out');
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-3-with-outputs.ts`](examples/05-3-with-outputs.ts)
 
 ### 4. Component Class (`app.ts`)
 
-```typescript
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-
-@Component({
-  selector: 'app-root',
-  imports: [RouterOutlet],
-  templateUrl: './app.html',
-  styleUrl: './app.scss'
-})
-export class App {
-  protected title = 'ng-component-outlet';
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-4-component-class-app-ts.ts`](examples/06-4-component-class-app-ts.ts)
 
 ### 5. Template (`app.html`)
 
-```html
-<!-- Basic dynamic component -->
-<ng-container [ngComponentOutlet]="currentComponent" />
-
-<!-- With context -->
-<ng-container
-  [ngComponentOutlet]="currentComponent"
-  [ngComponentOutletInputs]="inputs"
-  [ngComponentOutletOutputs]="outputs"
-/>
-```
+> 📄 **Code ví dụ:** [`examples/07-5-template-app-html.html`](examples/07-5-template-app-html.html)
 
 ## Flow chi tiết
 
@@ -196,67 +81,11 @@ Component render trong DOM
 
 ### Trước (imperative, lịch sử — ComponentFactoryResolver đã remove từ v13+)
 
-```typescript
-@Component({
-  selector: 'app-dashboard',
-  template: `<div #container></div>`
-})
-export class DashboardComponent implements AfterViewInit, OnDestroy {
-  @ViewChild('container', { read: ViewContainerRef })
-  container!: ViewContainerRef;
-
-  private componentRef: ComponentRef<any>;
-
-  constructor(
-    private componentFactoryResolver: ComponentFactoryResolver,
-    private injector: Injector
-  ) {}
-
-  ngAfterViewInit() {
-    this.loadComponent(AdminPanelComponent);
-  }
-
-  loadComponent(component: Type<any>) {
-    const factory = this.componentFactoryResolver.resolveComponentFactory(component);
-    this.container.clear();
-    this.componentRef = this.container.createComponent(factory);
-
-    // Manual input/output binding
-    this.componentRef.instance.data = this.data;
-    this.componentRef.instance.onAction.subscribe((event: any) => {
-      this.handleAction(event);
-    });
-  }
-
-  ngOnDestroy() {
-    if (this.componentRef) {
-      this.componentRef.destroy();
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-truoc-imperative-lich-su-componentfactoryresolver-a-remove-tu.ts`](examples/08-truoc-imperative-lich-su-componentfactoryresolver-a-remove-tu.ts)
 
 ### Directive (có từ v14–v16, polish thêm trong v20)
 
-```typescript
-@Component({
-  imports: [NgComponentOutlet],
-  template: `
-    <ng-container
-      [ngComponentOutlet]="currentComponent"
-      [ngComponentOutletInputs]="inputs"
-      [ngComponentOutletOutputs]="outputs"
-    />
-  `
-})
-export class DashboardComponent {
-  currentComponent = AdminPanelComponent;
-  inputs = { data: this.data };
-  outputs = {
-    onAction: (event: any) => this.handleAction(event)
-  };
-}
-```
+> 📄 **Code ví dụ:** [`examples/09-directive-co-tu-v14-v16-polish-them-trong.ts`](examples/09-directive-co-tu-v14-v16-polish-them-trong.ts)
 
 **Lợi ích:**
 - ✅ Code gọn hơn 80%
@@ -267,116 +96,23 @@ export class DashboardComponent {
 
 ## Use cases phổ biến
 
+Mục này liệt kê 4 tình huống thực tế mà `ngComponentOutlet` phát huy tác dụng — mỗi use case kèm code ví dụ.
+
 ### 1. Widget Dashboard
 
-```typescript
-@Component({
-  imports: [NgComponentOutlet],
-  template: `
-    @for (widget of widgets; track widget.id) {
-      <ng-container
-        [ngComponentOutlet]="widget.component"
-        [ngComponentOutletInputs]="widget.inputs"
-      />
-    }
-  `
-})
-export class DashboardComponent {
-  widgets = [
-    { id: 1, component: ChartComponent, inputs: { data: chartData } },
-    { id: 2, component: TableComponent, inputs: { data: tableData } },
-    { id: 3, component: MapComponent, inputs: { data: mapData } },
-  ];
-}
-```
+> 📄 **Code ví dụ:** [`examples/10-1-widget-dashboard.ts`](examples/10-1-widget-dashboard.ts)
 
 ### 2. Plugin System
 
-```typescript
-@Component({
-  imports: [NgComponentOutlet],
-  template: `
-    @for (plugin of activePlugins; track plugin.name) {
-      <ng-container
-        [ngComponentOutlet]="plugin.component"
-        [ngComponentOutletInputs]="plugin.config"
-        [ngComponentOutletOutputs]="plugin.handlers"
-      />
-    }
-  `
-})
-export class PluginHostComponent {
-  activePlugins = this.pluginService.getActivePlugins();
-}
-```
+> 📄 **Code ví dụ:** [`examples/11-2-plugin-system.ts`](examples/11-2-plugin-system.ts)
 
 ### 3. Form Builder
 
-```typescript
-@Component({
-  imports: [NgComponentOutlet],
-  template: `
-    @for (field of formFields; track field.name) {
-      <div class="form-field">
-        <label>{{ field.label }}</label>
-        <ng-container
-          [ngComponentOutlet]="field.component"
-          [ngComponentOutletInputs]="field.config"
-          [ngComponentOutletOutputs]="field.handlers"
-        />
-      </div>
-    }
-  `
-})
-export class DynamicFormComponent {
-  formFields = [
-    {
-      name: 'username',
-      label: 'Username',
-      component: TextInputComponent,
-      config: { placeholder: 'Enter username', required: true }
-    },
-    {
-      name: 'role',
-      label: 'Role',
-      component: SelectComponent,
-      config: { options: ['Admin', 'User', 'Guest'] }
-    }
-  ];
-}
-```
+> 📄 **Code ví dụ:** [`examples/12-3-form-builder.ts`](examples/12-3-form-builder.ts)
 
 ### 4. Content Management
 
-```typescript
-@Component({
-  imports: [NgComponentOutlet],
-  template: `
-    @for (block of contentBlocks; track block.id) {
-      <ng-container
-        [ngComponentOutlet]="getBlockComponent(block.type)"
-        [ngComponentOutletInputs]="block.data"
-      />
-    }
-  `
-})
-export class CmsComponent {
-  contentBlocks = [
-    { id: 1, type: 'hero', data: { title: 'Welcome' } },
-    { id: 2, type: 'text', data: { content: '...' } },
-    { id: 3, type: 'gallery', data: { images: [...] } },
-  ];
-
-  getBlockComponent(type: string): Type<any> {
-    const map = {
-      'hero': HeroComponent,
-      'text': TextComponent,
-      'gallery': GalleryComponent
-    };
-    return map[type] || TextComponent;
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/13-4-content-management.ts`](examples/13-4-content-management.ts)
 
 ## Best practices
 
@@ -386,12 +122,12 @@ export class CmsComponent {
 4. **Cleanup subscriptions** trong dynamic components
 5. **Test components riêng biệt** trước khi dùng dynamic
 
+> **Tóm gọn 1 câu:** `ngComponentOutlet` biến "dựng giàn giáo" render dynamic component thành một dòng template — nhớ lazy load và cleanup subscriptions khi dùng.
+
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/1_new-feature/4_ng-component-outlet-DYNAMIC-COMPONENT
-npm install
-ng serve
-```
+Mục này hướng dẫn chạy demo để xem dynamic component rendering.
+
+> 📄 **Code ví dụ:** [`examples/14-chay-thu.sh`](examples/14-chay-thu.sh)
 
 Mở `http://localhost:4200` để xem dynamic component rendering.

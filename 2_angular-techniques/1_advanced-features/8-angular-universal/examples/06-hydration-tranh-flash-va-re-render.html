@@ -1,0 +1,6 @@
+<!-- @defer kết hợp hydration -->
+@defer (hydrate on viewport) {
+  <app-heavy-comments [postId]="postId()" />
+} @placeholder {
+  <div class="comments-skeleton"></div>
+}

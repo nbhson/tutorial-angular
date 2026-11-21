@@ -4,11 +4,15 @@
 
 > Note: folder `1_hydration` thiếu chữ `d` (đúng là `hydration`) — giữ nguyên tên để tránh break link.
 
-Hydration là cơ chế cho phép Angular tái sử dụng DOM đã render trên server (Server-Side Rendering) thay vì render lại từ đầu trên client. Angular 17 đưa full non-destructive hydration lên stable, giúp cải thiện LCP khoảng 40-50% và hiệu suất SSR đáng kể.
+Hydration là cơ chế cho phép Angular tái sử dụng DOM đã render trên server (Server-Side Rendering) thay vì render lại từ đầu trên client. Angular 17 đưa full non-destructive hydration lên stable, giúp cải thiện LCP khoảng 40-50% và hiệu suất SSR đáng kể. Ví von: server bày sẵn bàn ăn, client không nấu lại từ đầu mà chỉ "nhận bếp" — giữ nguyên món đã dọn, gắn thêm nút bấm cho khách tương tác.
 
 Khi không có hydration, Angular sẽ xóa toàn bộ DOM đã render trên server và render lại từ đầu trên client — gây ra `flickering` và lãng phí tài nguyên. Hydration giúp Angular "gắn lại" (reattach) event listeners và trạng thái vào DOM đã có sẵn.
 
+> **Tóm gọn 1 câu:** Hydration giúp client "nhận bếp" từ server thay vì nấu lại từ đầu — hết flickering, LCP nhanh hơn 40-50%.
+
 ## Cấu trúc files
+
+Mục này nói về tổ chức thư mục của demo. Đọc để biết file nào giữ vai trò gì trước khi đi vào chi tiết.
 
 ```
 1_hydration/
@@ -34,20 +38,7 @@ Khi không có hydration, Angular sẽ xóa toàn bộ DOM đã render trên ser
 
 > Note version: `withEventReplay()` là v18+, incremental hydration là v19 developer preview — không dùng trong ví dụ v17.
 
-```ts
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router';
-import { routes } from './app.routes';
-import { provideClientHydration } from '@angular/platform-browser';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes),
-    provideClientHydration() // Kích hoạt hydration (v17: chưa có withEventReplay)
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/01-src-app-app-config-ts-client-configuration.ts`](examples/01-src-app-app-config-ts-client-configuration.ts)
 
 **Giải thích:**
 - `provideClientHydration()` — kích hoạt hydration cho Angular app
@@ -57,55 +48,23 @@ export const appConfig: ApplicationConfig = {
 
 Cấu hình cho server-side rendering, sử dụng `mergeApplicationConfig` để kết hợp client config với server config.
 
-```ts
-import { mergeApplicationConfig, ApplicationConfig } from '@angular/core';
-import { provideServerRendering } from '@angular/platform-server';
-import { appConfig } from './app.config';
-
-const serverConfig: ApplicationConfig = {
-  providers: [
-    provideServerRendering(), // Cung cấp server-side rendering
-  ]
-};
-
-// Kết hợp client config + server config
-export const config = mergeApplicationConfig(appConfig, serverConfig);
-```
+> 📄 **Code ví dụ:** [`examples/02-src-app-app-config-server-ts-server-configuration.ts`](examples/02-src-app-app-config-server-ts-server-configuration.ts)
 
 ### `src/main.server.ts` — Server Bootstrap
 
 Entry point cho server-side rendering, sử dụng `bootstrapApplication` với server config.
 
-```ts
-import { bootstrapApplication } from '@angular/platform-browser';
-import { AppComponent } from './app/app.component';
-import { config } from './app/app.config.server';
-
-const bootstrap = () => bootstrapApplication(AppComponent, config);
-
-export default bootstrap;
-```
+> 📄 **Code ví dụ:** [`examples/03-src-main-server-ts-server-bootstrap.ts`](examples/03-src-main-server-ts-server-bootstrap.ts)
 
 ### `src/app/app.component.ts` — Root Component
 
 Root component đơn giản sử dụng `RouterOutlet`.
 
-```ts
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-
-@Component({
-  selector: 'app-root',
-  imports: [RouterOutlet],
-  templateUrl: './app.component.html',
-  styleUrl: './app.component.scss'
-})
-export class AppComponent {
-  title = '1_hydration';
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-src-app-app-component-ts-root-component.ts`](examples/04-src-app-app-component-ts-root-component.ts)
 
 ## So sánh: Có vs Không Hydration
+
+Mục này nói về khác biệt thực tế khi bật/tắt hydration. Đọc bảng để thấy rõ lợi ích nằm ở dòng nào.
 
 | Aspect | Không Hydration | Có Hydration |
 |--------|----------------|--------------|
@@ -115,6 +74,10 @@ export class AppComponent {
 | Event Listeners | Render lại sau khi DOM mới | Reattach vào DOM có sẵn |
 | Performance | Lãng phì tài nguyên | Tối ưu tài nguyên |
 
+> **Cách đọc bảng này:** đọc từng dòng theo cặp — cột giữa là hành vi cũ (không hydration), cột phải là hành vi mới. Trọng tâm nhất là dòng DOM Handling: một bên "đập đi xây lại", một bên "dùng nhà có sẵn".
+
+> **Tóm gọn 1 câu:** Có hydration là "dùng nhà có sẵn" — nhanh, không nhấp nháy, tiết kiệm tài nguyên so với "đập đi xây lại".
+
 ## Lợi ích
 
 1. **Giảm Time to Interactive (TTI)** — Không cần render lại toàn bộ DOM trên client
@@ -122,18 +85,13 @@ export class AppComponent {
 3. **Tránh flickering** — Không có hiện tượng nhấp nháy khi client tiếp quản DOM
 4. **Non-destructive** — Tái sử dụng DOM server thay vì xóa và render lại
 
+> **Tóm gọn 1 câu:** Bốn lợi ích cùng một gốc: tái sử dụng DOM server nên tương tác sớm hơn, mượt hơn, đỡ tốn kém hơn.
+
 ## Cách sử dụng
 
-```bash
-# Cài đặt dependencies
-npm install
+Mục này nói về các bước chạy demo.
 
-# Chạy development server
-ng serve
-
-# Build production
-ng build
-```
+> 📄 **Code ví dụ:** [`examples/05-cach-su-dung.sh`](examples/05-cach-su-dung.sh)
 
 ## Yêu cầu
 

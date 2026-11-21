@@ -7,21 +7,9 @@
 
 ## API đúng
 
-```typescript
-import { Component, ViewEncapsulation } from '@angular/core';
+Mục này xác định lại đúng trạng thái các option encapsulation — cái nào có từ lâu, cái nào mới quanh v20.
 
-@Component({
-  selector: 'app-widget',
-  template: `<div class="widget">...</div>`,
-  styles: [`.widget { color: red; }`],
-  // Có từ lâu — không phải mới v20:
-  encapsulation: ViewEncapsulation.Emulated, // default
-  // encapsulation: ViewEncapsulation.None,  // global — có từ lâu
-  // encapsulation: ViewEncapsulation.ShadowDom, // có từ lâu
-  // Mới quanh v20 (experimental): IsolatedShadowDom
-})
-export class WidgetComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/01-api-ung.ts`](examples/01-api-ung.ts)
 
 **Encapsulation — trạng thái đúng:**
 
@@ -32,7 +20,11 @@ export class WidgetComponent {}
 | `ViewEncapsulation.ShadowDom` | Có từ lâu |
 | `IsolatedShadowDom` | Mới quanh v20, **experimental** |
 
+> **Cách đọc bảng này:** quét cột Trạng thái để nhận diện — 3 dòng đầu là "hàng cũ" (chỉ nhắc lại), duy nhất dòng cuối `IsolatedShadowDom` là hàng mới quanh v20 và còn experimental.
+
 ## Tại sao cần feature này?
+
+Mục này nêu 3 hạn chế của các option encapsulation hiện có. Đọc để hiểu `IsolatedShadowDom` sinh ra để lấp khoảng trống nào.
 
 | Vấn đề | Giải thích |
 |---|---|
@@ -40,130 +32,42 @@ export class WidgetComponent {}
 | **Shadow DOM** | Browser support không đầy đủ |
 | **Global styles** | Conflict với styles khác |
 
+> **Cách đọc bảng này:** mỗi dòng là một option và điểm yếu của nó — Emulated thiếu CSS features, ShadowDom thiếu browser support, None dễ xung đột.
+
 Angular 20 cải thiện `encapsulation: 'none'`:
 - Better compatibility với CSS libraries
 - Support modern CSS features
 - Shadow DOM fallback
 
+Ví von: encapsulation giống việc mỗi component có một căn phòng riêng — Emulated là vách ngăn mỏng (chống xuyên hơi tốt nhưng không kín), ShadowDom là phòng bê tông kín cửa, còn `None` là mở toang cửa cho style chảy khắp nhà.
+
+> **Tóm gọn 1 câu:** Mỗi option encapsulation là một kiểu "phòng riêng" của component — chọn mức cách ly nào là bài toán cân bằng giữa riêng tư và chia sẻ style.
+
 ## Ví dụ thực tế
+
+Bốn ví dụ dưới đây minh họa từng option và cách trộn chúng trong một app.
 
 ### 1. Basic None
 
-```typescript
-@Component({
-  selector: 'app-widget',
-  template: `
-    <div class="widget">
-      <h3>{{ title() }}</h3>
-      <ng-content />
-    </div>
-  `,
-  styles: [`
-    /* Global styles - áp dụng cho toàn app */
-    .widget {
-      border: 1px solid #ccc;
-      padding: 16px;
-      border-radius: 8px;
-    }
-    .widget h3 {
-      color: #333;
-      margin: 0 0 8px;
-    }
-  `],
-  encapsulation: ViewEncapsulation.None
-})
-export class WidgetComponent {
-  title = input<string>('');
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-1-basic-none.ts`](examples/02-1-basic-none.ts)
 
 ### 2. ShadowDom
 
-```typescript
-@Component({
-  selector: 'app-shadow-widget',
-  template: `
-    <div class="shadow-widget">
-      <h3>{{ title() }}</h3>
-      <ng-content />
-    </div>
-  `,
-  styles: [`
-    /* Shadow DOM encapsulation */
-    .shadow-widget {
-      border: 2px solid #007bff;
-      padding: 16px;
-      border-radius: 8px;
-    }
-    :host {
-      display: block;
-      margin: 8px;
-    }
-  `],
-  encapsulation: ViewEncapsulation.ShadowDom
-})
-export class ShadowWidgetComponent {
-  title = input<string>('');
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-2-shadowdom.ts`](examples/03-2-shadowdom.ts)
 
 ### 3. Mixed Encapsulation
 
-```typescript
-// Component với encapsulation khác nhau
-@Component({
-  selector: 'app-parent',
-  template: `
-    <app-widget title="Scoped Widget">
-      <p>This uses emulated encapsulation</p>
-    </app-widget>
-
-    <app-shadow-widget title="Shadow Widget">
-      <p>This uses Shadow DOM encapsulation</p>
-    </app-shadow-widget>
-  `,
-  encapsulation: ViewEncapsulation.Emulated
-})
-export class ParentComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/04-3-mixed-encapsulation.ts`](examples/04-3-mixed-encapsulation.ts)
 
 ### 4. CSS Variables with ShadowDom
 
-```typescript
-@Component({
-  selector: 'app-themed',
-  template: `
-    <div class="themed">
-      <h3>{{ title() }}</h3>
-      <ng-content />
-    </div>
-  `,
-  styles: [`
-    .themed {
-      background: var(--widget-bg, #fff);
-      color: var(--widget-color, #333);
-      border: 1px solid var(--widget-border, #ccc);
-      padding: 16px;
-      border-radius: 8px;
-    }
-  `],
-  encapsulation: ViewEncapsulation.ShadowDom
-})
-export class ThemedComponent {
-  title = input<string>('');
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-4-css-variables-with-shadowdom.ts`](examples/05-4-css-variables-with-shadowdom.ts)
 
-```css
-/* Parent styles - CSS variables pass through Shadow DOM */
-:host {
-  --widget-bg: #f0f0f0;
-  --widget-color: #007bff;
-  --widget-border: #007bff;
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-4-css-variables-with-shadowdom.css`](examples/06-4-css-variables-with-shadowdom.css)
 
 ## Flow chi tiết
+
+Mục này mô tả điều gì xảy ra khi chọn `encapsulation: None` — style thoát ra toàn app, kèm cả lợi lẫn hại.
 
 ```
 Component with encapsulation: None
@@ -181,45 +85,19 @@ Component styles affect entire app
         └── Disadvantages: Potential conflicts
 ```
 
+> **Tóm gọn 1 câu:** `None` mở toang cánh cửa style: toàn quyền dùng CSS nhưng style có thể "chảy" ảnh hưởng cả app — dùng có chủ đích.
+
 ## So sánh trước và sau Angular 20
+
+Hai đoạn code viết cùng một component — xem khác biệt về khai báo encapsulation giữa hai thời kỳ.
 
 ### Trước Angular 20
 
-```typescript
-@Component({
-  selector: 'app-widget',
-  template: `<div class="widget">...</div>`,
-  styles: [`.widget { color: red; }`],
-  encapsulation: ViewEncapsulation.None  // Global styles
-})
-export class WidgetComponent {}
-
-// ❌ Shadow DOM component không hoạt động tốt
-@Component({
-  selector: 'app-shadow',
-  encapsulation: ViewEncapsulation.ShadowDom
-})
-export class ShadowComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/07-truoc-angular-20.ts`](examples/07-truoc-angular-20.ts)
 
 ### Sau Angular 20
 
-```typescript
-@Component({
-  selector: 'app-widget',
-  template: `<div class="widget">...</div>`,
-  styles: [`.widget { color: red; }`],
-  encapsulation: ViewEncapsulation.None  // Better global styles
-})
-export class WidgetComponent {}
-
-// ✅ Shadow DOM hoạt động tốt hơn
-@Component({
-  selector: 'app-shadow',
-  encapsulation: ViewEncapsulation.ShadowDom
-})
-export class ShadowComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/08-sau-angular-20.ts`](examples/08-sau-angular-20.ts)
 
 **Lợi ích:**
 - ✅ Better Shadow DOM support
@@ -229,11 +107,15 @@ export class ShadowComponent {}
 
 ## Best practices
 
+Mục này là 5 quy tắc chọn encapsulation — nguyên tắc chung: default `Emulated`, trừ khi có lý do rõ ràng.
+
 1. **Dùng `Emulated`** cho phần lớn components
 2. **Dùng `None`** khi cần global styles
 3. **Dùng `ShadowDom`** cho independent widgets
 4. **CSS variables** để customize từ bên ngoài
 5. **Test encapsulation** khi dùng Shadow DOM
+
+> **Tóm gọn 1 câu:** Mặc định cứ để `Emulated`; chỉ mở cửa (`None`) hoặc dựng tường dày (`ShadowDom`) khi có lý do rõ ràng, và luôn test kỹ style.
 
 ## Chạy thử
 

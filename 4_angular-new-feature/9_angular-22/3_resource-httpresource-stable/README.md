@@ -1,9 +1,14 @@
 # resource() và httpResource() Trở Nên Stable
 
 ## Tổng quan
-`resource()` và `httpResource()` trở thành stable trong Angular 22. Chúng giúp bạn giữ việc fetch bất đồng bộ bên trong signal graph thay vì phải chuyển qua lại giữa RxJS cho mỗi request.
+
+Mục này nói về hai API fetch dữ liệu dựa trên signal chính thức stable. Đọc để biết cách giữ dữ liệu bất đồng bộ ngay trong signal graph thay vì xoay qua lại giữa RxJS.
+
+`resource()` và `httpResource()` trở thành stable trong Angular 22. Chúng giúp bạn giữ việc fetch bất đồng bộ bên trong signal graph thay vì phải chuyển qua lại giữa RxJS cho mỗi request. Ví von: trước đây mỗi lần cần dữ liệu bạn phải "đổi tiền" RxJS ↔ signal, giờ một loại tiền dùng chung khắp nơi.
 
 ## Tính năng chính
+
+Mục này tóm tắt 5 điểm khiến resource dùng sướng hơn. Đọc để biết nó tự lo gì cho bạn (re-fetch, trạng thái loading) và lỗi gì đã được vá.
 
 - **API stable**: Không còn cảnh báo experimental
 - **Dựa trên signals**: Dữ liệu bất đồng bộ nằm trong signal graph
@@ -15,123 +20,19 @@
 
 ### httpResource cơ bản
 
-```typescript
-import { Component, signal } from '@angular/core';
-import { httpResource } from '@angular/common/http';
-
-interface User {
-  id: number;
-  name: string;
-  email: string;
-}
-
-@Component({
-  selector: 'app-user',
-  template: `
-    @if (user.isLoading()) {
-      <p>Đang tải…</p>
-    } @else if (user.hasValue()) {
-      <h1>{{ user.value().name }}</h1>
-      <p>{{ user.value().email }}</p>
-    } @else if (user.error()) {
-      <p>Lỗi khi tải user</p>
-    }
-  `
-})
-export class UserComponent {
-  userId = signal(1);
-  
-  // Tự động re-fetch mỗi khi userId thay đổi
-  user = httpResource<User>(() => `/api/users/${this.userId()}`);
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-httpresource-co-ban.ts`](examples/01-httpresource-co-ban.ts)
 
 ### resource() với custom loader
 
-```typescript
-import { resource, signal } from '@angular/core';
-
-@Component({
-  selector: 'app-posts',
-  template: `
-    @if (posts.isLoading()) {
-      <p>Đang tải posts...</p>
-    } @else {
-      @for (post of posts.value(); track post.id) {
-        <article>{{ post.title }}</article>
-      }
-    }
-  `
-})
-export class PostsComponent {
-  authorId = signal(1);
-  
-  posts = resource({
-    params: () => ({ authorId: this.authorId() }),
-    loader: async ({ params }) => {
-      const response = await fetch(`/api/posts?author=${params.authorId}`);
-      return response.json();
-    }
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-resource-voi-custom-loader.ts`](examples/02-resource-voi-custom-loader.ts)
 
 ### rxResource (dựa trên RxJS)
 
-```typescript
-import { rxResource } from '@angular/core';
-import { inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-
-@Component({
-  selector: 'app-product',
-  template: `
-    @if (product.isLoading()) {
-      <spinner />
-    } @else if (product.hasValue()) {
-      <h2>{{ product.value().name }}</h2>
-      <p>{{ product.value().price | currency }}</p>
-    }
-  `
-})
-export class ProductComponent {
-  private http = inject(HttpClient);
-  productId = signal(1);
-  
-  product = rxResource({
-    params: () => ({ id: this.productId() }),
-    loader: ({ params }) => this.http.get<Product>(`/api/products/${params.id}`)
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-rxresource-dua-tren-rxjs.ts`](examples/03-rxresource-dua-tren-rxjs.ts)
 
 ### Resource với xử lý lỗi
 
-```typescript
-@Component({
-  selector: 'app-data',
-  template: `
-    @if (data.isLoading()) {
-      <p>Đang tải...</p>
-    } @else if (data.error()) {
-      <div class="error">
-        <p>{{ data.error()?.message }}</p>
-        <button (click)="data.reload()">Thử lại</button>
-      </div>
-    } @else {
-      <pre>{{ data.value() | json }}</pre>
-    }
-  `
-})
-export class DataComponent {
-  private http = inject(HttpClient);
-  
-  data = httpResource(() => '/api/data', {
-    defaultValue: [],
-    equal: (a, b) => JSON.stringify(a) === JSON.stringify(b)
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-resource-voi-xu-ly-loi.ts`](examples/04-resource-voi-xu-ly-loi.ts)
 
 ## Tham Chiếu API Resource
 
@@ -144,21 +45,28 @@ export class DataComponent {
 | `reload()` | Kích hoạt fetch lại |
 | `cancel()` | Hủy params đang chờ |
 
+> **Cách đọc bảng này:** mỗi dòng là một "nút bấm" trên resource — cột Phương thức là tên gọi trong code, cột Mô tả cho biết nút đó làm gì khi bấm.
+
+> **Tóm gọn 1 câu:** Một resource là một gói "tự chạy": `value()`/`isLoading()`/`error()` đọc trạng thái, `reload()`/`cancel()` điều khiển việc fetch.
+
 ## Sửa Lỗi trong Angular 22
+
+Mục này liệt kê 2 lỗi được vá ở v22. Đọc để biết app chạy lâu hoặc URL lạ giờ an toàn hơn cỡ nào.
 
 | Sửa lỗi | Mô tả |
 |-----|-------------|
 | **Rò rỉ subscription** | `rxResource` không còn rò rỉ subscriptions trong các app chạy lâu |
 | **URL sanitizer** | Tra cứu sanitizer URL resource giờ không phân biệt hoa thường |
 
+> **Tóm gọn 1 câu:** Hai vá lỗi này dọn phần "rò rỉ ngầm": subscription không còn chảy tràn khi app chạy lâu, và URL lookup khỏi sai vì khác hoa-thường.
+
 ## Migration từ v21
+
+Mục này trả lời câu hỏi "đã dùng resource ở v21 thì có phải sửa gì không". Đọc để yên tâm rồi kiểm tra API giống hệt.
 
 Nếu bạn đã dùng resources ở v21, API giống hệt:
 
-```typescript
-// Angular 21 (experimental) - cùng code vẫn chạy ở Angular 22 (stable)
-import { httpResource } from '@angular/common/http'; // Không còn experimental!
-```
+> 📄 **Code ví dụ:** [`examples/05-migration-tu-v21.ts`](examples/05-migration-tu-v21.ts)
 
 ## Tham khảo
 - [Angular 22: Key Features and Changes](https://angular.love/angular-22-key-features-and-changes)

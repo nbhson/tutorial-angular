@@ -1,0 +1,32 @@
+<form (ngSubmit)="onSubmit()">
+  <div>
+    <label>
+      Name:
+      <input [field]="personForm.name" type="text" />
+    </label>
+    @for(err of personForm.name().errors(); track $index) {
+      @if(err.kind === 'required') {
+        <p>Name is required</p>
+      }
+    }
+  </div>
+  <div>
+    <label>
+      Surname:
+      <input [field]="personForm.surname" type="text" />
+    </label>
+    @for(err of personForm.surname().errors(); track $index) {
+      @if(err.kind === 'required') {
+        <p>Surname is required</p>
+      }
+    }
+  </div>
+  <div>
+    <label>
+      Telephone Number:
+      <input [field]="personForm.telephoneNumber" type="number" />
+    </label>
+  </div>
+  <button type="submit" [disabled]="personForm().invalid()">Submit</button>
+</form>
+<pre>{{ personForm().value() | json }}</pre>

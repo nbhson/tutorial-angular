@@ -1,0 +1,5 @@
+// tsconfig.json
+{ "angularCompilerOptions": {
+  "strictTemplates": true,
+  "extendedDiagnostics": { "checks": { "optionalChainNotNullable": "error" } }
+}}

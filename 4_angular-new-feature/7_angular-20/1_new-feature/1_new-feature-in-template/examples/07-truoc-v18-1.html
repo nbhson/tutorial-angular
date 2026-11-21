@@ -1,0 +1,9 @@
+<!-- Template - gọi method -->
+@for (attack of attacks; track attack) {
+  @if (hasMagicDamage(attack)) {
+    <p>{{ `Dealt ${attack.magicDamage} points of magic damage.` }}</p>
+  }
+  @if (hasPhysicalDamage(attack)) {
+    <p>{{ `Dealt ${attack.physicalDamage} points of physical damage.` }}</p>
+  }
+}

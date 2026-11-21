@@ -1,0 +1,29 @@
+<!-- idle: mặc định, tải khi browser idle -->
+@defer (on idle) { <app-large /> }
+
+<!-- viewport: tải khi element scroll vào viewport -->
+@defer (on viewport) {
+  <app-large />
+} @placeholder {
+  <p>Scroll down to load...</p>
+}
+
+<!-- interaction: tải khi user click/interact -->
+@defer (on interaction) {
+  <app-large />
+} @placeholder {
+  <button>Click to load chart</button>
+}
+
+<!-- hover: tải khi user hover -->
+@defer (on hover) {
+  <app-large />
+} @placeholder {
+  <span>Hover to preview</span>
+}
+
+<!-- timer: tải sau khoảng thời gian -->
+@defer (on timer(5s)) { <app-large /> }
+
+<!-- immediate: tải ngay lập tức -->
+@defer (on immediate) { <app-large /> }

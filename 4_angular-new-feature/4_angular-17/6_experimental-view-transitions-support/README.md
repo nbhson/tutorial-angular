@@ -2,11 +2,13 @@
 
 ## Tổng quan
 
-Angular 17 tích hợp **View Transitions API** của browser vào Angular Router thông qua `withViewTransitions()`. Tính năng này cho phép tạo animated transitions mượt mà giữa các routes khi navigating, sử dụng native browser capabilities.
+Angular 17 tích hợp **View Transitions API** của browser vào Angular Router thông qua `withViewTransitions()`. Tính năng này cho phép tạo animated transitions mượt mà giữa các routes khi navigating, sử dụng native browser capabilities. Ví von: giống như hiệu ứng chuyển cảnh trong phim — cảnh cũ mờ dần, cảnh mới trượt vào, tất cả do trình duyệt lo.
 
 > Note version: trong v17 là experimental, từ v19/v20 là developer preview.
 
 View Transitions API là một Web Platform API mới, cho phép developers tạo smooth transitions khi thay đổi DOM — bao gồm cả SPA navigation.
+
+> **Tóm gọn 1 câu:** View Transitions cho phép chuyển trang mượt như chuyển cảnh phim, nhờ browser tự animate — vẫn experimental trong v17 nên dùng có cân nhắc.
 
 ## Cấu trúc files
 
@@ -43,18 +45,7 @@ View Transitions API là một Web Platform API mới, cho phép developers tạ
 
 Kích hoạt View Transitions API trong router:
 
-```ts
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter, withViewTransitions } from '@angular/router';
-import { routes } from './app.routes';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes, withViewTransitions()) // Kích hoạt view transitions (gộp 1 lần duy nhất)
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/01-src-app-app-config-ts-router-configuration.ts`](examples/01-src-app-app-config-ts-router-configuration.ts)
 
 > Alternative cho NgModule: `RouterModule.forRoot(routes, { enableViewTransitions: true })`.
 
@@ -66,65 +57,19 @@ export const appConfig: ApplicationConfig = {
 
 Hai routes demo: Photo List (trang chủ) và Photo Detail (chi tiết ảnh):
 
-```ts
-import { Routes } from '@angular/router';
-import { PhotoListComponent } from './components/photolist/photolist.component';
-import { PhotoDetailComponent } from './components/photodetail/photodetail.component';
-
-export const routes: Routes = [
-    {
-        path: '',
-        component: PhotoListComponent,
-        title: 'Photo list',
-    },
-    {
-        path: 'photos/:id',
-        component: PhotoDetailComponent,
-        title: 'Photo detail',
-    },
-];
-```
+> 📄 **Code ví dụ:** [`examples/02-src-app-app-routes-ts-route-definitions.ts`](examples/02-src-app-app-routes-ts-route-definitions.ts)
 
 ### `src/app/components/photolist/photolist.component.ts` — Photo List
 
 Component hiển thị danh sách ảnh thumbnail, mỗi ảnh có `viewTransitionName` để tạo transition effect:
 
-```ts
-import { Component, OnInit } from '@angular/core';
-import { PHOTO_LIST } from '../../constant/photo.constant';
-import { RouterLink } from '@angular/router';
-
-@Component({
-  selector: 'app-photolist',
-  templateUrl: './photolist.component.html',
-  styleUrls: ['./photolist.component.scss'],
-  standalone: true,
-  imports: [RouterLink],
-})
-export class PhotoListComponent implements OnInit {
-  photoList = PHOTO_LIST;
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-src-app-components-photolist-photolist-component-ts-photo.ts`](examples/03-src-app-components-photolist-photolist-component-ts-photo.ts)
 
 ### `src/app/components/photolist/photolist.component.html` — Photo List Template
 
 Sử dụng `viewTransitionName` CSS property để đánh dấu element cần transition:
 
-```html
-<h2>Photo list</h2>
-@for (photo of photoList; track photo.id) {
-  <div>
-    <a [routerLink]="['/photos/', photo.id]">
-      <img
-        width="300"
-        height="200"
-        [src]="photo.thumbnail"
-        [style.viewTransitionName]="'photo-id-' + photo.id"
-      />
-    </a>
-  </div>
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-src-app-components-photolist-photolist-component-html-photo.html`](examples/04-src-app-components-photolist-photolist-component-html-photo.html)
 
 **Giải thích:**
 - `[style.viewTransitionName]` — Gán unique name cho mỗi image để browser biết cần transition element nào
@@ -134,68 +79,21 @@ Sử dụng `viewTransitionName` CSS property để đánh dấu element cần t
 
 Component hiển thị chi tiết ảnh, sử dụng cùng `viewTransitionName` để tạo transition:
 
-```ts
-import { Component, inject, OnInit } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { PHOTO_LIST } from '../../constant/photo.constant';
-
-@Component({
-  selector: 'app-photodetail',
-  templateUrl: './photodetail.component.html',
-  styleUrls: ['./photodetail.component.scss'],
-  standalone: true,
-  imports: [RouterLink],
-})
-export class PhotoDetailComponent implements OnInit {
-  route = inject(ActivatedRoute);
-  photoId = this.route.snapshot.params['id'];
-  imageUrl = PHOTO_LIST.find((p) => p.id === Number(this.photoId))?.large;
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-src-app-components-photodetail-photodetail-component-ts-photo.ts`](examples/05-src-app-components-photodetail-photodetail-component-ts-photo.ts)
 
 ### `src/app/components/photodetail/photodetail.component.html` — Photo Detail Template
 
-```html
-<h2>Photo detail</h2>
-
-<img
-  width="600"
-  height="400"
-  [src]="imageUrl"
-  [style.viewTransitionName]="'photo-id-' + photoId"
-/>
-
-<footer>
-  Angular View Transition API demo -
-  <a routerLink="/">Home</a>
-</footer>
-```
+> 📄 **Code ví dụ:** [`examples/06-src-app-components-photodetail-photodetail-component-html-photo.html`](examples/06-src-app-components-photodetail-photodetail-component-html-photo.html)
 
 **Key point:** Cùng `viewTransitionName` value (`photo-id-100`) xuất hiện ở cả list và detail — browser tự động animate giữa hai element này.
 
 ### `src/app/constant/photo.constant.ts` — Photo Data
 
-```ts
-export const PHOTO_LIST = [
-    {
-      id: 100,
-      thumbnail: 'https://fastly.picsum.photos/id/100/300/200.jpg?...',
-      large: 'https://fastly.picsum.photos/id/100/600/400.jpg?...',
-    },
-    {
-      id: 101,
-      thumbnail: 'https://fastly.picsum.photos/id/101/300/200.jpg?...',
-      large: 'https://fastly.picsum.photos/id/101/600/400.jpg?...',
-    },
-    {
-      id: 102,
-      thumbnail: 'https://fastly.picsum.photos/id/102/300/200.jpg?...',
-      large: 'https://fastly.picsum.photos/id/102/600/400.jpg?...',
-    },
-];
-```
+> 📄 **Code ví dụ:** [`examples/07-src-app-constant-photo-constant-ts-photo-data.ts`](examples/07-src-app-constant-photo-constant-ts-photo-data.ts)
 
 ## Cách View Transitions hoạt động
+
+Mục này nói về trình tự diễn ra khi bạn click link giữa hai trang — đọc để hiểu browser "nhìn" gì mà biết phải animate cái nào.
 
 ```
 1. User click link trong Photo List
@@ -207,33 +105,25 @@ export const PHOTO_LIST = [
 5. Transition hoàn tất
 ```
 
+Ví von: `viewTransitionName` giống như thẻ tên đeo trên người — hai diễn viên ở hai cảnh khác nhau cùng đeo một thẻ tên, browser sẽ quay cận cảnh chuyển động của họ giữa hai cảnh.
+
+> **Tóm gọn 1 câu:** Browser match hai element trùng `viewTransitionName` ở hai route và tự animate giữa chúng.
+
 ## Custom View Transitions
 
-```ts
-provideRouter(routes, withViewTransitions({
-  onViewTransitionCreated: ({ transition, from, to }) => {
-    // Chạy trong injection context
-    console.log('Transition:', from, '->', to, transition);
-    // Có thể dùng skipTransition() cho fragment navigation / reduced-motion,
-    // hoặc document.startViewTransition tùy browser
-  },
-}))
-```
+Mục này nói về cách tự định nghĩa animation thay vì dùng mặc định của browser.
+
+> 📄 **Code ví dụ:** [`examples/08-custom-view-transitions.ts`](examples/08-custom-view-transitions.ts)
 
 ## CSS Custom Transitions
 
-```css
-/* Custom transition animations */
-::view-transition-old(photo-detail) {
-  animation: fade-out 300ms ease-in;
-}
+Mục này nói về cách tinh chỉnh animation bằng CSS thuần.
 
-::view-transition-new(photo-detail) {
-  animation: fade-in 300ms ease-out;
-}
-```
+> 📄 **Code ví dụ:** [`examples/09-css-custom-transitions.css`](examples/09-css-custom-transitions.css)
 
 ## Lưu ý quan trọng
+
+Mục này gom các giới hạn cần biết trước khi áp dụng.
 
 1. **Experimental trong v17** — API có thể thay đổi (developer preview từ v19/v20)
 2. **Browser support** — Chromium-based là chính, các browser khác progressive enhancement (không có transition nhưng vẫn navigate bình thường)
@@ -241,12 +131,11 @@ provideRouter(routes, withViewTransitions({
 4. **Fallback behavior** — Browser không hỗ trợ sẽ ignore transitions, vẫn hoạt động bình thường
 5. **Có `skipTransition()`** cho fragment navigation / reduced-motion
 
+> **Tóm gọn 1 câu:** Tính năng vẫn experimental, cần Chromium để thấy hiệu ứng, và mỗi element phải có `viewTransitionName` riêng — không support thì app vẫn chạy bình thường.
+
 ## Cách sử dụng
 
-```bash
-npm install
-ng serve
-```
+> 📄 **Code ví dụ:** [`examples/10-cach-su-dung.sh`](examples/10-cach-su-dung.sh)
 
 ## Tài liệu tham khảo
 

@@ -2,6 +2,8 @@
 
 ## Tổng quan
 
+Mục này giải thích WebMCP là gì và vì sao nó đáng chú ý dù vẫn experimental. Đọc để nắm được ý tưởng "đưa tay cho AI dùng ngay trong trình duyệt" trước khi xem API.
+
 WebMCP (Web Model Context Protocol) là một **web standard mới nổi (emerging)** cho phép ứng dụng web expose các tools có cấu trúc trực tiếp cho AI agents chạy ngay trong trình duyệt — không cần glue phía server.
 
 Thay vì để AI agent lái một UI phức tạp qua các tương tác DOM (điền form nhiều bước), ứng dụng đăng ký các tools có tên để agent gọi trực tiếp (ví dụ tool `registerUser` thay vì phải điền form từng bước).
@@ -10,9 +12,11 @@ Thay vì để AI agent lái một UI phức tạp qua các tương tác DOM (đ
 
 ## WebMCP dùng để làm gì trong Angular web?
 
+Mục này giải thích phần "Web" trong WebMCP khác gì MCP server quen thuộc, kèm 4 ứng dụng thực tế trong app Angular. Đọc để biết WebMCP giải được bài toán nào mà backend làm không được.
+
 ### MCP bình thường vs WebMCP
 
-Điểm mấu chốt nằm ở chữ **"Web"** trong **Web**MCP.
+Điểm mấu chốt nằm ở chữ **"Web"** trong **Web**MCP. Hãy hình dung MCP server như một trợ lý đứng ngoài cửa hàng — nó chỉ hỏi được nhân viên (backend). WebMCP thì cho trợ lý bước thẳng vào sàn bán hàng, tự xem quầy nào có gì và bấm máy POS luôn.
 
 **MCP (bạn đã biết):** gắn với **server**. AI agent gọi các tool nằm trên một server — đọc file, truy vấn DB, gọi API... Những thứ này **chỉ có ở phía backend**.
 
@@ -25,6 +29,10 @@ Thay vì để AI agent lái một UI phức tạp qua các tương tác DOM (đ
 | Hành động cập nhật UI trực tiếp | ❌ Server không làm được |
 | Session/login đang diễn ra trong trình duyệt | ❌ Server không biết |
 
+> **Cách đọc bảng này:** cột trái là dữ liệu/hành động chỉ tồn tại trong trình duyệt của người dùng, cột phải xác nhận server không chạm được tới — chính là "điểm sáng" WebMCP khai thác.
+
+> **Tóm gọn 1 câu:** MCP server lo việc phía backend, WebMCP lo phần mà server "mù": state, form, session đang sống trong trình duyệt.
+
 ### Ý tưởng tổng quát
 
 WebMCP biến Angular app thành nơi mà một AI trợ lý chạy ngay trong trang web có thể **vừa đọc state thật, vừa thao tác thật trên app** — như thể nó "chui vào" bên trong app vậy.
@@ -35,17 +43,7 @@ WebMCP biến Angular app thành nơi mà một AI trợ lý chạy ngay trong t
 
 App điều khiển nhiệt độ. Người dùng hỏi AI: *"Nhiệt độ đang bao nhiêu?"*
 
-```typescript
-declareExperimentalWebMcpTool({
-  name: 'get_temperature',
-  description: 'Đọc nhiệt độ hiện tại',
-  inputSchema: {type: 'object', properties: {}},
-  execute: () => ({
-    content: [{type: 'text', text: `Hiện tại ${this.temperature()}°C`}]
-    // ↑ đọc thẳng signal — AI trả lời ĐÚNG giá trị thật, không đoán
-  })
-});
-```
+> 📄 **Code ví dụ:** [`examples/01-1-ai-tro-ly-trong-app-biet-trang.ts`](examples/01-1-ai-tro-ly-trong-app-biet-trang.ts)
 
 → Không có WebMCP, AI trợ lý chỉ là một "cái hộp chat" treo ở góc màn hình, **không biết gì về app**. Có WebMCP, nó đọc được tận bên trong.
 
@@ -53,21 +51,7 @@ declareExperimentalWebMcpTool({
 
 Người dùng nói: *"Đặt nhiệt độ lên 25 độ giúp tôi"*
 
-```typescript
-declareExperimentalWebMcpTool({
-  name: 'set_temperature',
-  description: 'Đặt nhiệt độ mục tiêu',
-  inputSchema: {
-    type: 'object',
-    properties: { value: { type: 'number' } },
-    required: ['value']
-  },
-  execute: ({ value }) => {
-    this.temperature.set(value);  // ← cập nhật signal THẬT
-    return { content: [{type: 'text', text: 'Đã đặt thành công'}] };
-  }
-});
-```
+> 📄 **Code ví dụ:** [`examples/02-2-ai-thao-tac-that-tren-app-khong.ts`](examples/02-2-ai-thao-tac-that-tren-app-khong.ts)
 
 Vì `temperature` là signal, màn hình **tự động cập nhật lên 25°C** ngay lập tức. AI vừa trả lời vừa **làm thật việc** trong app.
 
@@ -75,18 +59,7 @@ Vì `temperature` là signal, màn hình **tự động cập nhật lên 25°C*
 
 Đây là ứng dụng "đắt giá" nhất và chỉ có ở Angular. Form Angular khai báo `experimentalWebMcpTool` là tự biến thành một tool:
 
-```typescript
-readonly userForm = form(this.model, (f) => {
-  required(f.firstName, {message: 'Thiếu tên'});
-  required(f.lastName, {message: 'Thiếu họ'});
-}, {
-  experimentalWebMcpTool: {
-    name: 'registerUser',
-    description: 'Đăng ký user mới'
-  },
-  submission: { action: async (v) => { /* gửi lên server */ } }
-});
-```
+> 📄 **Code ví dụ:** [`examples/03-3-ai-ien-gui-form-cho-nguoi-dung.ts`](examples/03-3-ai-ien-gui-form-cho-nguoi-dung.ts)
 
 Người dùng nói: *"Đăng ký giúp tôi, tên Alice"* → AI gọi `registerUser` → Angular **tự validate** → AI nhận lỗi "thiếu họ" → **tự sửa gọi lại** → hợp lệ → submit. Người dùng **không phải gõ form**.
 
@@ -96,20 +69,7 @@ Người dùng nói: *"Đăng ký giúp tôi, tên Alice"* → AI gọi `registe
 
 Admin dashboard có tool riêng chỉ hoạt động khi đang ở route đó:
 
-```typescript
-{
-  path: 'dashboard',
-  providers: [
-    provideExperimentalWebMcpTools([
-      {
-        name: 'exportDashboardReports',
-        description: 'Xuất báo cáo analytics',
-        execute: () => { /* gọi service xuất báo cáo */ }
-      }
-    ])
-  ]
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-4-tool-gan-voi-tung-route-dashboard-admin.ts`](examples/04-4-tool-gan-voi-tung-route-dashboard-admin.ts)
 
 → Kết hợp `withExperimentalAutoCleanupInjectors()`, khi rời khỏi dashboard, tools tự gỡ — AI không còn quyền gọi `exportDashboardReports` nữa.
 
@@ -119,7 +79,11 @@ Admin dashboard có tool riêng chỉ hoạt động khi đang ở route đó:
 
 Cái mà Angular mang lại so với MCP server thông thường: **DI + signals + Signal Forms** — tức là AI không chỉ "gọi API" mà còn thao tác đúng vào reactive state thật của giao diện.
 
+> **Tóm gọn 1 câu:** WebMCP cho phép AI agent "mượn tay" app Angular của bạn — đọc signal, điền form, gọi service trực tiếp — thay vì giả làm người dùng click từng nút.
+
 ## API Chính (đều experimental)
+
+Mục này liệt kê 4 API experimental để đăng ký tool ở các phạm vi khác nhau (app, service, form, route). Đọc để biết chức nào dùng ở đâu, chi tiết ví dụ nằm ở mục sau.
 
 | API | Import từ | Mô tả |
 |-----|-----------|-------|
@@ -128,23 +92,15 @@ Cái mà Angular mang lại so với MCP server thông thường: **DI + signals
 | `provideExperimentalWebMcpForms()` | `@angular/forms/signals` | Root provider bật tính năng implicit Signal Forms tools |
 | `withExperimentalAutoCleanupInjectors()` | `@angular/router` | Router feature cho route-scoped tools: tự động gỡ tools khi người dùng điều hướng khỏi route |
 
+> **Cách đọc bảng này:** chọn API theo phạm vi sống của tool — toàn app thì `provideExperimentalWebMcpTools`, theo service thì `declareExperimentalWebMcpTool`, implicit form thì `provideExperimentalWebMcpForms`, gắn route thì `withExperimentalAutoCleanupInjectors()`.
+
 ### Cấu trúc của một tool
+
+Mục này mô tả một tool gồm những field nào và các lưu ý khi viết `execute`. Đọc để biết Angular lo gì và bạn phải tự validate gì.
 
 Mỗi tool là một **object** gồm 4 field:
 
-```typescript
-{
-  name: 'greet',                        // tên tool duy nhất (bắt buộc unique)
-  description: 'Greets the agent.',     // mô tả cho AI agent biết khi nào nên gọi
-  inputSchema: {                        // JSON Schema mô tả tham số đầu vào
-    type: 'object',
-    properties: {}
-  },
-  execute: (args) => ({                 // callback xử lý khi agent gọi
-    content: [{ type: 'text', text: '...' }]
-  })
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-cau-truc-cua-mot-tool.ts`](examples/05-cau-truc-cua-mot-tool.ts)
 
 Điểm đáng chú ý:
 - `execute` được gọi **trong injection context** của Injector liên kết, nên bạn có thể gọi `inject(...)` bên trong nó
@@ -152,177 +108,41 @@ Mỗi tool là một **object** gồm 4 field:
 - `required: ['query']` loại bỏ `undefined` khỏi các tham số đó; `additionalProperties: false` giới hạn args object chỉ gồm các thuộc tính đã liệt kê
 - Angular **không tự xác thực** input của agent khớp schema — bạn phải validate ở runtime bên trong `execute`
 
+> **Tóm gọn 1 câu:** Một tool = object 4 field (tên, mô tả, inputSchema, execute) — Angular suy luận kiểu từ schema giúp bạn, nhưng validate runtime thì thuộc trách nhiệm của bạn.
+
 ## Ví dụ Code
+
+Mục này đi qua 6 cách đăng ký tool, từ app-level đến implicit tool sinh từ Signal Forms. Đọc theo thứ tự để thấy dần phạm vi đăng ký hẹp dần.
 
 ### Đăng ký tool ở App Level — `main.ts`
 
-```typescript
-import {Service, inject, provideExperimentalWebMcpTools} from '@angular/core';
-import {bootstrapApplication} from '@angular/platform-browser';
-import {AppRoot} from './app-root';
-
-@Service()
-class Greeter {
-  sayHello(): string {
-    return 'Hello agent!';
-  }
-}
-
-bootstrapApplication(AppRoot, {
-  providers: [
-    provideExperimentalWebMcpTools([
-      {
-        name: 'greet',
-        description: 'Greets the agent.',
-        inputSchema: {type: 'object', properties: {}},
-        execute: () => {
-          // Có thể inject dependencies bên trong execute
-          const greeter = inject(Greeter);
-
-          return {content: [{type: 'text', text: greeter.sayHello()}]};
-        },
-      },
-    ]),
-  ],
-});
-```
+> 📄 **Code ví dụ:** [`examples/06-ang-ky-tool-o-app-level-main-ts.ts`](examples/06-ang-ky-tool-o-app-level-main-ts.ts)
 
 ### Tool trong Route — `routes.ts`
 
 Tool được khai báo trên route sẽ có mặt trong phạm vi của route đó. Kết hợp `withExperimentalAutoCleanupInjectors()` để tools tự gỡ khi điều hướng khỏi route:
 
-```typescript
-import {provideExperimentalWebMcpTools} from '@angular/core';
-import {Routes} from '@angular/router';
+> 📄 **Code ví dụ:** [`examples/07-tool-trong-route-routes-ts.ts`](examples/07-tool-trong-route-routes-ts.ts)
 
-export const routes: Routes = [
-  {
-    path: 'dashboard',
-    loadComponent: () => import('./dashboard').then((m) => m.Dashboard),
-    providers: [
-      provideExperimentalWebMcpTools([
-        {
-          name: 'exportDashboardReports',
-          description: 'Exports the current dashboard analytics.',
-          inputSchema: {type: 'object', properties: {}},
-          execute: () => ({
-            content: [{type: 'text', text: 'Dashboard export successfully triggered.'}],
-          }),
-        },
-      ]),
-    ],
-  },
-];
-```
-
-```typescript
-// app.config.ts — bật auto-cleanup cho route tools
-import {provideRouter, withExperimentalAutoCleanupInjectors} from '@angular/router';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(routes, withExperimentalAutoCleanupInjectors()),
-    // ...
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/08-tool-trong-route-routes-ts.ts`](examples/08-tool-trong-route-routes-ts.ts)
 
 ### Tool trong Service — `counter.ts`
 
 Dùng `declareExperimentalWebMcpTool` trong constructor để tool gắn với vòng đời của service:
 
-```typescript
-import {Service, declareExperimentalWebMcpTool, signal, inject} from '@angular/core';
-
-@Service()
-export class Counter {
-  readonly count = signal(0);
-
-  constructor() {
-    declareExperimentalWebMcpTool({
-      name: 'getCounter',
-      description: 'Reads the global counter.',
-      inputSchema: {type: 'object', properties: {}},
-      execute: () => ({
-        content: [{type: 'text', text: `The count is: ${this.count()}.`}],
-      }),
-    });
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/09-tool-trong-service-counter-ts.ts`](examples/09-tool-trong-service-counter-ts.ts)
 
 ### Tool có tham số + validate runtime
 
 Với tool nhận input, khai báo `inputSchema` bằng JSON Schema và tự validate bên trong `execute`:
 
-```typescript
-provideExperimentalWebMcpTools([
-  {
-    name: 'searchCatalog',
-    description: 'Searches the product catalog.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        query: {type: 'string', description: 'Search keywords'},
-        maxResults: {type: 'number', description: 'Max number of results'},
-      },
-      required: ['query'],
-      additionalProperties: false,
-    },
-    execute: (args) => {
-      // Angular KHÔNG tự validate input — phải kiểm tra ở runtime
-      const {query, maxResults} = args as {query: string; maxResults?: number};
-
-      const results = searchProducts(query, maxResults ?? 10);
-      return {content: [{type: 'text', text: JSON.stringify(results)}]};
-    },
-  },
-]);
-```
+> 📄 **Code ví dụ:** [`examples/10-tool-co-tham-so-validate-runtime.ts`](examples/10-tool-co-tham-so-validate-runtime.ts)
 
 ### Implicit Tool từ Signal Forms — `user-registration.ts`
 
 Signal Forms có thể **tự sinh một WebMCP tool** từ model của form qua option `experimentalWebMcpTool`:
 
-```typescript
-import {Component, signal} from '@angular/core';
-import {form, required, minLength} from '@angular/forms/signals';
-
-@Component({
-  selector: 'app-user-registration',
-  templateUrl: './user-registration.html',
-})
-export class UserRegistration {
-  private readonly model = signal({
-    firstName: '',
-    lastName: '',
-    age: 0,
-    hobbies: ['Web Development'],
-  });
-
-  readonly userForm = form(
-    this.model,
-    (f) => {
-      required(f.firstName, {message: 'First name is mandatory.'});
-      required(f.lastName, {message: 'Last name is mandatory.'});
-    },
-    {
-      // Đăng ký implicit một WebMCP tool tên `registerUser`,
-      // các tham số được sinh ra từ `model`
-      experimentalWebMcpTool: {
-        name: 'registerUser',
-        description: 'Registers a new user.',
-      },
-      submission: {
-        action: async (formValue) => {
-          console.log('Submitting user:', formValue);
-          // ...
-        },
-      },
-    },
-  );
-}
-```
+> 📄 **Code ví dụ:** [`examples/11-implicit-tool-tu-signal-forms-user-registration-ts.ts`](examples/11-implicit-tool-tu-signal-forms-user-registration-ts.ts)
 
 Khi bật implicit tool này, Angular sẽ:
 
@@ -332,20 +152,25 @@ Khi bật implicit tool này, Angular sẽ:
 
 > ⚠️ Ràng buộc: giá trị khởi tạo phải cụ thể (`''`, `0`, `false` — không phải `null`/`undefined`), mảng phải không rỗng, và async validators không được kích hoạt (xử lý trong submission action).
 
+> **Tóm gọn 1 câu:** Implicit tool biến form Signal Forms thành một tool AI gọi được — schema tự sinh từ giá trị khởi tạo, validation và submission cũng kết nối sẵn để AI tự sửa lỗi.
+
 ## Lưu Ý Quan Trọng (Best Practices)
+
+Mục này gom 3 quy tắc tránh "sập hầm" khi dùng WebMCP: trùng tên tool, quên validate, và cách test. Đọc kỹ trước khi thử lên app thật.
 
 1. **Tránh trùng tên tool**: WebMCP yêu cầu tên tool duy nhất — "sẽ ném lỗi nếu cùng một tên tool được đăng ký nhiều lần". Ưu tiên đăng ký ở app providers, route providers hoặc root services; chỉ đặt tools trên component (kể cả implicit form tools) nếu component đó render nhiều nhất một lần
 2. **Validate input**: Angular không ngầm xác thực input theo schema — hãy validate ở runtime bên trong `execute`
 3. **Testing**: dùng mock như `@mcp-b/webmcp-polyfill` cho unit tests
 
+> **Tóm gọn 1 câu:** Ba nguyên tắc vàng: tên tool phải duy nhất, tự validate input trong `execute`, và test bằng polyfill mock.
+
 ## Chạy Demo Project
+
+Mục này hướng dẫn chạy app demo "Smart Thermostat" có sẵn trong thư mục. Đọc để xem từng loại tool hoạt động thật và kiểm chứng auto-cleanup.
 
 Thư mục này là một **Angular 22 app hoàn chỉnh** (`4_webmcp/`) demo tất cả các trường hợp trên.
 
-```bash
-npm install
-npm start        # mở http://localhost:4200
-```
+> 📄 **Code ví dụ:** [`examples/12-chay-demo-project.sh`](examples/12-chay-demo-project.sh)
 
 App demo "Smart Thermostat" gồm:
 
@@ -355,6 +180,8 @@ App demo "Smart Thermostat" gồm:
 | Home — form | `registerUser` | Implicit tool tự sinh từ Signal Forms qua `experimentalWebMcpTool`; JSON schema suy luận từ model, kết nối validation + submission |
 | Dashboard | `exportDashboardReports` | Route-scoped tool trong `providers` của route; tự gỡ khi rời route nhờ `withExperimentalAutoCleanupInjectors()` |
 | App level | `greet` | Đăng ký trong `main.ts` qua `provideExperimentalWebMcpTools` |
+
+> **Cách đọc bảng này:** mỗi dòng là một màn hình trong demo — cột Tool đăng ký cho biết AI gọi được gì, cột Cách hoạt động chỉ ra API nào đăng ký nó và sống ở phạm vi nào.
 
 **Cấu trúc file:**
 
@@ -371,24 +198,11 @@ src/
 
 **Test với mock WebMCP client**: Trình duyệt thường chưa có `navigator.modelContext`, nên tools sẽ không đăng ký trong dev. Để kiểm chứng vòng đời tool (register → auto-cleanup), inject một mock vào `navigator.modelContext` trước khi app boot:
 
-```javascript
-// Dán vào DevTools console TRƯỚC khi load app (hoặc qua init script)
-const tools = [];
-navigator.modelContext = {
-  registerTool: (tool, { signal }) => {
-    tools.push(tool.name);
-    console.log('WebMCP registered:', tool.name);
-    signal.addEventListener('abort', () => {
-      const i = tools.indexOf(tool.name);
-      if (i !== -1) tools.splice(i, 1);
-      console.log('WebMCP unregistered (auto-cleanup):', tool.name);
-    });
-    return Promise.resolve();
-  },
-};
-```
+> 📄 **Code ví dụ:** [`examples/13-chay-demo-project.js`](examples/13-chay-demo-project.js)
 
 Rồi mở `http://localhost:4200/` — console sẽ liệt kê `greet`, `get_temperature`, `set_temperature`, `registerUser`. Vào `/dashboard` thấy thêm `exportDashboardReports`; quay lại Home thấy nó bị gỡ (auto-cleanup).
+
+> **Tóm gọn 1 câu:** Chạy demo là thấy trọn vòng đời tool: đăng ký ở nhiều phạm vi, console liệt kê đủ 4 tool, và rời `/dashboard` là tool tự gỡ.
 
 ## Tham khảo
 - [Angular WebMCP — Official Docs](https://angular.dev/ai/webmcp)

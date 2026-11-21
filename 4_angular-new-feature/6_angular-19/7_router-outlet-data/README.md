@@ -4,120 +4,48 @@
 
 `RouterOutletData` là input mới trên `RouterOutlet` trong Angular 19, cho phép parent component **truyền data reactive (Signal)** xuống child components thông qua router outlet. Child component inject `ROUTER_OUTLET_DATA` token để nhận data.
 
+Hãy hình dung: trước đây parent muốn nhắn gì cho child "ở trọ" trong `<router-outlet>` thì phải gửi qua bưu điện (shared service) — tốn kém và dễ thất lạc. Giờ parent chỉ cần treo tấm bảng `[routerOutletData]` ngay cửa phòng, child vào là inject token đọc được ngay.
+
 ## Vấn đề giải quyết
+
+Mục này kể lại cách "gửi thư" cũ giữa parent và routed child — và vì sao nó rắc rối.
 
 Trước Angular 19, truyền data từ parent → child qua router outlet rất hạn chế:
 - Phải dùng shared service + signals/subjects
 - Phased parameters không linh hoạt
 - Không có cách direct từ outlet → child
 
-```ts
-// ❌ Cách cũ — phải dùng shared service
-@Injectable({ providedIn: 'root' })
-export class SharedDataService {
-  data = signal<FighterList>({ ids: [], isSith: false });
-}
+> 📄 **Code ví dụ:** [`examples/01-van-e-giai-quyet.ts`](examples/01-van-e-giai-quyet.ts)
 
-// Parent set data
-this.shared.data.set(fighterIds);
+> 📄 **Code ví dụ:** [`examples/02-van-e-giai-quyet.ts`](examples/02-van-e-giai-quyet.ts)
 
-// Child inject service
-constructor(private shared: SharedDataService) {}
-```
-
-```ts
-// ✅ Cách mới — RouterOutletData
-// Parent
-<router-outlet [routerOutletData]="fighterIds()" />
-
-// Child
-readonly data = inject(ROUTER_OUTLET_DATA);
-```
+> **Tóm gọn 1 câu:** `RouterOutletData` thay "bưu điện" shared service bằng một input binding duy nhất trên `<router-outlet>`.
 
 ## Cú pháp
 
 ### Parent Component
 
-```html
-<router-outlet [routerOutletData]="dataSignal()" />
-```
+> 📄 **Code ví dụ:** [`examples/03-parent-component.html`](examples/03-parent-component.html)
 
-```ts
-@Component({...})
-export class ParentComponent {
-  data = signal<MyType>({ ... });
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-parent-component.ts`](examples/04-parent-component.ts)
 
 ### Child Component (routed through outlet)
 
-```ts
-import { Component, inject, Signal } from '@angular/core';
-import { ROUTER_OUTLET_DATA } from '@angular/router';
-
-@Component({...})
-export class ChildComponent {
-  // Ép kiểu as Signal — khi outlet cha không set [routerOutletData],
-  // ROUTER_OUTLET_DATA sẽ là null/undefined nên cần xử lý fallback
-  readonly routerOutletData = inject(ROUTER_OUTLET_DATA) as Signal<MyType>;
-  // Hoặc an toàn hơn khi data có thể unset:
-  // readonly routerOutletData = inject(ROUTER_OUTLET_DATA, { optional: true }) as Signal<MyType | undefined> | null;
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-child-component-routed-through-outlet.ts`](examples/05-child-component-routed-through-outlet.ts)
 
 ## Files trong project
 
 ### `src/app/app.component.ts` — Parent component
 
-```ts
-import { Component, computed, signal } from '@angular/core';
-import { FighterList } from './interfaces/fighter-list.interface';
-import { FormsModule } from '@angular/forms';
-
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html',
-  imports: [RouterOutlet, FormsModule]
-})
-export class AppComponent {
-  allegiance = signal('jedi');
-
-  fighterIds = computed<FighterList>(() => {
-    if (this.allegiance() === 'jedi') {
-      return { ids: [1, 10, 20, 51, 52, 53, 32], isSith: false };
-    }
-    return { ids: [4, 44, 21, 67], isSith: true };
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-src-app-app-component-ts-parent-component.ts`](examples/06-src-app-app-component-ts-parent-component.ts)
 
 ### `src/app/app.component.html` — Template
 
-```html
-<div>
-  Select your allegiance:<br/>
-  <input type="radio" id="jedi" value="jedi" [(ngModel)]="allegiance">
-  <label for="jedi">Jedi</label><br/>
-  <input type="radio" id="sith" value="sith" [(ngModel)]="allegiance">
-  <label for="sith">Sith</label><br/>
-</div>
-
-<hr>
-Selected allegiance: {{ allegiance() }}
-<hr>
-
-<!-- Data truyền xuống child qua outlet -->
-<router-outlet [routerOutletData]="fighterIds()" />
-```
+> 📄 **Code ví dụ:** [`examples/07-src-app-app-component-html-template.html`](examples/07-src-app-app-component-html-template.html)
 
 ### `src/app/interfaces/fighter-list.interface.ts`
 
-```ts
-export interface FighterList {
-  ids: number[];
-  isSith: boolean;
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-src-app-interfaces-fighter-list-interface-ts.ts`](examples/08-src-app-interfaces-fighter-list-interface-ts.ts)
 
 ## Flow diagram
 
@@ -148,6 +76,8 @@ Child component inject() → nhận Signal data
 | **No shared service** | Không cần Injectable service để share data |
 | **Unset behavior** | Nếu parent không bind `[routerOutletData]`, `ROUTER_OUTLET_DATA` là `null`/`undefined` — child cần check hoặc dùng `optional: true` |
 
+> **Cách đọc bảng này:** mỗi dòng là một tính chất của cơ chế truyền data mới; dòng đầu (Signal-based) là điểm cốt lõi, dòng cuối (Unset behavior) là cái bẫy thường gặp khi parent quên bind.
+
 ## So sánh với approaches khác
 
 | Feature | Shared Service | @Input | RouterOutletData |
@@ -158,12 +88,16 @@ Child component inject() → nhận Signal data
 | Boilerplate | Service + inject | @Input binding | 1 line |
 | Across routes | ✅ | ❌ | ✅ |
 
+> **Cách đọc bảng này:** mỗi dòng là một tiêu chí, ba cột là ba cách truyền data; đọc ngang để thấy `RouterOutletData` thắng ở cột nào (coupling lỏng, 1 dòng code, chạy được across routes).
+
 ## Khi nào dùng RouterOutletData?
 
 - **Layout data** cần truyền xuống routed components
 - **Dashboard** với sidebar selections affects main content
 - **Wizard/stepper** — parent control thay đổi data cho steps
 - **Multi-view** components cần shared context
+
+> **Tóm gọn 1 câu:** Khi parent cần đẩy data reactive xuống component sống trong router outlet — dùng `[routerOutletData]`, khỏi tạo service trung gian.
 
 ## Reference
 

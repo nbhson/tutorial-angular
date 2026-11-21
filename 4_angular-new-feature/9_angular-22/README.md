@@ -5,9 +5,13 @@ v21: 19/11/2025 (Stable) · v22: 03/06/2026 (Stable)
 
 ## Tổng quan
 
-Angular 22 chuyển một số tính năng thử nghiệm (experimental) từ v21 sang trạng thái ổn định (stable) và siết chặt framework xoay quanh signals, zoneless change detection và các form type-safe. Bản phát hành này ít API hoàn toàn mới, tập trung thay vào việc nâng cấp những gì developers đã áp dụng phía sau các cờ `provideExperimental*`.
+Mục này vẽ bức tranh chung Angular 22 trước khi đi vào từng feature. Đọc để biết điểm nhấn của bản này là "ổn định hóa" chứ không phải "bày API mới loạn xạ".
+
+Angular 22 chuyển một số tính năng thử nghiệm (experimental) từ v21 sang trạng thái ổn định (stable) và siết chặt framework xoay quanh signals, zoneless change detection và các form type-safe. Bản phát hành này ít API hoàn toàn mới, tập trung thay vào việc nâng cấp những gì developers đã áp dụng phía sau các cờ `provideExperimental*`. Ví von: v22 không xây nhà mới mà hoàn thiện nội thất — đóng nốt các cửa experimental đang hé.
 
 ## Tính năng chính
+
+Mục này liệt kê 13 thay đổi đáng chú ý của v22, mỗi mục một đoạn tóm tắt kèm link tới README chi tiết. Đọc để nắm nhanh trước khi chọn feature nào cần tìm hiểu sâu.
 
 ### 1. OnPush Là Mặc Định Mới
 Các component mới mặc định dùng `ChangeDetectionStrategy.OnPush`. Angular giới thiệu `ChangeDetectionStrategy.Eager` cho hành vi "check always" cũ. Một bộ migration tự động đánh dấu các component hiện có cần chú ý.
@@ -67,31 +71,22 @@ Theo changelog thật: inlay hints trong template, Document Symbols cho template
 ### 12. HttpClient: `FetchBackend` Thành Default
 `FetchBackend` thay `HttpXhrBackend` làm default `HttpBackend`. `withFetch()` nay deprecated (xóa an toàn). Muốn giữ upload progress thì dùng `provideHttpClient(withXhr())` vì Fetch không hỗ trợ upload progress. Option `reportProgress` deprecated, tách thành `reportUploadProgress` / `reportDownloadProgress`.
 
-```typescript
-// v22: không cần withFetch() nữa — Fetch đã là default
-provideHttpClient();
-
-// Muốn giữ hành vi cũ (upload progress):
-provideHttpClient(withXhr());
-```
+> 📄 **Code ví dụ:** [`examples/01-12-httpclient-fetchbackend-thanh-default.ts`](examples/01-12-httpclient-fetchbackend-thanh-default.ts)
 
 📄 [Chi tiết →](12_fetch-backend-default/README.md)
 
 ### 13. Router: Navigation API + `withComponentInputBinding` Options
 `withComponentInputBinding()` nhận thêm param `options`: `{ queryParams, unmatchedInputBehavior }`. Tắt bind queryParams khi tự quản lý query riêng; `unmatchedInputBehavior: 'undefinedIfStale'` tránh set `undefined` cho inputs chưa từng có trong router data.
 
-```typescript
-provideRouter(routes,
-  withComponentInputBinding({ queryParams: false }),
-);
-provideRouter(routes,
-  withComponentInputBinding({ unmatchedInputBehavior: 'undefinedIfStale' }),
-);
-```
+> 📄 **Code ví dụ:** [`examples/02-13-router-navigation-api-withcomponentinputbinding-options.ts`](examples/02-13-router-navigation-api-withcomponentinputbinding-options.ts)
 
 📄 [Chi tiết →](13_router-input-binding-options/README.md) · [Params inheritance →](6_router-params-inheritance/README.md)
 
+> **Tóm gọn 1 câu:** 13 mục trên có thể gộp thành một câu: v22 stable hóa signals/forms/resource, mặc định hóa OnPush + Fetch, và mở rộng router, compiler, DevTools, bảo mật quanh đó.
+
 ## Bảng Tổng Kết
+
+Mục này gom 13 thay đổi vào một bảng để đối chiếu nhanh trạng thái (stable / experimental / mới). Đọc bảng này trước, rồi chọn hàng nào cần thì quay lên đọc mục chi tiết tương ứng.
 
 | Tính năng | Trạng thái | Thay đổi chính |
 |---------|--------|------------|
@@ -109,13 +104,21 @@ provideRouter(routes,
 | FetchBackend | ✅ Default (v22) | `withFetch` deprecated; `reportUpload/DownloadProgress` |
 | Router input binding | ✅ Mới options | `queryParams`, `unmatchedInputBehavior` |
 
+> **Cách đọc bảng này:** đọc theo cột Trạng thái trước — hàng ✅ Stable nghĩa là dùng thoải mái production, hàng ⚠️ Experimental nghĩa là cứ thử nghiệm nhưng đừng đưa lên hệ thống thật.
+
+> **Tóm gọn 1 câu:** Nhìn bảng là thấy ngay hình dạng của v22: gần hết các hàng đều ✅ — bản stable hóa, chỉ còn WebMCP là experimental.
+
 ## Bài Học Chính
+
+Mục này rút ra 5 bài học để bạn nhớ được tinh thần của v22 mà không cần nhớ từng API. Đọc để hiểu Angular đang đi về đâu.
 
 1. **Ổn định hơn là mới lạ** — Angular 22 nâng cấp các tính năng experimental lên stable
 2. **Kiến trúc signal-first** — Mọi API mới đều dựa trên signals
 3. **Type safety ở khắp nơi** — Mặc định chặt chẽ hơn giúp phát hiện lỗi lúc compile
 4. **Trải nghiệm developer** — Template comments, DevTools tốt hơn, mẫu service đơn giản hơn
 5. **Bảo mật theo mặc định** — Sanitization chặt chẽ hơn khuyến khích code an toàn
+
+> **Tóm gọn 1 câu:** Angular 22 như đợt "kiểm kê và siết nẹp": signals làm xương sống, mọi thứ stable hóa, an toàn và type-safe hơn theo mặc định.
 
 ## Tham khảo
 - [Angular 22: Key Features and Changes](https://angular.love/angular-22-key-features-and-changes)

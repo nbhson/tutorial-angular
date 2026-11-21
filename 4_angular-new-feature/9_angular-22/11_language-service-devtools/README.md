@@ -1,9 +1,14 @@
 # Language Service và DevTools
 
 ## Tổng quan
-Angular 22 mang đến đúng 3 feat language-service/defer theo changelog — không có "signal graph visualization" hay "component profiler" như bản cũ mô tả (nội dung đó đã xóa). Trọng tâm là code intelligence trong template và cấu hình `@defer on idle`.
+
+Mục này nói về 3 cải thiện tool hỗ trợ dev trong IDE. Đọc để biết editor của bạn giờ hiểu template Angular sâu hơn cỡ nào.
+
+Angular 22 mang đến đúng 3 feat language-service/defer theo changelog — không có "signal graph visualization" hay "component profiler" như bản cũ mô tả (nội dung đó đã xóa). Trọng tâm là code intelligence trong template và cấu hình `@defer on idle`. Ví von: Language Service là "trợ lý ngồi cạnh bạn trong IDE" — v22 huấn luyện trợ lý này đọc hiểu template tốt hơn, thay vì chỉ hiểu file TypeScript.
 
 ## Tính năng chính (theo changelog thật)
+
+Mục này tách 3 feat chính kèm các mục core liên quan. Đọc để biết mỗi feat cho ra trải nghiệm gì trong editor.
 
 - **Template inlay hints**: `add angular template inlay hints support` — gợi ý inline trong template
 - **Document Symbols cho templates**: `add Document Symbols support for Angular templates` — outline/breadcrumb/navigate trong IDE
@@ -15,55 +20,15 @@ Angular 22 mang đến đúng 3 feat language-service/defer theo changelog — k
 
 ### Inlay hints trong template
 
-```typescript
-// IDE hiện inlay hints cho signals/pipes trong template — bật trong VS Code settings
-@Component({
-  selector: 'app-demo',
-  template: `
-    {{ count() }}
-    {{ amount | currency:'USD':'symbol' }}
-  `
-})
-export class DemoComponent {
-  count = signal(0);
-  amount = signal(100);
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-inlay-hints-trong-template.ts`](examples/01-inlay-hints-trong-template.ts)
 
 ### Document Symbols — outline template
 
-```typescript
-// Nhờ Document Symbols, Ctrl+Shift+O trong file template hiện outline:
-// DemoComponent > template > @if (isVisible) > @for (row of rows)
-// Click để nhảy tới block tương ứng, breadcrumb điều hướng chính xác.
-@Component({
-  selector: 'app-diagnostics',
-  template: `
-    @if (isVisible()) {
-      <p>Nội dung hiển thị</p>
-    }
-  `
-})
-export class DiagnosticsComponent {
-  isVisible = signal(true);
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-document-symbols-outline-template.ts`](examples/02-document-symbols-outline-template.ts)
 
 ### Idle timeout cho `@defer`
 
-```typescript
-@Component({
-  selector: 'app-defer-demo',
-  template: `
-    @defer (on idle; on idle(timeout: 5s)) {
-      <app-heavy-chart />
-    } @placeholder {
-      <p>Đang chờ idle...</p>
-    }
-  `
-})
-export class DeferDemoComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/03-idle-timeout-cho-defer.ts`](examples/03-idle-timeout-cho-defer.ts)
 
 > ℹ️ Nếu dùng `prefetch` mà không có main `on idle`/trigger chính, compiler-cli v22 cảnh báo `prefetch without main defer trigger`. Tùy biến sâu hơn qua `IdleService` + `IdleRequestOptions` / `provideIdle...`.
 
@@ -76,21 +41,17 @@ export class DeferDemoComponent {}
 | **Idle timeout defer** | ✅ `Add support for idle timeout in defer blocks` |
 | **`@Input` with transforms** | ✅ Language-service hiểu transform |
 
+> **Cách đọc bảng này:** mỗi dòng là một tính năng mới trong IDE — cột Tính năng nói bạn nhận được gì khi code, cột Changelog trích mục tương ứng để đối chiếu release notes.
+
+> **Tóm gọn 1 câu:** IDE giờ "thông thái" hơn với template: inlay hints hiện inline, outline template điều hướng được, và `@defer on idle` có timeout cấu hình được.
+
 ## Thiết Lập
 
-```bash
-# Cài Angular Language Service trong VS Code
-code --install-extension Angular.ng-template
-```
+Mục này cho biết cần bật/cấu hình gì để các tính năng trên hoạt động. Đọc để biết cách lấy tham chiếu cấu hình mẫu.
 
-```json
-// Bật strict mode trong tsconfig.json (migration v22 có thể tự thêm strictTemplates khi ng update)
-{
-  "angularCompilerOptions": {
-    "strictTemplates": true
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-thiet-lap.sh`](examples/04-thiet-lap.sh)
+
+> 📄 **Code ví dụ:** [`examples/05-thiet-lap.json`](examples/05-thiet-lap.json)
 
 ## Tham khảo
 - [Angular v22 changelog — language-service: inlay hints, Document Symbols, idle timeout defer](https://github.com/angular/angular/releases/tag/v22.0.0)

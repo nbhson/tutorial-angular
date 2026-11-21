@@ -1,0 +1,11 @@
+<!-- index.html -->
+<div ng-app="app" ng-controller="CalcCtrl">
+  <input type="number" ng-model="price" />
+  <input type="number" ng-model="qty" />
+
+  <!-- Sai: price + qty la string + string neu ng-model tra ve string -->
+  <p>Tổng: {{ calcTotal() }}</p>
+
+  <!-- Dung: convert ngay trong controller -->
+  <p>Tổng (format): {{ total | number }}</p>
+</div>

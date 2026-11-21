@@ -1,0 +1,5 @@
+// angular.json (rút gọn)
+{ "projects": { "my-app": { "i18n": {
+  "sourceLocale": "en",
+  "locales": { "vi": "src/locale/messages.vi.xlf" }
+}}}}

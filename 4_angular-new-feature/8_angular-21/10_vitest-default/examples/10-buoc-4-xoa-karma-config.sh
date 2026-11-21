@@ -1,0 +1,1 @@
+rm karma.conf.js

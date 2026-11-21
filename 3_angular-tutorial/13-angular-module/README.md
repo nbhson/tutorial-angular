@@ -11,9 +11,11 @@
 
 ## Khoi niem coi loi
 
+Mục này nói về hai "thế giới" tổ chức code trong Angular: thế giới NgModule cũ và thế giới standalone hiện tại. Đọc để hiểu vì sao app mới không còn `app.module.ts`.
+
 ### NgModule la gi?
 
-`NgModule` (`@NgModule`) la co che to chuc code tu Angular 2 den v14. Moi NgModule la mot "container" khai bao:
+`NgModule` (`@NgModule`) la co che to chuc code tu Angular 2 den v14. Moi NgModule la mot "container" khai bao. Ví von: NgModule giống như một "hộp khai báo hải quan" — bên trong có gì (declarations), cho phép gì vào (imports), khai gì riêng tư (providers), cho ai mượn gì (exports), và cửa chính mở từ đâu (bootstrap).
 
 - `declarations`: cac component/directive/pipe thuoc module nay.
 - `imports`: cac module khac (hoac standalone components tu v14) ma template can dung.
@@ -21,158 +23,53 @@
 - `exports`: nhung gi trong `declarations` duoc cho phep module khac dung.
 - `bootstrap`: component root (chi co o AppModule).
 
-```ts
-// app.module.ts — kieu cu (v2..v14)
-import { NgModule } from '@angular/core';
-import { BrowserModule } from '@angular/platform-browser';
-import { AppComponent } from './app.component';
+> 📄 **Code ví dụ:** [`examples/01-ngmodule-la-gi.ts`](examples/01-ngmodule-la-gi.ts)
 
-@NgModule({
-  declarations: [AppComponent],
-  imports: [BrowserModule],
-  providers: [],
-  bootstrap: [AppComponent],
-})
-export class AppModule {}
-```
+> **Tóm gọn 1 câu:** NgModule là "hộp khai báo" gom component, import, provider lại một chỗ — cách tổ chức chuẩn của Angular từ 2 đến v14.
 
 ### Standalone components — cach hien dai
 
-Tu v14 (preview) va v17 (mac dinh), moi component tao boi CLI la standalone. Standalone component tu khai bao dependencies cua minh trong `imports`, khong can NgModule trung gian.
+Tu v14 (preview) va v17 (mac dinh), moi component tao boi CLI la standalone. Standalone component tu khai bao dependencies cua minh trong `imports`, khong can NgModule trung gian. Ví von: nếu NgModule là chung cư có ban quản lý đứng ra khai báo hộ, thì standalone component là nhà riêng — mỗi nhà tự lo giấy tờ của mình, khỏi cần trung gian.
 
-```ts
-// app.component.ts — standalone (v17+)
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+> 📄 **Code ví dụ:** [`examples/02-standalone-components-cach-hien-dai.ts`](examples/02-standalone-components-cach-hien-dai.ts)
 
-@Component({
-  selector: 'app-root',
-  standalone: true, // tu v19 khong can viet nua — la mac dinh
-  imports: [RouterOutlet],
-  template: `<router-outlet />`,
-})
-export class AppComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/03-standalone-components-cach-hien-dai.ts`](examples/03-standalone-components-cach-hien-dai.ts)
 
-```ts
-// app.config.ts — thay the AppModule
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
-import { routes } from './app.routes';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes),
-    provideHttpClient(),
-  ],
-};
-```
+> **Tóm gọn 1 câu:** Từ v17 mọi component mới đều standalone — tự khai báo `imports` của mình, không cần ban quản lý NgModule nữa.
 
 ## Vi du chi tiet
+
+Mục này đi qua 5 ví dụ: đối chiếu NgModule ↔ standalone, lazy loading hai thế giới, provider scope, quy trình migrate bằng schematic, và những trường hợp vẫn còn cần NgModule.
 
 ### 1. Doi chieu NgModule <-> standalone
 
 Giao dien NgModule kinh dien:
 
-```ts
-// shared.module.ts — kieu cu
-import { NgModule } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { UserCardComponent } from './user-card.component';
-import { HighlightDirective } from './highlight.directive';
-import { TruncatePipe } from './truncate.pipe';
-
-@NgModule({
-  declarations: [UserCardComponent, HighlightDirective, TruncatePipe],
-  imports: [CommonModule],
-  exports: [UserCardComponent, HighlightDirective, TruncatePipe],
-})
-export class SharedModule {}
-```
+> 📄 **Code ví dụ:** [`examples/04-1-doi-chieu-ngmodule-standalone.ts`](examples/04-1-doi-chieu-ngmodule-standalone.ts)
 
 Tuong duong standalone: moi item tu import nhung gi no can.
 
-```ts
-// user-card.component.ts — standalone, tu khai bao dependencies
-import { Component } from '@angular/core';
-import { TruncatePipe } from './truncate.pipe';
-
-@Component({
-  selector: 'app-user-card',
-  standalone: true,
-  imports: [TruncatePipe], // pipe duoc khai bao truc tiep
-  template: `<p [appHighlight]>{{ user.bio | truncate:80 }}</p>`,
-})
-export class UserCardComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/05-1-doi-chieu-ngmodule-standalone.ts`](examples/05-1-doi-chieu-ngmodule-standalone.ts)
 
 Nhu vay, thay vi mot "SharedModule" lon, ban co tap cac standalone piece va import chinh xac cai nao can.
 
 ### 2. Lazy loading trong 2 the gioi
 
-```ts
-// Kieu NgModule cu — loadChildren tra ve module
-const routes: Routes = [
-  {
-    path: 'admin',
-    loadChildren: () => import('./admin/admin.module').then(m => m.AdminModule),
-  },
-];
-```
+> 📄 **Code ví dụ:** [`examples/06-2-lazy-loading-trong-2-the-gioi.ts`](examples/06-2-lazy-loading-trong-2-the-gioi.ts)
 
-```ts
-// Standalone — loadChildren tra ve file routes
-// app.routes.ts
-import { Routes } from '@angular/router';
-
-export const routes: Routes = [
-  {
-    path: 'admin',
-    loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES),
-  },
-];
-
-// admin/admin.routes.ts
-import { Routes } from '@angular/router';
-import { AdminDashboard } from './admin-dashboard.component';
-
-export const ADMIN_ROUTES: Routes = [
-  { path: '', component: AdminDashboard },
-];
-```
+> 📄 **Code ví dụ:** [`examples/07-2-lazy-loading-trong-2-the-gioi.ts`](examples/07-2-lazy-loading-trong-2-the-gioi.ts)
 
 ### 3. Providers va InjectionScope
 
 Trong the gioi NgModule, `providers` tren module tao instance rieng cho lazy module. Trong the gioi standalone, cung co che voi `provideRouter(...)` trong `loadChildren` route:
 
-```ts
-// admin.routes.ts — provider chi ton tai trong lazy subtree
-export const ADMIN_ROUTES: Routes = [
-  {
-    path: '',
-    providers: [AdminCacheService], // envInjector rieng cho subtree nay
-    children: [
-      { path: '', component: AdminDashboard },
-    ],
-  },
-];
-```
+> 📄 **Code ví dụ:** [`examples/08-3-providers-va-injectionscope.ts`](examples/08-3-providers-va-injectionscope.ts)
 
 ### 4. Migrate NgModule -> standalone
 
 Angular CLI co schematic ho tro:
 
-```bash
-# Buoc 1: convert components sang standalone
-ng generate @angular/core:standalone
-
-# Cac lua chon trong schematic:
-# 1. Convert all components, directives, pipes to standalone
-# 2. Remove unnecessary NgModules
-# 3. Bootstrap the application using standalone APIs
-```
+> 📄 **Code ví dụ:** [`examples/09-4-migrate-ngmodule-standalone.sh`](examples/09-4-migrate-ngmodule-standalone.sh)
 
 Quy trinh dien hinh:
 
@@ -181,17 +78,7 @@ Quy trinh dien hinh:
 3. Chay lan 3 -> `main.ts` dung `bootstrapApplication(AppComponent, appConfig)`.
 4. Chay test + build de verify.
 
-```ts
-// main.ts truoc
-platformBrowserDynamic().bootstrapModule(AppModule).catch(err => console.error(err));
-
-// main.ts sau
-import { bootstrapApplication } from '@angular/platform-browser';
-import { AppComponent } from './app/app.component';
-import { appConfig } from './app/app.config';
-
-bootstrapApplication(AppComponent, appConfig).catch(err => console.error(err));
-```
+> 📄 **Code ví dụ:** [`examples/10-4-migrate-ngmodule-standalone.ts`](examples/10-4-migrate-ngmodule-standalone.ts)
 
 ### 5. Khi nao van con can NgModule?
 
@@ -201,14 +88,7 @@ bootstrapApplication(AppComponent, appConfig).catch(err => console.error(err));
 
 Trong truong hop do, standalone component van co the import NgModule:
 
-```ts
-@Component({
-  standalone: true,
-  imports: [LegacyButtonModule], // import NgModule vao standalone component
-  template: `<legacy-button>Click</legacy-button>`,
-})
-export class MyComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/11-5-khi-nao-van-con-can-ngmodule.ts`](examples/11-5-khi-nao-van-con-can-ngmodule.ts)
 
 ## So sanh Angular vs React
 
@@ -221,27 +101,15 @@ export class MyComponent {}
 | Scope service | DI injector + `providers` | Context API / store library |
 | Entry point | `main.ts` + `bootstrapApplication` | `main.tsx` + `createRoot` |
 
+> **Cách đọc bảng này:** mỗi dòng là một khía cạnh tổ chức app (khai báo dependency, config global, lazy loading...); so ngang để thấy React không có bước "khai báo" mà Angular standalone đang tiến về gần đó.
+
 **React equivalent cho "module"**:
 
-```tsx
-// React: khong co NgModule — moi file la mot ES module
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import App from './App';
-
-const queryClient = new QueryClient();
-
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
-  </StrictMode>
-);
-```
+> 📄 **Code ví dụ:** [`examples/12-so-sanh-angular-vs-react.tsx`](examples/12-so-sanh-angular-vs-react.tsx)
 
 Diem khac biet lon nhat: React khong co buoc "khai bao" (declare) — mot component duoc dung vi no duoc import. Angular standalone da tien gan ve huong nay: `imports: [RouterOutlet]` gan nhu "import de dung", nhung van co type-check ngay trong decorator.
+
+> **Tóm gọn 1 câu:** React dùng code được vì nó được import — standalone của Angular giờ cũng gần như thế, chỉ còn khác ở bước khai báo có type-check trong decorator.
 
 ## Loi thuong gap
 
@@ -253,13 +121,7 @@ Loi "Component X is standalone, and cannot be declared in any NgModule". Fix: xo
 
 Tu v17, `@Component.imports` thay the `CommonModule`:
 
-```ts
-// Cu: can import CommonModule de dung @if/@for (hoac *ngIf)
-imports: [CommonModule]
-
-// Nhung neu chi can DatePipe, chi import dung thu can:
-imports: [DatePipe]
-```
+> 📄 **Code ví dụ:** [`examples/13-2-quen-import-commonmodule-hoac-dung-sai.ts`](examples/13-2-quen-import-commonmodule-hoac-dung-sai.ts)
 
 ### 3. bootstrapApplication va AppModule ton tai cung luc
 
@@ -273,6 +135,8 @@ Nguyen nhan pho bien: `provideRouter(routes)` chua duoc them vao `app.config.ts`
 
 Tu Angular 19, moi component moi la standalone mac dinh (khong viet `standalone: true` cung duoc). Neu ban viet `standalone: false` thi do la legacy NgModule-based component. Luu y khi doc code tu version cu.
 
+> **Tóm gọn 1 câu:** Các lỗi module thường gặp đều do "hai thế giới lẫn vào nhau": khai standalone trong NgModule, hai entry point cùng tồn tại, hoặc quên provider/outlet sau migrate.
+
 ## Best practices
 
 1. **App moi: dung standalone ngay tu dau** — `ng new` tu v17 da tao standalone app, khong co AppModule.
@@ -281,12 +145,9 @@ Tu Angular 19, moi component moi la standalone mac dinh (khong viet `standalone:
 4. **Global providers chi de o `app.config.ts`** — interceptor, router, http. Provider cuc bo de o route/component khi can scope rieng.
 5. **`loadComponent` cho 1 component, `loadChildren` cho 1 nhom route**:
 
-```ts
-export const routes: Routes = [
-  { path: 'settings', loadComponent: () => import('./settings/settings.component').then(m => m.SettingsComponent) },
-  { path: 'admin', loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES) },
-];
-```
+> 📄 **Code ví dụ:** [`examples/14-best-practices.ts`](examples/14-best-practices.ts)
+
+> **Tóm gọn 1 câu:** App mới thì standalone ngay từ đầu, app cũ thì migrate dần bằng schematic, provider global để ở `app.config.ts` còn scope riêng mới khai tại chỗ dùng.
 
 ## Bai tap
 

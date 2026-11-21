@@ -13,29 +13,21 @@ You can install this package either with `npm` or with `bower`.
 
 ### npm
 
-```shell
-npm install angular
-```
+> 📄 **Code ví dụ:** [`examples/01-npm.sh`](examples/01-npm.sh)
 
 Then add a `<script>` to your `index.html`:
 
-```html
-<script src="/node_modules/angular/angular.js"></script>
-```
+> 📄 **Code ví dụ:** [`examples/02-npm.html`](examples/02-npm.html)
 
 Or `require('angular')` from your code.
 
 ### bower
 
-```shell
-bower install angular
-```
+> 📄 **Code ví dụ:** [`examples/03-bower.sh`](examples/03-bower.sh)
 
 Then add a `<script>` to your `index.html`:
 
-```html
-<script src="/bower_components/angular/angular.js"></script>
-```
+> 📄 **Code ví dụ:** [`examples/04-bower.html`](examples/04-bower.html)
 
 ## Documentation
 

@@ -1,0 +1,2 @@
+// angular.json — CSP qua thẻ meta trong index.html (kém an toàn hơn header, dùng khi không kiểm soát được server)
+// <meta http-equiv="Content-Security-Policy" content="default-src 'self'; ...">

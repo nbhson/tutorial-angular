@@ -1,0 +1,7 @@
+<input #q type="text" placeholder="Filter fruits" (input)="onInput(q.value)" />
+<p>Query: {{ query() }}</p>
+<ul>
+  @for (r of results(); track r) {
+    <li>{{ r }}</li>
+  }
+</ul>

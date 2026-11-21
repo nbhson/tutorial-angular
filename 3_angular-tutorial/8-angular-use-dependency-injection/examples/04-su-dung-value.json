@@ -1,0 +1,6 @@
+// config.json
+{
+  "apiUrl": "http://myserver.com/api",
+  "maxItemsPerPage": 30,
+  "theme": "dark"
+}

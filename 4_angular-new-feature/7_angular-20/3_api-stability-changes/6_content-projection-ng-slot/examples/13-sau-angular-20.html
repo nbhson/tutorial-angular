@@ -1,0 +1,13 @@
+<!-- Child -->
+<div class="card">
+  <ng-slot name="header">Default Header</ng-slot>
+  <ng-slot>Default Body</ng-slot>
+  <ng-slot name="footer">Default Footer</ng-slot>
+</div>
+
+<!-- Parent -->
+<app-card>
+  <ng-slot name="header">Custom Header</ng-slot>
+  <p>Body content</p>
+  <ng-slot name="footer">Custom Footer</ng-slot>
+</app-card>

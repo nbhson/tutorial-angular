@@ -1,0 +1,16 @@
+// angular.json (minh họa)
+{
+  "projects": {
+    "my-app": {
+      "architect": {
+        "unit-test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "runnerConfig": "vitest.config.ts",
+            "tsConfig": "tsconfig.spec.json"
+          }
+        }
+      }
+    }
+  }
+}

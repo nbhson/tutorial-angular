@@ -1,9 +1,14 @@
 # Signal Forms Trở Nên Stable
 
 ## Tổng quan
-Signal Forms phát hành dạng experimental ở Angular 21 và trở thành **stable** trong Angular 22. Các cảnh báo experimental đã biến mất. API bạn đã biết vẫn giữ nguyên.
+
+Mục này nói về việc Signal Forms chính thức "tốt nghiệp" experimental. Đọc để biết bạn giờ có thể dùng form API mới này trong production mà không lo cảnh báo.
+
+Signal Forms phát hành dạng experimental ở Angular 21 và trở thành **stable** trong Angular 22. Các cảnh báo experimental đã biến mất. API bạn đã biết vẫn giữ nguyên. Ví von: experimental giống đồ ăn đang ở giai đoạn "thử menu" — giờ đầu bếp đã ghi món vào menu chính thức, vị không đổi.
 
 ## Tính năng chính
+
+Mục này liệt kê 5 cải tiến của Signal Forms ở v22. Đọc để biết ngoài chuyện stable ra thì API còn được va vào đâu.
 
 - **API stable**: Không còn cảnh báo experimental
 - **Lỗi validation có kiểu**: `FieldState.getError()` được định kiểu đúng để hỗ trợ autocomplete
@@ -15,109 +20,17 @@ Signal Forms phát hành dạng experimental ở Angular 21 và trở thành **s
 
 ### Login Form với Signal Forms
 
-```typescript
-import { Component, signal } from '@angular/core';
-import { form, FormField, required, email } from '@angular/forms/signals';
-
-interface LoginData {
-  email: string;
-  password: string;
-}
-
-@Component({
-  selector: 'app-login',
-  imports: [FormField],
-  template: `
-    <form (submit)="onSubmit($event)">
-      <input type="email" [formField]="loginForm.email" />
-      @if (loginForm.email().touched() && loginForm.email().invalid()) {
-        @for (error of loginForm.email().errors(); track error) {
-          <p class="error">{{ error.message }}</p>
-        }
-      }
-      <input type="password" [formField]="loginForm.password" />
-      <button type="submit" [disabled]="loginForm().invalid()">Đăng nhập</button>
-    </form>
-  `
-})
-export class LoginComponent {
-  loginModel = signal<LoginData>({ email: '', password: '' });
-  
-  loginForm = form(this.loginModel, (f) => {
-    required(f.email, { message: 'Email là bắt buộc' });
-    email(f.email, { message: 'Vui lòng nhập email hợp lệ' });
-    required(f.password, { message: 'Mật khẩu là bắt buộc' });
-  });
-
-  onSubmit(event: Event) {
-    event.preventDefault();
-    if (this.loginForm().valid()) {
-      console.log(this.loginModel());
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-login-form-voi-signal-forms.ts`](examples/01-login-form-voi-signal-forms.ts)
 
 ### Registration Form với Validators
 
-```typescript
-@Component({
-  selector: 'app-register',
-  imports: [FormField],
-  template: `
-    <form (submit)="onRegister($event)">
-      <input [formField]="registerForm.firstName" placeholder="Tên" />
-      <input [formField]="registerForm.lastName" placeholder="Họ" />
-      <input [formField]="registerForm.email" placeholder="Email" />
-      <button type="submit" [disabled]="registerForm().invalid()">Đăng ký</button>
-    </form>
-  `
-})
-export class RegisterComponent {
-  model = signal({
-    firstName: '',
-    lastName: '',
-    email: '',
-    age: 0
-  });
-
-  registerForm = form(this.model, (f) => {
-    required(f.firstName, { message: 'Tên là bắt buộc' });
-    required(f.lastName, { message: 'Họ là bắt buộc' });
-    required(f.email, { message: 'Email là bắt buộc' });
-    email(f.email, { message: 'Email không hợp lệ' });
-  });
-
-  onRegister(event: Event) {
-    event.preventDefault();
-    if (this.registerForm().valid()) {
-      console.log(this.model());
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-registration-form-voi-validators.ts`](examples/02-registration-form-voi-validators.ts)
 
 > ⚠️ Đính chính: Signal Forms **không dùng `[formGroup]`** (đó là Reactive Forms cũ). Binding đúng là `[formField]` cho từng field (`[field]` là tên ở bản experimental v21, v22 dùng `[formField]`).
 
 ### Custom Validators
 
-```typescript
-import { form, required, minLength, maxLength, pattern } from '@angular/forms/signals';
-
-const userForm = form(
-  signal({ username: '', password: '' }),
-  (f) => {
-    required(f.username, { message: 'Username là bắt buộc' });
-    minLength(f.username, { min: 3, message: 'Tối thiểu 3 ký tự' });
-    maxLength(f.username, { max: 20, message: 'Tối đa 20 ký tự' });
-    required(f.password, { message: 'Mật khẩu là bắt buộc' });
-    pattern(f.password, { 
-      pattern: /^(?=.*[A-Z])(?=.*[0-9])/, 
-      message: 'Phải chứa chữ hoa và số' 
-    });
-  }
-);
-```
+> 📄 **Code ví dụ:** [`examples/03-custom-validators.ts`](examples/03-custom-validators.ts)
 
 ## Cải Tiến trong Angular 22
 
@@ -129,14 +42,17 @@ const userForm = form(
 | **Hiệu năng** | Giảm các lần tính toán lại không cần thiết — khớp changelog `avoid spurious recomputation in FormField.parseErrors`, `avoid redundant invalidations in parser errors signal` |
 | **Model dạng plain-object (single-source)** | Hỗ trợ custom control tốt hơn |
 
+> **Cách đọc bảng này:** đọc từng dòng là một cải tiến — cột Tính năng nói nó là gì, cột Mô tả ghi rõ phần nào khớp changelog chính thức, phần nào chỉ thấy trong bài angular.love.
+
+> **Tóm gọn 1 câu:** Signal Forms v22 stable + lỗi validation có kiểu + validator `date`/`limit` công khai — form API mới này giờ đủ "thẻ hành nghề".
+
 ## Migration từ v21
+
+Mục này trả lời câu hỏi bạn quan tâm nhất: đã dùng Signal Forms ở v21 thì phải sửa gì? Câu trả lời là không — đọc để an tâm.
 
 Nếu bạn đã dùng Signal Forms ở v21, không cần thay đổi gì - API giống hệt:
 
-```typescript
-// Angular 21 (experimental) - cùng code vẫn chạy ở Angular 22 (stable)
-import { form, required } from '@angular/forms/signals'; // Không còn experimental!
-```
+> 📄 **Code ví dụ:** [`examples/04-migration-tu-v21.ts`](examples/04-migration-tu-v21.ts)
 
 ## Tham khảo
 - [Angular 22: Key Features and Changes](https://angular.love/angular-22-key-features-and-changes)

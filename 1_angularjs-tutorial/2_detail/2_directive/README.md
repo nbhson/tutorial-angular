@@ -1,5 +1,7 @@
 # Directive
 
+Mục này là danh mục tổng hợp các directive của AngularJS. Đọc để có bức tranh toàn cảnh "hộp dụng cụ" trước khi đi sâu vào từng directive ở các mục con.
+
 AngularJS | Directives
 AngularJS | `ng-list` Directive
 AngularJS | `ng-disabled` Directive
@@ -58,6 +60,12 @@ AngularJS | `ng-non`-bindable Directive
 
 Có 3 kiểu prefixes mà AngularJS cung cấp đó là
 
+Mục này nói về 3 ký hiệu định nghĩa cách directive nhận dữ liệu từ bên ngoài. Đây là phần trọng tâm — đọc kỹ vì nó quyết định dữ liệu chảy một chiều hay hai chiều giữa component cha và con.
+
+Giống như 3 loại "van" nối component cha với component con: van `@` chỉ cho nước chảy một chiều vào, van `=` nối ống đôi hai chiều, còn van `&` là cái còi để con bấm nhờ cha làm việc gì đó.
+
 "@" ( Text binding / one-way binding )
 "=" ( Direct model binding / two-way binding )
 "&" ( Behaviour binding / Method binding )
+
+> **Tóm gọn 1 câu:** AngularJS có 3 prefix khi khai báo directive: `@` cho binding một chiều, `=` cho binding hai chiều, và `&` để binding hành vi (gọi method của component cha).

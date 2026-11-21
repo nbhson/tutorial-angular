@@ -1,0 +1,10 @@
+<!-- Button trigger prefetch — tải bundle trước -->
+<button (click)="onLoad()">Trigger Prefetch</button>
+
+<!-- Button trigger display — hiển thị component -->
+<button (click)="onDisplay()">Trigger Display</button>
+
+<!-- @defer với custom triggers -->
+@defer(when show; prefetch when load) {
+    <app-large />
+}

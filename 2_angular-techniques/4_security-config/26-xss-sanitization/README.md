@@ -4,12 +4,11 @@
 
 ## XSS là gì?
 
-Cross-Site Scripting (XSS) xảy ra khi bạn **đưa dữ liệu không tin cậy vào DOM** và trình duyệt thực thi nó như code:
+Mục này nói về kẻ thù số một của frontend: XSS. Đọc để hiểu nó hoạt động thế nào, thì bạn mới hiểu vì sao Angular mặc định nghi ngờ mọi dữ liệu binding.
 
-```html
-<!-- dữ liệu người dùng: <img src=x onerror="alert(document.cookie)"> -->
-<p>Chào <span [innerHTML]="userComment"></span></p>
-```
+Cross-Site Scripting (XSS) xảy ra khi bạn **đưa dữ liệu không tin cậy vào DOM** và trình duyệt thực thi nó như code. Ví von: giống như bạn in mọi lời nhắn khách gửi lên tấm bảng vàng giữa sảnh, không đọc thử nội dung — có người nhắn "hãy chuyển hết tiền phòng quỹ vào tài khoản tôi" thì cả tòa nhà tin theo.
+
+> 📄 **Code ví dụ:** [`examples/01-xss-la-gi.html`](examples/01-xss-la-gi.html)
 
 Nếu `userComment` chưa được làm sạch, script của kẻ tấn công chạy với danh nghĩa domain của bạn: đánh cắp session, đọc localStorage, gửi request giả mạo... Ba dạng XSS kinh điển:
 
@@ -17,24 +16,15 @@ Nếu `userComment` chưa được làm sạch, script của kẻ tấn công ch
 - **Reflected**: payload nằm trong URL/query, server/template trả lại.
 - **DOM-based**: JS client tự chèn payload vào DOM.
 
+> **Tóm gọn 1 câu:** XSS là lúc dữ liệu của người lạ được trình duyệt chạy như code của bạn — ba đường vào kinh điển: stored, reflected và DOM-based.
+
 ## Angular tự escape mặc định
 
-Angular coi mọi dữ liệu binding là **không tin cậy** và làm sạch theo **ngữ cảnh (context)** trước khi render:
+Mục này nói về "vệ sĩ" sẵn có của Angular. Đọc để yên tâm: không bypass gì hết thì Angular đã rà từng dữ liệu vào cửa trước khi render.
 
-```typescript
-@Component({
-  template: `
-    <p>{{ userComment }}</p>          <!-- TEXT: escape toàn bộ, an toàn -->
-    <div [innerHTML]="userComment"></div>  <!-- HTML: sanitize, chỉ giữ tag an toàn -->
-    <a [href]="userUrl">Link</a>      <!-- URL: chặn javascript:, giữ http(s)/mailto -->
-    <div [style]="userStyle"></div>   <!-- CSS: loại expression()/url() nguy hiểm -->
-  `,
-})
-export class CommentComponent {
-  userComment = '<img src=x onerror="alert(1)">Xin chào';
-  userUrl = 'javascript:alert(1)';
-}
-```
+Angular coi mọi dữ liệu binding là **không tin cậy** và làm sạch theo **ngữ cảnh (context)** trước khi render — giống nhân viên soi hành lý ở cổng: cùng một món đồ nhưng soi khác nhau tùy bạn vào sân khấu, sảnh chờ hay khu an ninh đặc biệt.
+
+> 📄 **Code ví dụ:** [`examples/02-angular-tu-escape-mac-inh.ts`](examples/02-angular-tu-escape-mac-inh.ts)
 
 Kết quả:
 
@@ -44,29 +34,15 @@ Kết quả:
 
 > Quan trọng: Angular **không cho phép** thẻ `<script>` đi qua `[innerHTML]` dù bạn dùng `bypassSecurityTrustHtml` — script trong innerHTML cũng không được thực thi theo chuẩn HTML, nhưng Angular vẫn chặn từ khâu sanitize.
 
+> **Tóm gọn 1 câu:** Không can thiệp gì thì Angular tự escape/sanitize mọi binding theo đúng ngữ cảnh — interpolation, `innerHTML`, `href` mỗi cái một kiểu làm sạch.
+
 ## DomSanitizer — API chính
 
-```typescript
-import { DomSanitizer, SafeHtml, SafeResourceUrl } from '@angular/platform-browser';
+Mục này nói về "cánh cửa sau" của sanitization: DomSanitizer. Đọc để biết khi nào buộc phải bypass và cách bypass mà không tự bắn chân mình.
 
-@Component({ /* ... */ })
-export class VideoComponent {
-  private sanitizer = inject(DomSanitizer);
+> 📄 **Code ví dụ:** [`examples/03-domsanitizer-api-chinh.ts`](examples/03-domsanitizer-api-chinh.ts)
 
-  // URL của video YouTube — cần đánh dấu là ResourceUrl an toàn
-  embedUrl(input: string): SafeResourceUrl {
-    const allowed = /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//;
-    if (!allowed.test(input)) {
-      throw new Error('URL không hợp lệ');
-    }
-    return this.sanitizer.bypassSecurityTrustResourceUrl(input);
-  }
-}
-```
-
-```html
-<iframe width="560" height="315" [src]="embedUrl(videoUrl)"></iframe>
-```
+> 📄 **Code ví dụ:** [`examples/04-domsanitizer-api-chinh.html`](examples/04-domsanitizer-api-chinh.html)
 
 Các phương thức theo ngữ cảnh — **mỗi ngữ cảnh một phương thức, không dùng lẫn**:
 
@@ -78,35 +54,31 @@ Các phương thức theo ngữ cảnh — **mỗi ngữ cảnh một phương t
 | `bypassSecurityTrustUrl` | `href`, `src` | `javascript:` URL |
 | `bypassSecurityTrustResourceUrl` | `iframe`, `embed` | Tải code lạ vào iframe |
 
-Đúng như tên gọi: `bypass` = **bỏ qua** sanitization, rủi ro hoàn toàn thuộc về bạn. Nguyên tắc:
+> **Cách đọc bảng này:** mỗi dòng một phương thức; cột Ngữ cảnh là nơi bạn được phép dùng nó, cột Rủi ro là chuyện xấu xảy ra nếu dùng sai ngữ cảnh (hoặc tin dữ liệu dỏm). Nguyên tắc đọc: tìm theo ngữ cảnh bạn cần — không dùng chéo.
+
+Đúng như tên gọi: `bypass` = **bỏ qua** sanitization, rủi ro hoàn toàn thuộc về bạn. Ví von: bypass giống tự ý bỏ qua soi chiếu ở sân bay — có khi hợp lệ (đồ của chính bạn), nhưng nếu xui thì chính bạn gánh hết trách nhiệm. Nguyên tắc:
 
 1. **Không dùng khi chưa cần**. Nếu chỉ hiển thị text — dùng interpolation.
 2. **Tự whitelist** trước khi bypass: kiểm tra input khớp domain/format cho phép (như ví dụ YouTube ở trên).
 3. **Cân nhắc render trong sandbox**: iframe khép kín, hoặc dùng thư viện sanitize chuẩn (DOMPurify) thay vì bypass.
 
+> **Tóm gọn 1 câu:** DomSanitizer là cánh cửa "bypass có chủ đích" — mỗi ngữ cảnh một phương thức, luôn whitelist input trước khi mở cửa.
+
 ## Lỗi thường gặp
+
+Mục này kể lại những vết xước thường gặp khi chơi với sanitization. Đọc để nhận ra lỗi của mình trước khi nó thành vụ việc.
 
 ### 1. Bypass quá tay để "cho chạy được"
 
-```typescript
-// ❌ SAI — vô hiệu hóa toàn bộ bảo mật của Angular
-this.html = this.sanitizer.bypassSecurityTrustHtml(rawServerHtml);
-```
+> 📄 **Code ví dụ:** [`examples/05-1-bypass-qua-tay-e-cho-chay-uoc.ts`](examples/05-1-bypass-qua-tay-e-cho-chay-uoc.ts)
 
 Dữ liệu từ chính server của bạn cũng có thể bị nhiễm XSS stored. Nếu buộc phải render HTML từ backend, sanitize lại phía client:
 
-```typescript
-// ✅ dùng DOMPurify với cấu hình chặt thay vì bypass thẳng
-import DOMPurify from 'dompurify';
-this.html = DOMPurify.sanitize(rawServerHtml, { ALLOWED_TAGS: ['b', 'i', 'a', 'p'] });
-```
+> 📄 **Code ví dụ:** [`examples/06-1-bypass-qua-tay-e-cho-chay-uoc.ts`](examples/06-1-bypass-qua-tay-e-cho-chay-uoc.ts)
 
 ### 2. Template không cho chuỗi động — và đừng cố "xạo" nó
 
-```html
-<!-- ❌ Angular chặn cứng: property của template không được là chuỗi động -->
-<iframe [src]="iframeUrl" ...>
-```
+> 📄 **Code ví dụ:** [`examples/07-2-template-khong-cho-chuoi-ong-va-ung.html`](examples/07-2-template-khong-cho-chuoi-ong-va-ung.html)
 
 Đừng dùng `element.nativeElement.innerHTML = ...` trong code để "vòng qua" template — bạn vừa tự mở cửa XSS.
 
@@ -119,6 +91,8 @@ this.html = DOMPurify.sanitize(rawServerHtml, { ALLOWED_TAGS: ['b', 'i', 'a', 'p
 ### 4. Quên rằng XSS server-side cũng liên quan Angular
 
 Với SSR (`@angular/ssr`), dữ liệu render trước ở server — nếu bạn bypass sanitization, payload có thể nằm thẳng trong HTML đầu tiên gửi về browser. Đây là lý do càng phải tránh `bypassSecurityTrust*` khi bật SSR.
+
+> **Tóm gọn 1 câu:** Đa số lỗ XSS tự đào: bypass quá tay, chui qua native API, hay quên rằng SSR đẩy payload thẳng vào HTML đầu tiên.
 
 ## Lưu ý version
 

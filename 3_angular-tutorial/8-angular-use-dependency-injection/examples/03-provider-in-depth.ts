@@ -1,0 +1,1 @@
+{ provide: Computer, useClass: Computer }

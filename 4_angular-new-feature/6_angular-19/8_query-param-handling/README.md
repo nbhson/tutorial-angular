@@ -4,38 +4,25 @@
 
 Angular 19 giới thiệu **default query params handling strategy** — cho phép set mặc định cách xử lý query parameters (preserve, merge, hoặc replace) cho tất cả routes trong `provideRouter()` config. Trước đây, strategy này chỉ có thể set riêng lẻ cho mỗi navigation.
 
+Ví von: trước đây mỗi lần đưa khách lên xe bạn phải dặn riêng tài xế "giữ đồ cũ" hay "dọn hết đồ". Giờ bạn dặn một lần ở tổng đài (`provideRouter()`) — mọi chuyến sau tự động theo đúng quy trình đó.
+
 ## Vấn đề giải quyết
 
-```ts
-// ❌ Trước Angular 19 — phải set cho mỗi navigation riêng
-this.router.navigate(['/details'], {
-  queryParams: { page: 2 },
-  queryParamsHandling: 'merge' // Bắt buộc khai báo mỗi lần
-});
-```
+Mục này nói về vấn đề lặp đi lặp lại khi set `queryParamsHandling` cho từng lần navigate, và cách gom nó về một chỗ duy nhất.
 
-```ts
-// ✅ Angular 19 — set mặc định một lần
-provideRouter(routes, withRouterConfig({
-  defaultQueryParamsHandling: 'preserve'
-}));
-// Tất cả routes đều dùng preserve mặc định
-```
+> 📄 **Code ví dụ:** [`examples/01-van-e-giai-quyet.ts`](examples/01-van-e-giai-quyet.ts)
+
+> 📄 **Code ví dụ:** [`examples/02-van-e-giai-quyet.ts`](examples/02-van-e-giai-quyet.ts)
+
+> **Tóm gọn 1 câu:** `withRouterConfig()` cho bạn đặt "quy trình xử lý query params mặc định" một lần — khỏi lặp lại ở từng navigation.
 
 ## Cú pháp
 
-```ts
-// app.config.ts
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(routes, withRouterConfig({
-      defaultQueryParamsHandling: 'preserve' // hoặc 'merge' hoặc 'replace'
-    }))
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/03-cu-phap.ts`](examples/03-cu-phap.ts)
 
 ## Query Params Handling Options
+
+Mục này giải nghĩa từng strategy một bằng ví dụ URL cụ thể — đọc để biết khi nào dùng preserve, merge hay replace.
 
 ### queryParamsHandling: 'preserve'
 
@@ -71,24 +58,7 @@ Kết quả URL:   /details?page=2  ❌ sort bị mất!
 
 ### `src/app/app.config.ts`
 
-```ts
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter, withRouterConfig } from '@angular/router';
-
-import { routes } from './app.routes';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(
-      routes,
-      withRouterConfig({
-        defaultQueryParamsHandling: 'preserve'
-      })
-    )
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/04-src-app-app-config-ts.ts`](examples/04-src-app-app-config-ts.ts)
 
 ## So sánh chi tiết
 
@@ -99,42 +69,26 @@ export const appConfig: ApplicationConfig = {
 | Ghi đè params trùng tên | ❌ | ✅ | ✅ |
 | Xóa params cũ | ❌ | ❌ | ✅ |
 
+> **Cách đọc bảng này:** mỗi dòng là một hành vi, ba cột là ba strategy; đọc ngang từng dòng để chọn đúng strategy — ví dụ cần "giữ đồ cũ mà vẫn thêm đồ mới" thì chọn `merge`.
+
 ## Use Cases phổ biến
 
 ### preserve — Pagination filter
-```ts
-// Từ /products?page=1&sort=asc
-// Navigate sang chi tiết, giữ nguyên page & sort
-this.router.navigate(['/product', id], {
-  queryParamsHandling: 'preserve'
-});
-// → /product/123?page=1&sort=asc
-```
+> 📄 **Code ví dụ:** [`examples/05-preserve-pagination-filter.ts`](examples/05-preserve-pagination-filter.ts)
 
 ### merge — Update sort
-```ts
-// Từ /products?page=1&sort=asc
-// Chỉ đổi sort, giữ page
-this.router.navigate(['/products'], {
-  queryParams: { sort: 'desc' },
-  queryParamsHandling: 'merge'
-});
-// → /products?page=1&sort=desc
-```
+> 📄 **Code ví dụ:** [`examples/06-merge-update-sort.ts`](examples/06-merge-update-sort.ts)
 
 ### Default config — Most common pattern
-```ts
-// Trong đa số trường hợp dùng preserve để giữ nguyên context
-provideRouter(routes, withRouterConfig({
-  defaultQueryParamsHandling: 'preserve'
-}))
-```
+> 📄 **Code ví dụ:** [`examples/07-default-config-most-common-pattern.ts`](examples/07-default-config-most-common-pattern.ts)
 
 ## Lưu ý
 
 - **Default strategy**: `replace` — Angular mặc định replace, KHÔNG giữ params cũ
 - **Override per-navigation**: Vẫn có thể override default bằng cách set `queryParamsHandling` trong navigation options
 - **Backward compatible**: Không ảnh hưởng code hiện có — chỉ thêm option mới
+
+> **Tóm gọn 1 câu:** Default là `replace` (mất params cũ — dễ bất ngờ!), nhưng bạn đặt lại mặc định bằng `withRouterConfig()` và vẫn override được từng lần navigate.
 
 ## Reference
 

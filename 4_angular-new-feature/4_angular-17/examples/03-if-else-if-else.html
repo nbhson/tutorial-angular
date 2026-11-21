@@ -1,0 +1,11 @@
+<!-- Cũ -->
+<!-- <div *ngIf="a > b">{{a}} is greater than {{b}}</div> -->
+
+<!-- New syntax — gọn hơn, không cần import NgIf -->
+@if (a > b) {
+  <p>{{a}} is greater than {{b}}</p>
+} @else if (b > a) {
+  <p>{{a}} is less than {{b}}</p>
+} @else {
+  <p>{{a}} is equal to {{b}}</p>
+}

@@ -1,0 +1,9 @@
+<!-- Dev mode hiển thị signal values -->
+@defer {
+  <p>{{ count() }}</p>
+}
+
+<!-- Dev mode logs signal changes -->
+@if (count() > 10) {
+  <p>Count is large</p>
+}

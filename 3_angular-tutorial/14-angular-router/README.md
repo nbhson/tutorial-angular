@@ -11,156 +11,47 @@
 
 ## Khoi niem coi loi
 
+Mục này nói về phần "xương sống" của SPA: định nghĩa URL nào mở màn hình nào. Đọc để nắm bộ khung route cơ bản trước khi vào guards và lazy loading.
+
 ### Cau hinh co ban
 
-```ts
-// app.config.ts
-import { ApplicationConfig } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/core';
-import { routes } from './app.routes';
+Hãy hình dung routes như một "cuốn danh bạ" của app: URL là tên người cần gặp, `component` là nơi họ ngồi. Bảng config dưới đây chính là cuốn danh bạ đó.
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(routes, withComponentInputBinding()),
-  ],
-};
-```
+> 📄 **Code ví dụ:** [`examples/01-cau-hinh-co-ban.ts`](examples/01-cau-hinh-co-ban.ts)
 
-```ts
-// app.routes.ts
-import { Routes } from '@angular/router';
-import { HomeComponent } from './pages/home.component';
-import { NotFoundComponent } from './pages/not-found.component';
+> 📄 **Code ví dụ:** [`examples/02-cau-hinh-co-ban.ts`](examples/02-cau-hinh-co-ban.ts)
 
-export const routes: Routes = [
-  { path: '', component: HomeComponent, title: 'Trang chu' },
-  { path: 'users', component: HomeComponent, title: 'Nguoi dung' },
-  { path: 'users/:id', component: HomeComponent, title: 'Chi tiet' },
-  { path: '**', component: NotFoundComponent, title: '404' }, // wildcard phai nam cuoi
-];
-```
+> 📄 **Code ví dụ:** [`examples/03-cau-hinh-co-ban.html`](examples/03-cau-hinh-co-ban.html)
 
-```html
-<!-- Template: dieu huong -->
-<a routerLink="/users">Danh sach</a>
-<a [routerLink]="['/users', userId]">Chi tiet user {{ userId }}</a>
-<a routerLink="/users" [queryParams]="{ page: 2 }">Trang 2</a>
-
-<!-- Noi render component cua route hien tai -->
-<router-outlet />
-```
+> **Tóm gọn 1 câu:** Router hoạt động từ 3 mảnh: bảng `Routes` định nghĩa đường, `provideRouter` cấp phát cho app, và `<router-outlet>` là mảnh đất hiển thị component.
 
 ## Vi du chi tiet
 
+Mục này gồm 6 ví dụ theo đúng thứ tự bạn sẽ gặp khi làm thật: đọc params từ URL, query params, lazy loading, guards, redirect + title, và nested routes.
+
 ### 1. Route params — doc id tu URL
 
-```ts
-// user-detail.component.ts
-import { Component, inject, input } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-
-@Component({
-  standalone: true,
-  selector: 'app-user-detail',
-  template: `<h2>User {{ userId() }}</h2>`,
-})
-export class UserDetailComponent {
-  // Cach 1 (v16+, khuyen nghi): withComponentInputBinding -> params thanh input signal
-  userId = input.required<string>();
-
-  // Cach 2: ActivatedRoute
-  private route = inject(ActivatedRoute);
-  id = this.route.snapshot.paramMap.get('id');
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-1-route-params-doc-id-tu-url.ts`](examples/04-1-route-params-doc-id-tu-url.ts)
 
 **Snapshot vs observable**: `snapshot` chi doc 1 lan — khong cap nhat khi navigate tu `/users/1` sang `/users/2` (component bi reuse). Neu can phan ung thay doi, dung observable:
 
-```ts
-private route = inject(ActivatedRoute);
-
-ngOnInit() {
-  this.route.paramMap.subscribe(params => {
-    this.loadUser(params.get('id')!); // chay lai khi doi id
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-1-route-params-doc-id-tu-url.ts`](examples/05-1-route-params-doc-id-tu-url.ts)
 
 ### 2. Query params
 
-```ts
-// doc query params: /search?q=angular&page=2
-searchComponent = {
-  q: this.route.snapshot.queryParamMap.get('q'),
-};
-
-// navigate tu code
-import { Router } from '@angular/router';
-private router = inject(Router);
-
-goSearch() {
-  this.router.navigate(['/search'], { queryParams: { q: 'angular', page: 2 } });
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-2-query-params.ts`](examples/06-2-query-params.ts)
 
 ### 3. Lazy loading
 
-```ts
-export const routes: Routes = [
-  // Lazy 1 component
-  {
-    path: 'settings',
-    loadComponent: () => import('./pages/settings.component').then(m => m.SettingsComponent),
-  },
-  // Lazy 1 nhom route
-  {
-    path: 'admin',
-    loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES),
-  },
-];
-```
+> 📄 **Code ví dụ:** [`examples/07-3-lazy-loading.ts`](examples/07-3-lazy-loading.ts)
 
-```ts
-// admin/admin.routes.ts
-import { Routes } from '@angular/router';
-
-export const ADMIN_ROUTES: Routes = [
-  { path: '', loadComponent: () => import('./dashboard.component').then(m => m.DashboardComponent) },
-  { path: 'users', loadComponent: () => import('./users.component').then(m => m.UsersComponent) },
-];
-```
+> 📄 **Code ví dụ:** [`examples/08-3-lazy-loading.ts`](examples/08-3-lazy-loading.ts)
 
 ### 4. Functional guards (v15+)
 
-```ts
-// auth.guard.ts
-import { CanActivateFn, Router } from '@angular/router';
-import { inject } from '@angular/core';
+> 📄 **Code ví dụ:** [`examples/09-4-functional-guards-v15.ts`](examples/09-4-functional-guards-v15.ts)
 
-export const authGuard: CanActivateFn = (route, state) => {
-  const router = inject(Router);
-  const isLoggedIn = !!localStorage.getItem('token');
-
-  if (!isLoggedIn) {
-    return router.createUrlTree(['/login'], {
-      queryParams: { returnUrl: state.url }, // nho URL de quay lai sau login
-    });
-  }
-  return true;
-};
-```
-
-```ts
-// ap dung guard
-export const routes: Routes = [
-  {
-    path: 'admin',
-    canActivate: [authGuard],
-    canDeactivate: [unsavedChangesGuard],
-    loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES),
-  },
-];
-```
+> 📄 **Code ví dụ:** [`examples/10-4-functional-guards-v15.ts`](examples/10-4-functional-guards-v15.ts)
 
 Guard khac thuong dung:
 
@@ -169,58 +60,23 @@ Guard khac thuong dung:
 - `CanDeactivateFn`: canh bao khi roi trang co du lieu chua luu.
 - `ResolveFn`: tai du lieu truoc khi vao route.
 
-```ts
-// resolve: tai user truoc khi vao trang chi tiet
-export const userResolver: ResolveFn<User> = (route) => {
-  const api = inject(UserApiService);
-  return api.getUser(route.paramMap.get('id')!);
-};
+Ví von dễ hiểu: guards giống như các chốt bảo vệ ở các cửa khác nhau của tòa nhà — có chốt kiểm tra vé trước khi vào (`CanActivateFn`), chốt quyết định cửa đó có mở không (`CanMatchFn`), chốt giữ người lại nếu còn đồ quên (`CanDeactivateFn`), và nhân viên chuẩn bị sẵn đồ trong phòng trước khi khách vào (`ResolveFn`).
 
-// routes
-{ path: 'users/:id', component: UserDetailComponent, resolve: { user: userResolver } }
-```
+> 📄 **Code ví dụ:** [`examples/11-4-functional-guards-v15.ts`](examples/11-4-functional-guards-v15.ts)
 
 ### 5. Redirect + title
 
-```ts
-export const routes: Routes = [
-  { path: '', redirectTo: 'home', pathMatch: 'full' },
-  { path: 'home', component: HomeComponent, title: 'Trang chu' },
-  // redirect tham so: /old/:id -> /new/:id
-  { path: 'old/:id', redirectTo: 'new/:id', pathMatch: 'full' },
-  { path: 'new/:id', component: DetailComponent },
-  { path: '**', component: NotFoundComponent },
-];
-```
+> 📄 **Code ví dụ:** [`examples/12-5-redirect-title.ts`](examples/12-5-redirect-title.ts)
 
 Tu v14, `title` la thuoc tinh route san co — khong can TitleService + resolver nua.
 
 ### 6. Nested routes + auxiliary outlet
 
-```html
-<!-- app.component.html: hai outlet -->
-<router-outlet />
-<router-outlet name="popup" />
-```
+> 📄 **Code ví dụ:** [`examples/13-6-nested-routes-auxiliary-outlet.html`](examples/13-6-nested-routes-auxiliary-outlet.html)
 
-```ts
-export const routes: Routes = [
-  {
-    path: 'product',
-    component: ProductLayoutComponent,
-    children: [
-      { path: '', component: ProductListComponent },
-      { path: ':id', component: ProductDetailComponent, outlet: 'popup' },
-    ],
-  },
-];
-```
+> 📄 **Code ví dụ:** [`examples/14-6-nested-routes-auxiliary-outlet.ts`](examples/14-6-nested-routes-auxiliary-outlet.ts)
 
-```html
-<!-- Template: hien thi popup -->
-<button [routerLink]="[{ outlets: { popup: ['product', productId] } }]">Xem nhanh</button>
-<router-outlet name="popup"></router-outlet>
-```
+> 📄 **Code ví dụ:** [`examples/15-6-nested-routes-auxiliary-outlet.html`](examples/15-6-nested-routes-auxiliary-outlet.html)
 
 ## So sanh Angular vs React
 
@@ -235,31 +91,13 @@ export const routes: Routes = [
 | 404 | `path: '**'` | `path="*"` |
 | Nested routes | `children` + `<router-outlet>` | `<Route children>` + `<Outlet>` |
 
-```tsx
-// React Router v7 equivalent
-import { BrowserRouter, Routes, Route, Link, useParams, Navigate } from 'react-router-dom';
+> **Cách đọc bảng này:** mỗi dòng là một việc khi điều hướng (đặt link, đọc params, chặn truy cập...); so ngang để thấy Angular giải quyết bằng config/decorator còn React bằng hook/wrapper.
 
-function App() {
-  return (
-    <BrowserRouter>
-      <nav><Link to="/users">Danh sach</Link></nav>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/users" element={<Users />} />
-        <Route path="/users/:id" element={<UserDetail />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </BrowserRouter>
-  );
-}
-
-function UserDetail() {
-  const { id } = useParams(); // doc param
-  return <h2>User {id}</h2>;
-}
-```
+> 📄 **Code ví dụ:** [`examples/16-so-sanh-angular-vs-react.tsx`](examples/16-so-sanh-angular-vs-react.tsx)
 
 Diem giong: ca 2 deu dung route config dang cay (array hoac JSX). Diem khac: Angular guards la first-class, React phai tu viet wrapper/loader; Angular lazy loading dua tren `loadComponent` gan giong React lazy.
+
+> **Tóm gọn 1 câu:** Cả hai router đều là "cây đường đi" — nhưng Angular cho bạn guards và lazy loading như hàng hạng sẵn, React thì bạn tự dựng khung.
 
 ## Loi thuong gap
 
@@ -277,13 +115,7 @@ Route da match nhung man hinh trang -> template cua root component thieu `<route
 
 ### 4. `href` thay vi `routerLink`
 
-```html
-<!-- Sai: reload toan bo app -->
-<a href="/users">Users</a>
-
-<!-- Dung: SPA navigation -->
-<a routerLink="/users">Users</a>
-```
+> 📄 **Code ví dụ:** [`examples/17-4-href-thay-vi-routerlink.html`](examples/17-4-href-thay-vi-routerlink.html)
 
 ### 5. Guard return sai kieu
 
@@ -293,6 +125,8 @@ Route da match nhung man hinh trang -> template cua root component thieu `<route
 
 Nguyen nhan thuong gap: trong `loadComponent` return sai export name hoac file khong compile. Kiem tra log cua `ng build` va chac chan export la class component.
 
+> **Tóm gọn 1 câu:** Đa số lỗi router đến từ ba chỗ: component bị reuse khi đổi params, thứ tự khai báo route (wildcard phải nằm cuối), và thiếu `<router-outlet>`.
+
 ## Best practices
 
 1. **Dung `withComponentInputBinding()`** de params thanh input, tranh snapshot stale.
@@ -301,6 +135,8 @@ Nguyen nhan thuong gap: trong `loadComponent` return sai export name hoac file k
 4. **Guard la pure function inject dependencies** qua `inject()` — de test.
 5. **404 route cuoi cung** va co nut quay ve trang chu.
 6. **Doi tu `snapshot` sang observable** khi params/query co the doi trong vong doi component.
+
+> **Tóm gọn 1 câu:** Bật input binding, lazy theo feature, đặt 404 cuối cùng, guard viết thuần function — đó là bộ "nếp nhà" của router lành mạnh.
 
 ## Bai tap
 

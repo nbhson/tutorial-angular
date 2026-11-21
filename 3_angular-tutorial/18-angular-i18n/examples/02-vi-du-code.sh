@@ -1,0 +1,3 @@
+ng extract-i18n --output-path src/locale
+ng build --localize
+# sinh dist/vi, dist/fr...

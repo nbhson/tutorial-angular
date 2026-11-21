@@ -7,7 +7,11 @@
 
 ## Tổng quan
 
+Mục này giới thiệu `@let` — biến cục bộ khai báo ngay trong template. Đọc để biết cú pháp và phạm vi hiệu lực trước khi xem các ví dụ bên dưới.
+
 `@let` cho phép khai báo **biến cục bộ ngay trong template** mà **không cần thêm logic vào Component class**.
+
+> **Tóm gọn 1 câu:** `@let` = "biến tạm" của template — khai báo một dòng, dùng ngay tại chỗ, khỏi đụng vào Component class.
 
 ## API mới
 
@@ -26,42 +30,19 @@ Trước Angular 20, nếu bạn muốn tái sử dụng một giá trị comput
 | Tính lại expression nhiều lần trong template | Code trùng lặp, kém maintainable |
 | Tạo thêm property/method trong Component class | Component tăng thêm code, tăng coupling |
 
-`@let` giải quyết vấn đề này bằng cách cho phép bạn khai báo biến cục bộ trực tiếp trong template.
+> **Cách đọc bảng này:** mỗi dòng là một "đường vòng" trước đây; cột Nhược điểm cho biết tại sao cả hai đều không lý tưởng — nền tảng để hiểu `@let` giải quyết gì.
+
+`@let` giải quyết vấn đề này bằng cách cho phép bạn khai báo biến cục bộ trực tiếp trong template. Hãy hình dung: thay vì tính đi tính lại một phép toán trên từng dòng bảng tính, bạn ghi kết quả vào một ô riêng rồi tham chiếu thôi.
 
 ## Ví dụ thực tế
 
 ### Component (`app.ts`)
 
-```typescript
-import { Component } from '@angular/core';
-
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.html',
-})
-export class App {
-  readonly attacks = [
-    { magicDamage: 10 },
-    { physicalDamage: 10 },
-    { magicDamage: 10, physicalDamage: 10 },
-  ];
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-component-app-ts.ts`](examples/01-component-app-ts.ts)
 
 ### Template (`app.html`)
 
-```html
-@for (attack of attacks; track attack) {
-  @let hasMagicDamage = 'magicDamage' in attack;
-  @if (hasMagicDamage) {
-    <p>{{ `Dealt ${attack.magicDamage} points of magic damage.` }}</p>
-  }
-  @let hasPhysicalDamage = 'physicalDamage' in attack;
-  @if (hasPhysicalDamage) {
-    <p>{{ `Dealt ${attack.physicalDamage} points of physical damage.` }}</p>
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-template-app-html.html`](examples/02-template-app-html.html)
 
 ### Kết quả xuất ra
 
@@ -76,9 +57,7 @@ Dealt 10 points of physical damage.
 
 ### 1. `@let` khai báo biến cục bộ
 
-```html
-@let hasMagicDamage = 'magicDamage' in attack;
-```
+> 📄 **Code ví dụ:** [`examples/03-1-let-khai-bao-bien-cuc-bo.html`](examples/03-1-let-khai-bao-bien-cuc-bo.html)
 
 - `'magicDamage' in attack` là một **JavaScript expression** kiểm tra key `magicDamage` có tồn tại trong object `attack`
 - `hasMagicDamage` là biến cục bộ, **tự động cập nhật** khi `attack` thay đổi
@@ -86,22 +65,14 @@ Dealt 10 points of physical damage.
 
 ### 2. Kết hợp với `@if`
 
-```html
-@if (hasMagicDamage) {
-  <p>{{ `Dealt ${attack.magicDamage} points of magic damage.` }}</p>
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-2-ket-hop-voi-if.html`](examples/04-2-ket-hop-voi-if.html)
 
 - `@if` sử dụng biến `hasMagicDamage` để quyết định render hay không
 - Template string `` {{ `Dealt ${attack.magicDamage} points of magic damage.` }} `` hiển thị giá trị damage
 
 ### 3. Pattern "check key existence"
 
-```typescript
-// JavaScript 'in' operator kiểm tra key existence
-'magicDamage' in attack  // → true nếu attack có key magicDamage
-'physicalDamage' in attack // → true nếu attack có key physicalDamage
-```
+> 📄 **Code ví dụ:** [`examples/05-3-pattern-check-key-existence.ts`](examples/05-3-pattern-check-key-existence.ts)
 
 Đây là pattern phổ biến khi xử lý **union types** hoặc **optional properties** trong template.
 
@@ -109,106 +80,33 @@ Dealt 10 points of physical damage.
 
 ### Trước v18.1
 
-```typescript
-// Component class - phải thêm logic
-export class App {
-  readonly attacks = [
-    { magicDamage: 10 },
-    { physicalDamage: 10 },
-    { magicDamage: 10, physicalDamage: 10 },
-  ];
+> 📄 **Code ví dụ:** [`examples/06-truoc-v18-1.ts`](examples/06-truoc-v18-1.ts)
 
-  // Phải tạo method trong class
-  hasMagicDamage(attack: any): boolean {
-    return 'magicDamage' in attack;
-  }
-
-  hasPhysicalDamage(attack: any): boolean {
-    return 'physicalDamage' in attack;
-  }
-}
-```
-
-```html
-<!-- Template - gọi method -->
-@for (attack of attacks; track attack) {
-  @if (hasMagicDamage(attack)) {
-    <p>{{ `Dealt ${attack.magicDamage} points of magic damage.` }}</p>
-  }
-  @if (hasPhysicalDamage(attack)) {
-    <p>{{ `Dealt ${attack.physicalDamage} points of physical damage.` }}</p>
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/07-truoc-v18-1.html`](examples/07-truoc-v18-1.html)
 
 ### Sau v18.1 (với `@let`)
 
-```typescript
-// Component class - giữ nguyên, gọn gàng
-export class App {
-  readonly attacks = [
-    { magicDamage: 10 },
-    { physicalDamage: 10 },
-    { magicDamage: 10, physicalDamage: 10 },
-  ];
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-sau-v18-1-voi-let.ts`](examples/08-sau-v18-1-voi-let.ts)
 
-```html
-<!-- Template - khai báo biến cục bộ -->
-@for (attack of attacks; track attack) {
-  @let hasMagicDamage = 'magicDamage' in attack;
-  @if (hasMagicDamage) {
-    <p>{{ `Dealt ${attack.magicDamage} points of magic damage.` }}</p>
-  }
-  @let hasPhysicalDamage = 'physicalDamage' in attack;
-  @if (hasPhysicalDamage) {
-    <p>{{ `Dealt ${attack.physicalDamage} points of physical damage.` }}</p>
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/09-sau-v18-1-voi-let.html`](examples/09-sau-v18-1-voi-let.html)
 
 ## Các use case phổ biến
 
 ### 1. Tái sử dụng giá trị computed
 
-```html
-@let total = items.length;
-@if (total > 0) {
-  <p>Có {{ total }} sản phẩm</p>
-} @else {
-  <p>Không có sản phẩm</p>
-}
-```
+> 📄 **Code ví dụ:** [`examples/10-1-tai-su-dung-gia-tri-computed.html`](examples/10-1-tai-su-dung-gia-tri-computed.html)
 
 ### 2. Cache giá trị expensive computation
 
-```html
-@let formattedPrice = (product.price * (1 - product.discount / 100)) | currency:'VND';
-<span>{{ formattedPrice }}</span>
-<span>{{ formattedPrice }}</span>
-```
+> 📄 **Code ví dụ:** [`examples/11-2-cache-gia-tri-expensive-computation.html`](examples/11-2-cache-gia-tri-expensive-computation.html)
 
 ### 3. Kiểm tra điều kiện phức tạp
 
-```html
-@let isLoggedIn = user !== null && user.isActive;
-@let isAdmin = isLoggedIn && user.role === 'admin';
-@if (isAdmin) {
-  <admin-panel />
-}
-```
+> 📄 **Code ví dụ:** [`examples/12-3-kiem-tra-ieu-kien-phuc-tap.html`](examples/12-3-kiem-tra-ieu-kien-phuc-tap.html)
 
 ### 4. Local variable trong `@for`
 
-```html
-@for (item of items; track item.id) {
-  @let isEven = $index % 2 === 0;
-  <div [class.even]="isEven">
-    {{ item.name }}
-  </div>
-}
-```
+> 📄 **Code ví dụ:** [`examples/13-4-local-variable-trong-for.html`](examples/13-4-local-variable-trong-for.html)
 
 ## Scope rules
 
@@ -216,13 +114,7 @@ export class App {
 - Không thể truy cập `@let` ở **ngoài block** khai báo nó
 - Tên biến phải **duy nhất** trong scope
 
-```html
-@if (condition) {
-  @let value = 1;
-  <p>{{ value }}</p>  <!-- ✅ OK -->
-}
-<p>{{ value }}</p>  <!-- ❌ Error: value không tồn tại -->
-```
+> 📄 **Code ví dụ:** [`examples/14-scope-rules.html`](examples/14-scope-rules.html)
 
 ## `@let` có vi phạm nguyên tắc "HTML chỉ view, logic nằm trong TS" không?
 
@@ -232,28 +124,7 @@ Nguyên tắc gốc: **View chỉ render, logic nằm trong TypeScript**. Đây 
 
 ### Template ĐÃ LUÔN chứa logic — từ trước khi có `@let`
 
-```html
-<!-- @if / @else — logic điều kiện -->
-@if (isLoggedIn()) {
-  <p>Xin chào</p>
-} @else {
-  <p>Vui lòng đăng nhập</p>
-}
-
-<!-- @for — logic lặp -->
-@for (item of items(); track item.id) {
-  <li>{{ item.name }}</li>
-}
-
-<!-- Pipe — logic transform -->
-<p>{{ price | currency:'VND' }}</p>
-
-<!-- Ternary — logic điều kiện inline -->
-<p>{{ isLoggedIn ? 'Đã đăng nhập' : 'Chưa đăng nhập' }}</p>
-
-<!-- Method call — logic trong template -->
-<p>{{ formatName(user) }}</p>
-```
+> 📄 **Code ví dụ:** [`examples/15-template-a-luon-chua-logic-tu-truoc-khi.html`](examples/15-template-a-luon-chua-logic-tu-truoc-khi.html)
 
 `@let` **không tạo paradigm mới** — nó chỉ chính thức hóa pattern mà developers đã dùng từ lâu.
 
@@ -264,57 +135,23 @@ Nguyên tắc gốc: **View chỉ render, logic nằm trong TypeScript**. Đây 
 | **Presentation logic** | `fullName = first + ' ' + last`, conditional display, computed display values | ✅ Template (view) |
 | **Business logic** | API calls, state management, validation rules, data transformation phức tạp | ✅ TypeScript / Services |
 
-`@let` thuộc về **presentation logic** — nó chỉ tính toán giá trị để **hiển thị**, không thay đổi trạng thái hay thực hiện side-effect.
+> **Cách đọc bảng này:** mỗi dòng là một loại "logic" trong app; cột "Nên ở đâu?" chỉ chỗ đúng — `@let` chỉ thuộc hàng Presentation logic (dòng đầu).
 
-```html
-<!-- ✅ Presentation logic: tính toán để hiển thị -->
-@let fullName = firstName() + ' ' + lastName();
-@let total = items().reduce((sum, item) => sum + item.price, 0);
-<p>{{ fullName }} — Tổng: {{ total }}</p>
+`@let` thuộc về **presentation logic** — nó chỉ tính toán giá trị để **hiển thị**, không thay đổi trạng thái hay thực hiện side-effect. Ví von: template là "sảnh trưng bày" — bài trí lại đồ cho đẹp được, nhưng không được đập tường hay đổi thiết kế nhà (business logic).
 
-<!-- ❌ Business logic: KHÔNG nên ở template (và cũng không được phép) -->
-@let result = http.post('/api/save', data);  // ❌ Không thực hiện được
-```
+> 📄 **Code ví dụ:** [`examples/16-phan-biet-2-loai-logic.html`](examples/16-phan-biet-2-loai-logic.html)
 
 ### `@let` thực ra CẢI THIỆN SoC
 
 **Cách cũ** (trước khi có `@let`) — Component bị "bẩn" bởi presentation logic:
 
-```typescript
-// Component class - bị buộc phải thêm property chỉ vì template cần
-export class AppComponent {
-  // Business logic
-  user = signal<User | null>(null);
-
-  // ❌ Presentation logic bị "lạc" vào class
-  get fullName(): string {
-    return this.user()?.firstName + ' ' + this.user()?.lastName;
-  }
-  get isLoggedIn(): boolean {
-    return this.user() !== null;
-  }
-  get displayItems(): string {
-    return this.items().length + ' sản phẩm';
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/17-let-thuc-ra-cai-thien-soc.ts`](examples/17-let-thuc-ra-cai-thien-soc.ts)
 
 **Cách mới** với `@let` — Component class sạch hơn:
 
-```typescript
-// Component class - chỉ chứa business logic
-export class AppComponent {
-  user = signal<User | null>(null);
-  items = signal<Item[]>([]);
-}
-```
+> 📄 **Code ví dụ:** [`examples/18-let-thuc-ra-cai-thien-soc.ts`](examples/18-let-thuc-ra-cai-thien-soc.ts)
 
-```html
-<!-- Template - presentation logic nằm đúng chỗ -->
-@let fullName = user()?.firstName + ' ' + user()?.lastName;
-@let isLoggedIn = user() !== null;
-@let displayItems = items().length + ' sản phẩm';
-```
+> 📄 **Code ví dụ:** [`examples/19-let-thuc-ra-cai-thien-soc.html`](examples/19-let-thuc-ra-cai-thien-soc.html)
 
 ### `@let` KHÔNG THỂ thay thế business logic
 
@@ -348,12 +185,12 @@ export class AppComponent {
 
 > **Quy tắc thực tế**: Nếu logic đó **chỉ phục vụ việc hiển thị** và **không có side-effect**, nó **thuộc về view** — dù bạn đặt trong `@let`, binding expression, hay template method.
 
+> **Tóm gọn 1 câu:** `@let` không vi phạm Separation of Concerns — nó chỉ bê presentation logic về đúng nhà (template) và không bao giờ đụng được vào business logic.
+
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/1_new-feature/1_new-feature-in-template
-npm install
-ng serve
-```
+Mục này hướng dẫn chạy demo để thấy `@let` hoạt động thực tế.
+
+> 📄 **Code ví dụ:** [`examples/20-chay-thu.sh`](examples/20-chay-thu.sh)
 
 Mở `http://localhost:4200` để xem kết quả.

@@ -1,0 +1,14 @@
+{
+  "angularCompilerOptions": {
+    "extendedDiagnostics": {
+      "checks": {
+        "unusedStandaloneImports": "warning",
+        "uninvokedFunction": "warning",
+        "invalidBananaInTemplate": "error",
+        "missingControlFlowDirective": "warning",
+        "missingNgForTrackBy": "warning",
+        "missingNullForwardedProjection": "error"
+      }
+    }
+  }
+}

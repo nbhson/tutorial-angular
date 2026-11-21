@@ -2,32 +2,19 @@
 
 ## Tổng quan
 
-Angular 18 giới thiệu property **`events`** mới trên `AbstractControl` (nên cả `FormControl`, `FormGroup`, `FormArray` đều có), cho phép developer **subscribe vào unified Observable stream** để theo dõi các thay đổi state như value, status, touched, pristine, submit, reset. Đây là cách declarative hơn so với việc dùng `valueChanges` / `statusChanges` riêng lẻ.
+Angular 18 giới thiệu property **`events`** mới trên `AbstractControl` (nên cả `FormControl`, `FormGroup`, `FormArray` đều có), cho phép developer **subscribe vào unified Observable stream** để theo dõi các thay đổi state như value, status, touched, pristine, submit, reset. Đây là cách declarative hơn so với việc dùng `valueChanges` / `statusChanges` riêng lẻ. Ví von: trước đây phải nghe hai đường dây nóng riêng (một cho value, một cho status), giờ `events` là một tổng đài duy nhất nhận mọi cuộc gọi về form.
 
 > Lưu ý: `FormSubmittedEvent` / `FormResetEvent` chỉ emit từ `FormGroup` (submit/reset là hành động của cả form), không có trên `FormControl` lẻ.
 
+> **Tóm gọn 1 câu:** `events` là tổng đài duy nhất gom mọi thay đổi của form control — khỏi rẽ hai đường `valueChanges`/`statusChanges`.
+
 ### Trước Angular 18
 
-```ts
-// Cần subscribe riêng cho từng loại changes
-control.valueChanges.subscribe(value => console.log('Value:', value));
-control.statusChanges.subscribe(status => console.log('Status:', status));
-```
+> 📄 **Code ví dụ:** [`examples/01-truoc-angular-18.ts`](examples/01-truoc-angular-18.ts)
 
 ### Angular 18+
 
-```ts
-import {ValueChangeEvent} from '@angular/forms';
-import {filter} from 'rxjs';
-
-// Subscribe vào events stream — lọc đúng class event
-control.events.pipe(
-  filter((e): e is ValueChangeEvent<typeof control.value> => e instanceof ValueChangeEvent),
-).subscribe(event => {
-  console.log('Value:', event.value);   // giá trị mới, lấy trực tiếp từ event
-  console.log('Source:', event.source); // reference tới control gốc
-});
-```
+> 📄 **Code ví dụ:** [`examples/02-angular-18.ts`](examples/02-angular-18.ts)
 
 ## Cấu trúc files
 
@@ -53,97 +40,7 @@ control.events.pipe(
 
 Đây là file chính demo tính năng `events` trên FormControl. Component tạo reactive form với validation và subscribe vào events stream để theo dõi thay đổi.
 
-```ts
-import {ChangeDetectionStrategy, Component, OnDestroy, OnInit} from '@angular/core';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  StatusChangeEvent,
-  Validators,
-  ValueChangeEvent,
-} from '@angular/forms';
-import {filter, Subscription} from 'rxjs';
-
-@Component({
-  selector: 'app-root',
-  template: `
-    <form [formGroup]="profileForm" (ngSubmit)="submit()">
-      <label for="first-name">First Name: </label>
-      <input id="first-name" type="text" formControlName="firstName" />
-
-      <label for="last-name">Last Name: </label>
-      <input id="last-name" type="text" formControlName="lastName" />
-
-      <button type="submit">Submit</button>
-    </form>
-  `,
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule]
-})
-export class AppComponent implements OnInit, OnDestroy {
-  private _subscription = new Subscription();
-  readonly EMPTY_STRING = '';
-
-  profileForm = new FormGroup({
-    firstName: new FormControl<string>(this.EMPTY_STRING, [
-      Validators.required,
-      Validators.minLength(4),
-    ]),
-    lastName: new FormControl<string>(this.EMPTY_STRING),
-  });
-
-  ngOnInit(): void {
-    this.fromChange();
-  }
-
-  ngOnDestroy(): void {
-    this._subscription.unsubscribe();
-  }
-
-  submit() {
-    console.log(this.profileForm);
-  }
-
-  private fromChange() {
-    // Lọc đúng class event bằng instanceof — không check string event.type
-    const firstNameValue$ = this.f['firstName'].events.pipe(
-      filter((e): e is ValueChangeEvent<string | null> => e instanceof ValueChangeEvent),
-    ).subscribe((event) => {
-      console.log('Value changed to:', event.value);
-      console.log('Source value:', event.source.value);
-    });
-
-    const firstNameStatus$ = this.f['firstName'].events.pipe(
-      filter((e): e is StatusChangeEvent => e instanceof StatusChangeEvent),
-    ).subscribe((event) => {
-      const value = event.source.value as string;
-      const status = event.source.status;
-
-      console.log('Control status changed to:', status);
-
-      if (status === 'INVALID' && value.includes('1')) {
-        // Bước 1 — Override validators
-        this.f['firstName'].setValidators([
-          Validators.required,
-          Validators.minLength(1)
-        ]);
-
-        // Bước 2 — Update validation state
-        this.f['firstName'].updateValueAndValidity();
-      }
-    });
-
-    this._subscription.add(firstNameValue$);
-    this._subscription.add(firstNameStatus$);
-  }
-
-  get f() {
-    return this.profileForm.controls;
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-src-app-app-component-ts-form-events-demo.ts`](examples/03-src-app-app-component-ts-form-events-demo.ts)
 
 **Giải thích:**
 - `events` property — trả về một Observable stream các events của control (có trên `AbstractControl`, nên `FormControl` / `FormGroup` / `FormArray` đều dùng được; riêng `FormSubmittedEvent` / `FormResetEvent` chỉ emit từ `FormGroup`)
@@ -154,6 +51,8 @@ export class AppComponent implements OnInit, OnDestroy {
 - Luôn `unsubscribe` trong `ngOnDestroy` để tránh memory leaks
 
 ## Event Types trong Forms (class hierarchy)
+
+Mục này liệt kê các "loại cuộc gọi" đi vào tổng đài `events` — đọc để biết mỗi loại event mang theo thông tin gì.
 
 Official API dùng class riêng cho từng loại event — check bằng `instanceof`, không check string `event.type`:
 
@@ -167,17 +66,7 @@ Official API dùng class riêng cho từng loại event — check bằng `instan
 
 Khi giá trị của control thay đổi:
 
-```ts
-import {ValueChangeEvent} from '@angular/forms';
-import {filter} from 'rxjs';
-
-control.events.pipe(
-  filter((e): e is ValueChangeEvent<typeof control.value> => e instanceof ValueChangeEvent),
-).subscribe(event => {
-  console.log('New value:', event.value); // giá trị mới lấy trực tiếp từ event
-  console.log('Source value:', event.source.value);
-});
-```
+> 📄 **Code ví dụ:** [`examples/04-valuechangeevent.ts`](examples/04-valuechangeevent.ts)
 
 > Không có `event.previousValue` — muốn so sánh giá trị cũ/mới hãy tự lưu biến hoặc dùng `pairwise()` từ rxjs.
 
@@ -185,56 +74,13 @@ control.events.pipe(
 
 Khi status validation thay đổi (VALID, INVALID, PENDING, DISABLED):
 
-```ts
-import {StatusChangeEvent} from '@angular/forms';
-import {filter} from 'rxjs';
-
-control.events.pipe(
-  filter((e): e is StatusChangeEvent => e instanceof StatusChangeEvent),
-).subscribe(event => {
-  console.log('New status:', event.source.status);
-});
-```
+> 📄 **Code ví dụ:** [`examples/05-statuschangeevent.ts`](examples/05-statuschangeevent.ts)
 
 ## Dynamic Validation Pattern
 
 Ví dụ thực tế — thay đổi validators theo điều kiện:
 
-```ts
-import {ValueChangeEvent} from '@angular/forms';
-import {filter} from 'rxjs';
-
-private fromChange() {
-  const firstNameValue$ = this.f['firstName'].events.pipe(
-    filter((e): e is ValueChangeEvent<string | null> => e instanceof ValueChangeEvent),
-  ).subscribe((event) => {
-    console.log('Value changed to:', event.value);
-  });
-
-  const firstNameStatus$ = this.f['firstName'].events.pipe(
-    filter((e): e is StatusChangeEvent => e instanceof StatusChangeEvent),
-  ).subscribe((event) => {
-    const value = event.source.value as string;
-    const status = event.source.status;
-
-    console.log('Control status changed to:', status);
-
-    if (status === 'INVALID' && value.includes('1')) {
-      // Step 1 — Override validators
-      this.f['firstName'].setValidators([
-        Validators.required,
-        Validators.minLength(1)
-      ]);
-
-      // Step 2 — Update the validation state of the control
-      this.f['firstName'].updateValueAndValidity();
-    }
-  });
-
-  this._subscription.add(firstNameValue$);
-  this._subscription.add(firstNameStatus$);
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-dynamic-validation-pattern.ts`](examples/06-dynamic-validation-pattern.ts)
 
 **Flow:**
 1. User nhập giá trị chứa '1' → status chuyển sang `INVALID` (vì `minLength(4)` không thỏa)
@@ -255,19 +101,31 @@ private fromChange() {
 | Control reference | Cần inject riêng | Cần inject riêng | ✅ (`event.source`) |
 | Phân loại event | N/A | N/A | ✅ (`instanceof ValueChangeEvent` / `StatusChangeEvent` / ...) |
 
+> **Cách đọc bảng này:** quét theo cột `events` (cột phải) — hầu như chỉ có dấu ✅ trừ dòng "Previous value"; đó là điểm yếu duy nhất cần nhớ khi so với cách cũ.
+
+> **Tóm gọn 1 câu:** `events` phủ gần như toàn bộ nhu cầu theo dõi form trong một stream — trừ việc nhớ giá trị cũ thì phải tự lo bằng `pairwise()`.
+
 ## Best Practices
+
+Mục này gom các thói quen nên có khi dùng `events`.
 
 1. **Luôn unsubscribe** — `events` là Observable, cần unsubscribe để tránh memory leaks
 2. **Sử dụng `event.source`** — Để truy cập FormControl thay vì hardcode reference
 3. **Dynamic validation** — Kết hợp `setValidators()` + `updateValueAndValidity()` để thay đổi validation logic
 4. **Error handling** — Wrap subscription trong error handler để tránh app crash
 
+> **Tóm gọn 1 câu:** Subscribe thì nhớ unsubscribe, và dùng `event.source` thay vì hardcode control.
+
 ## Lợi ích
+
+Mục này chốt lại những gì `events` mang lại so với cách cũ.
 
 1. **Unified event stream** — Theo dõi cả value và status changes trong một stream
 2. **Declarative** — Reactive approach phù hợp với Angular ecosystem
 3. **Dynamic validation** — Dễ dàng thay đổi validators theo runtime conditions
 4. **Better debugging** — Log tất cả changes trong một nơi
+
+> **Tóm gọn 1 câu:** Một stream cho mọi thay đổi của form — subscribe một nơi, theo dõi được cả value lẫn status.
 
 ## Yêu cầu
 

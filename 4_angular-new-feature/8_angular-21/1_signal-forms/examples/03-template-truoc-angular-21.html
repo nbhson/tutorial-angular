@@ -1,0 +1,33 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+  <div>
+    <label>
+      Name:
+      <input type="text" formControlName="name" />
+    </label>
+    @if(form.controls.name.invalid && form.controls.name.touched) {
+      <p>Name is required</p>
+    }
+  </div>
+  <div>
+    <label>
+      Surname:
+      <input type="text" formControlName="surname" />
+    </label>
+    @if(form.controls.surname.invalid && form.controls.surname.touched) {
+      <p>Surname is required</p>
+    }
+  </div>
+  <div>
+    <label>
+      Telephone Number:
+      <input type="number" formControlName="telephoneNumber"/>
+    </label>
+    @if(form.controls.telephoneNumber.invalid &&
+        form.controls.telephoneNumber.touched
+    ) {
+      <p>Telephone number is required</p>
+    }
+  </div>
+  <button type="submit" [disabled]="form.invalid">Submit</button>
+</form>
+<pre>{{ form.value | json }}</pre>

@@ -10,7 +10,11 @@
 
 ## Khoi niem coi loi
 
+Mục này nói về vòng đời của một component — từ lúc sinh ra đến lúc bị dọn đi. Đọc để biết nên đặt code ở giai đoạn nào, vì nhiều bug khó hiểu xuất phát từ việc đặt code sai thời điểm.
+
 ### So do vong doi
+
+Ví von: vòng đời component giống vòng đời con người — constructor là "lọt lòng" (chưa nhìn thấy thế giới bên ngoài), các hook `ngAfter*` là "trưởng thành, ra đời" (đã có DOM để tương tác), và `ngOnDestroy` là "dọn dẹp trước khi ra đi".
 
 ```
 constructor()              -> khoi tao class (khong co input binding)
@@ -30,194 +34,37 @@ Luu y quan trong:
 - `ngOnChanges` KHONG chay khi input la object bi mutate (chi khi reference doi).
 - Sau v19, khi mo rong hoat dong OnPush/signal, khuyen nghi dung `input()` signal thay vi `@Input()` + `ngOnChanges`.
 
+> **Tóm gọn 1 câu:** Vòng đời component là một chuỗi hook theo thứ tự cố định — nhớ 3 cột mốc chính: `ngOnInit` (khởi tạo), các `ngAfter*` (DOM sẵn sàng), `ngOnDestroy` (dọn dẹp).
+
 ## Vi du chi tiet
+
+Mục này gồm 6 ví dụ bám sát thực chiến: log toàn bộ hooks, cleanup subscription, chuyển sang `input()` signal, `afterNextRender` an toàn SSR, event listener tự dọn với `DestroyRef`, và thời điểm chạm DOM.
 
 ### 1. Toan bo hooks trong mot component
 
-```ts
-// lifecycle-demo.component.ts
-import {
-  Component, Input, OnInit, OnChanges, DoCheck,
-  AfterContentInit, AfterContentChecked,
-  AfterViewInit, AfterViewChecked, OnDestroy,
-} from '@angular/core';
-
-@Component({
-  standalone: true,
-  selector: 'app-lifecycle-demo',
-  template: `<p>Name: {{ name }}</p>`,
-})
-export class LifecycleDemoComponent
-  implements OnChanges, OnInit, DoCheck, AfterContentInit,
-             AfterContentChecked, AfterViewInit, AfterViewChecked, OnDestroy {
-
-  @Input() name = '';
-
-  constructor() {
-    console.log('1. constructor - chua co input binding');
-  }
-
-  ngOnChanges(changes: SimpleChanges) {
-    console.log('2. ngOnChanges - input thay doi', changes);
-  }
-
-  ngOnInit() {
-    console.log('3. ngOnInit - input da san sang, fetch data o day');
-  }
-
-  ngDoCheck() {
-    // Chay rat nhieu lan — dung for custom check, tranh logic nang
-  }
-
-  ngAfterContentInit() {
-    console.log('5. ngAfterContentInit - projected content da render');
-  }
-
-  ngAfterContentChecked() { /* moi chu ky */ }
-
-  ngAfterViewInit() {
-    console.log('7. ngAfterViewInit - view da render, co the truy cap DOM');
-  }
-
-  ngAfterViewChecked() { /* moi chu ky */ }
-
-  ngOnDestroy() {
-    console.log('9. ngOnDestroy - cleanup subscription, timer, listener');
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-1-toan-bo-hooks-trong-mot-component.ts`](examples/01-1-toan-bo-hooks-trong-mot-component.ts)
 
 ### 2. ngOnDestroy + takeUntilDestroyed — cleanup subscription
 
-```ts
-// poller.component.ts
-import { Component, inject, OnDestroy, OnInit, DestroyRef } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { interval, switchMap } from 'rxjs';
-
-@Component({
-  standalone: true,
-  selector: 'app-poller',
-  template: `<p>Server time: {{ serverTime }}</p>`,
-})
-export class PollerComponent implements OnInit {
-  private http = inject(HttpClient);
-  private destroyRef = inject(DestroyRef);
-  serverTime = '';
-
-  ngOnInit() {
-    // Poll moi 5 giay, tu dong dung khi component destroy
-    interval(5000)
-      .pipe(
-        switchMap(() => this.http.get<{ time: string }>('/api/time')),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe(res => this.serverTime = res.time);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-2-ngondestroy-takeuntildestroyed-cleanup-subscription.ts`](examples/02-2-ngondestroy-takeuntildestroyed-cleanup-subscription.ts)
 
 ### 3. Chuyen tu ngOnChanges sang input() signal (v17+)
 
-```ts
-// Cach cu — @Input + ngOnChanges
-@Input() userId!: string;
-ngOnChanges(changes: SimpleChanges) {
-  if (changes['userId'] && !changes['userId'].firstChange) {
-    this.loadUser(changes['userId'].currentValue);
-  }
-}
-
-// Cach moi — input() + effect()
-import { input, effect, inject } from '@angular/core';
-import { UserApiService } from './user-api.service';
-
-private api = inject(UserApiService);
-userId = input.required<string>();
-
-constructor() {
-  // effect tu track input, chay lai khi userId doi
-  effect(() => {
-    const id = this.userId();
-    this.loadUser(id);
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-3-chuyen-tu-ngonchanges-sang-input-signal-v17.ts`](examples/03-3-chuyen-tu-ngonchanges-sang-input-signal-v17.ts)
 
 Cach moi bo di boilerplate `changes['x']` va tranh bug "quen firstChange".
 
 ### 4. afterNextRender — code chay sau khi DOM render (SSR-safe)
 
-```ts
-import { Component, afterNextRender, ElementRef, inject, viewChild } from '@angular/core';
-
-@Component({
-  standalone: true,
-  selector: 'app-chart',
-  template: `<canvas #canvas></canvas>`,
-})
-export class ChartComponent {
-  canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
-
-  constructor() {
-    // afterNextRender: chi chay o browser, khong chay khi SSR
-    // Thay the an toan cho document.getElementById trong ngOnInit
-    afterNextRender(() => {
-      const ctx = this.canvas().nativeElement.getContext('2d');
-      ctx?.fillRect(0, 0, 100, 100);
-    });
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-4-afternextrender-code-chay-sau-khi-dom-render.ts`](examples/04-4-afternextrender-code-chay-sau-khi-dom-render.ts)
 
 ### 5. Event listener tu cleanup voi DestroyRef
 
-```ts
-// resize-listener.component.ts
-import { Component, inject, signal, DestroyRef } from '@angular/core';
-
-@Component({
-  standalone: true,
-  selector: 'app-resize-listener',
-  template: `<p>Window width: {{ width() }}px</p>`,
-})
-export class ResizeListenerComponent {
-  width = signal(window.innerWidth);
-
-  constructor() {
-    const destroyRef = inject(DestroyRef);
-    const handler = () => this.width.set(window.innerWidth);
-    window.addEventListener('resize', handler);
-
-    // DestroyRef.onDestroy = ngOnDestroy nhung khong can implement interface
-    destroyRef.onDestroy(() => {
-      window.removeEventListener('resize', handler);
-    });
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-5-event-listener-tu-cleanup-voi-destroyref.ts`](examples/05-5-event-listener-tu-cleanup-voi-destroyref.ts)
 
 ### 6. Thoi diem DOM: viewChild + ngAfterViewInit
 
-```ts
-import { Component, ElementRef, viewChild } from '@angular/core';
-
-@Component({
-  standalone: true,
-  selector: 'app-focus',
-  template: `<input #nameInput />`,
-})
-export class FocusComponent implements AfterViewInit {
-  nameInput = viewChild.required<ElementRef<HTMLInputElement>>('nameInput');
-
-  // Old style: @ViewChild + ngAfterViewInit
-  // New style: viewChild signal — co the dung o bat ky noi nao, ca trong effect
-  ngAfterViewInit() {
-    this.nameInput().nativeElement.focus();
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-6-thoi-diem-dom-viewchild-ngafterviewinit.ts`](examples/06-6-thoi-diem-dom-viewchild-ngafterviewinit.ts)
 
 ## So sanh Angular vs React
 
@@ -230,28 +77,13 @@ export class FocusComponent implements AfterViewInit {
 | Moi render/check | `ngDoCheck`, `ngAfterViewChecked` | (khong co — React re-render toan component) |
 | Signal effect | `effect()` (v17+) | (khong co) |
 
-```tsx
-// React equivalent: load khi mount + cleanup interval
-import { useEffect, useState } from 'react';
+> **Cách đọc bảng này:** mỗi dòng là một thời điểm trong vòng đời (mount, props đổi, cleanup...); so ngang để thấy Angular chia nhiều hook nhỏ còn React gói gần hết vào `useEffect` với dependency array.
 
-function Poller() {
-  const [time, setTime] = useState('');
-
-  useEffect(() => {
-    const id = setInterval(async () => {
-      const res = await fetch('/api/time').then(r => r.json());
-      setTime(res.time);
-    }, 5000);
-
-    // Cleanup = ngOnDestroy
-    return () => clearInterval(id);
-  }, []); // [] = chi chay 1 lan khi mount
-
-  return <p>Server time: {time}</p>;
-}
-```
+> 📄 **Code ví dụ:** [`examples/07-so-sanh-angular-vs-react.tsx`](examples/07-so-sanh-angular-vs-react.tsx)
 
 Diem khac biet lon nhat: React co 1 hook duy nhat (`useEffect`) phu thuoc dependency array; Angular co nhieu hooks chia nho theo giai doan. Angular v17+ signal `effect()` da gan giong React `useEffect` (tu track dependencies).
+
+> **Tóm gọn 1 câu:** React gói vòng đời vào một `useEffect`, Angular chia thành nhiều hook theo giai đoạn — hiểu đúng từng giai đoạn là hết sợ vòng đời.
 
 ## Loi thuong gap
 
@@ -269,13 +101,7 @@ Sua data trong `ngAfterViewChecked` hoac `ngAfterContentChecked` de dan den vong
 
 ### 4. ngOnChanges khong chay khi object mutate
 
-```ts
-// Khong trigger ngOnChanges (chi mutate)
-this.config.timeout = 3000;
-
-// Trigger ngOnChanges (new reference)
-this.config = { ...this.config, timeout: 3000 };
-```
+> 📄 **Code ví dụ:** [`examples/08-4-ngonchanges-khong-chay-khi-object-mutate.ts`](examples/08-4-ngonchanges-khong-chay-khi-object-mutate.ts)
 
 ### 5. setInterval ma khong clear
 
@@ -285,6 +111,8 @@ Timer khong clear trong `ngOnDestroy` van chay nen memory leak. Luon clear trong
 
 Trong `ngOnInit` va constructor, truy cap `window` / `document` gay loi khi SSR (khong co browser API). Dung `afterNextRender()` hoac check `isPlatformBrowser(platformId)`.
 
+> **Tóm gọn 1 câu:** Đa số lỗi vòng đời đều là "đặt code sai thời điểm": logic nặng trong constructor, quên unsubscribe, sửa DOM trong hook checked, hoặc đụng `window` khi SSR.
+
 ## Best practices
 
 1. **Uu tien signal input + effect()** cho logic phan ung thay doi props, giam dung `ngOnChanges`.
@@ -293,6 +121,8 @@ Trong `ngOnInit` va constructor, truy cap `window` / `document` gay loi khi SSR 
 4. **DOM code dua vao `afterNextRender`** (SSR-safe) thay vi truy cap DOM trong `ngOnInit`.
 5. **Khong dung `ngDoCheck`** neu khong thuc su can — chay rat nhieu lan, de anh huong hieu nang.
 6. **`viewChild`/`viewChildren` signal** (v17+) thay `@ViewChild` de co the dung trong `effect`.
+
+> **Tóm gọn 1 câu:** Công thức an toàn: constructor chỉ inject, logic vào `ngOnInit`/`effect`, DOM vào `afterNextRender`, và mọi subscription/timer/listener phải được dọn sạch khi destroy.
 
 ## Bai tap
 

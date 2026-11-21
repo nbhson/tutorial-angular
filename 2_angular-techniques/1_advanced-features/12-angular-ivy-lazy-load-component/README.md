@@ -2,9 +2,11 @@
 
 > Demo gốc được sinh bằng Angular CLI v12. Các câu lệnh dưới đây đã chuẩn hoá theo Angular CLI v22 — xem [CLI Reference](https://angular.dev/cli).
 
+Đây là README của demo project lazy load component trên Ivy. Đọc để biết các lệnh chuẩn để chạy, build và test demo này theo Angular CLI hiện đại.
+
 ## Development server
 
-`ng serve` khởi động dev server tại `http://localhost:4200/`. Ứng dụng tự reload khi bạn thay đổi source.
+`ng serve` khởi động dev server tại `http://localhost:4200/`. Ứng dụng tự reload khi bạn thay đổi source — như gương soi tự cập nhật, bạn chỉnh gì thấy nấy ngay.
 
 ## Code scaffolding
 
@@ -25,3 +27,5 @@
 ## Further help
 
 Dùng `ng help` hoặc xem [Angular CLI Reference](https://angular.dev/cli).
+
+> **Tóm gọn 1 câu:** Bốn lệnh cho một vòng làm việc chuẩn: `ng serve` để chạy, `ng g` để sinh code, `ng build` để build, `ng test`/`ng e2e` để kiểm thử.

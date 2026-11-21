@@ -2,28 +2,23 @@
 
 ## Tổng quan
 
+Mục này trả lời: v21 đổi gì về test? Hãy hình dung chuyển từ Jasmine/Karma sang Vitest như thay chiếc xe tải cũ chạy bằng xăng thủ công lấy chiếc xe đua điện — nhẹ hơn, nổ máy là chạy, không cần lắp thêm phụ tùng (browser).
+
 Angular 21 đưa **Vitest** trở thành **default test framework** cho project mới. Previously, Jasmine + Karma là default. Vitest là lightweight test framework với blazing fast test execution, support cho TypeScript, ESM, và source code transformation.
+
+> **Tóm gọn 1 câu:** Từ v21, project mới mặc định chạy test bằng Vitest trên Node.js — nhanh, không cần browser, khỏi kéo Karma theo.
 
 ## Tại sao cần Vitest?
 
+Mục này cho thấy sự khác biệt ngay trong code: cùng một test viết theo hai framework.
+
 ### Jasmine/Karma (trước)
 
-```bash
-ng new my-app
-# Dùng Jasmine + Karma
-# Chậm khi project lớn
-# Karma browser dependency
-```
+> 📄 **Code ví dụ:** [`examples/01-jasmine-karma-truoc.sh`](examples/01-jasmine-karma-truoc.sh)
 
 ### Vitest (sau)
 
-```bash
-ng new my-app
-# Dùng Vitest — blazing fast
-# Không cần browser dependency
-# ESM-native
-# Hoạt động tốt với Node.js
-```
+> 📄 **Code ví dụ:** [`examples/02-vitest-sau.sh`](examples/02-vitest-sau.sh)
 
 ## So sánh
 
@@ -35,156 +30,70 @@ ng new my-app
 | Config phức tạp hơn | Config đơn giản hơn |
 | Karma browser launcher cần thiết | Không cần Karma |
 
+> **Cách đọc bảng này:** đọc theo từng dòng — bên trái là chi phí của Jasmine/Karma, bên phải là Vitest gỡ gạc từng điểm, nổi bật nhất là không cần browser.
+
+> **Tóm gọn 1 câu:** Vitest bỏ được cả "bộ khung" Karma: chạy trên Node, ESM-native, config đơn giản — test nhanh vì hành trang nhẹ.
+
 ## Setup
+
+Hai đường dưới đây: project mới tạo thì có sẵn Vitest, project cũ thì migrate theo lệnh migration.
 
 ### Project Mới (Angular 21+)
 
-```bash
-ng new my-app
-# Vitest đã là default — không cần thêm gì
-```
+> 📄 **Code ví dụ:** [`examples/03-project-moi-angular-21.sh`](examples/03-project-moi-angular-21.sh)
 
 ### Migration từ Jasmine/Karma
 
-```bash
-# Schematic chính thức (tên đúng):
-ng generate @schematics/angular:refactor-jasmine-vitest
-# alias tương đương trên một số version CLI:
-# ng generate @schematics/angular:karma-to-vitest
-```
+> 📄 **Code ví dụ:** [`examples/04-migration-tu-jasmine-karma.sh`](examples/04-migration-tu-jasmine-karma.sh)
 
 ## Ví dụ
 
 ### Test File với Vitest
 
-```typescript
-// user.service.spec.ts
-import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { UserService } from './user.service';
-
-describe('UserService', () => {
-  let service: UserService;
-  let httpMock: HttpTestingController;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [
-        UserService,
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ]
-    });
-
-    service = TestBed.inject(UserService);
-    httpMock = TestBed.inject(HttpTestingController);
-  });
-
-  afterEach(() => {
-    httpMock.verify();
-  });
-
-  it('should fetch users', () => {
-    const mockUsers: User[] = [
-      { id: 1, name: 'Alice', email: 'alice@example.com' },
-      { id: 2, name: 'Bob', email: 'bob@example.com' },
-    ];
-
-    service.getUsers().subscribe((users) => {
-      expect(users.length).toBe(2);
-      expect(users[0].name).toBe('Alice');
-    });
-
-    const req = httpMock.expectOne('/api/users');
-    req.flush(mockUsers);
-  });
-
-  it('should create user', () => {
-    const newUser: CreateUserDto = { name: 'Charlie', email: 'charlie@example.com' };
-
-    service.createUser(newUser).subscribe((user) => {
-      expect(user.name).toBe('Charlie');
-    });
-
-    const req = httpMock.expectOne('/api/users');
-    expect(req.request.method).toBe('POST');
-    req.flush({ id: 3, ...newUser });
-  });
-});
-```
+> 📄 **Code ví dụ:** [`examples/05-test-file-voi-vitest.ts`](examples/05-test-file-voi-vitest.ts)
 
 ### Vitest Config (Angular builder chính thức)
 
 Từ Angular 21, Vitest chạy qua builder **`@angular/build:unit-test`** (không cần plugin `@analogjs/vitest-angular` thủ công cho project mới). Cấu hình test nằm trong `angular.json` qua `runnerConfig`:
 
-```json
-// angular.json (minh họa)
-{
-  "projects": {
-    "my-app": {
-      "architect": {
-        "unit-test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "runnerConfig": "vitest.config.ts",
-            "tsConfig": "tsconfig.spec.json"
-          }
-        }
-      }
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-vitest-config-angular-builder-chinh-thuc.json`](examples/06-vitest-config-angular-builder-chinh-thuc.json)
 
-```typescript
-// vitest.config.ts — runnerConfig tối giản
-import { defineConfig } from 'vitest/config';
-
-export default defineConfig({
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    include: ['src/**/*.spec.ts'],
-  },
-});
-```
+> 📄 **Code ví dụ:** [`examples/07-vitest-config-angular-builder-chinh-thuc.ts`](examples/07-vitest-config-angular-builder-chinh-thuc.ts)
 
 > ℹ️ Các project dùng `@analogjs/vitest-angular` trước đây vẫn chạy, nhưng project mới nên dùng builder `@angular/build:unit-test` + `runnerConfig` theo [blog v21](https://blog.angular.dev/announcing-angular-v21-57946c34f14b).
 
+> **Tóm gọn 1 câu:** Từ v21 chạy Vitest qua builder chính thức `@angular/build:unit-test` cấu hình trong `angular.json` — khỏi cài plugin bên thứ ba cho project mới.
+
 ## Migration
+
+Ba bước migrate dưới đây theo đúng thứ tự: chạy schematic, cập nhật scripts, dọn Karma config. Lưu ý danh sách bước nhảy từ 1 sang 3–4 là theo tài liệu gốc, không có bước 2.
 
 ### Bước 1 — Chạy schematic chính thức
 
-```bash
-ng generate @schematics/angular:refactor-jasmine-vitest
-```
+> 📄 **Code ví dụ:** [`examples/08-buoc-1-chay-schematic-chinh-thuc.sh`](examples/08-buoc-1-chay-schematic-chinh-thuc.sh)
 
 Schematic tự cài deps, sinh `runnerConfig`, gắn builder `@angular/build:unit-test` vào `angular.json`.
 
 ### Bước 3 — Cập nhật package.json scripts
 
-```json
-{
-  "scripts": {
-    "test": "vitest",
-    "test:coverage": "vitest run --coverage"
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/09-buoc-3-cap-nhat-package-json-scripts.json`](examples/09-buoc-3-cap-nhat-package-json-scripts.json)
 
 ### Bước 4 — Xóa Karma config
 
-```bash
-rm karma.conf.js
-```
+> 📄 **Code ví dụ:** [`examples/10-buoc-4-xoa-karma-config.sh`](examples/10-buoc-4-xoa-karma-config.sh)
+
+> **Tóm gọn 1 câu:** Migration gói gọn trong 3 việc: chạy schematic, chỉnh package.json scripts, rồi tiễn Karma config ra khỏi project.
 
 ## Best Practices
+
+Mục này là 4 quy tắc để chuyển sang Vitest êm Ru — đặc biệt chiến lược migrate dần cho project lớn.
 
 1. **Dùng Vitest cho project mới** — Đã là default từ Angular 21
 2. **Migrate project lớn dần dần** — Có thể dùng song song Jasmine và Vitest
 3. **Sử dụng `globals: true`** — Để không cần import `describe`, `it`, `expect`
 4. **Test isolation** — Mỗi test chạy độc lập, không share state
+
+> **Tóm gọn 1 câu:** Project mới dùng Vitest ngay, project lớn migrate từng phần, bật `globals: true` cho đỡ import, và giữ test độc lập như từng căn hộ riêng.
 
 ## Tham khảo
 

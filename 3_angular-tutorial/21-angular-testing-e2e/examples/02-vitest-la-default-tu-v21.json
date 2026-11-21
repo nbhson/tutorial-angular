@@ -1,0 +1,12 @@
+// angular.json — builder unit-test moi
+{
+  "projects": {
+    "my-app": {
+      "architect": {
+        "test": {
+          "builder": "@angular/build:unit-test"
+        }
+      }
+    }
+  }
+}

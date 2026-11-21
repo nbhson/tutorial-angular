@@ -11,6 +11,8 @@
 
 ## Khoi niem coi loi
 
+Mục này nói về những khái niệm nền của form trong Angular. Đọc để biết có mấy cách xây form và các "viên gạch" (control, group, array) tạo nên một form.
+
 ### Reactive Forms vs Template-driven Forms
 
 Angular co hai cach xay dung form:
@@ -19,7 +21,9 @@ Angular co hai cach xay dung form:
 
 2. **Template-driven Forms**: khai bao form structure ngay trong template voi `ngModel`, phu thuoc vao Two-way binding. Phu hop voi form don gian, nhung khong manh bang Reactive.
 
-Tutorial nay tach phan Reactive Forms lam trong tam.
+Ví von dễ hiểu: Reactive Forms giống như lập bản đồ ngôi nhà trước khi xây (form định nghĩa trong TS, rõ ràng, kiểm soát được), còn Template-driven giống như xây tự do trên mảnh đất (viết ngay trong HTML, nhanh nhưng khó kiểm soát khi nhà to).
+
+> **Tóm gọn 1 câu:** Form lớn, cần test và kiểm soát thì dùng Reactive Forms; form nhỏ, đơn giản thì Template-driven là đủ — tutorial này tách phần Reactive Forms làm trọng tâm.
 
 ### FormGroup, FormControl, FormArray
 
@@ -27,198 +31,33 @@ Tutorial nay tach phan Reactive Forms lam trong tam.
 - `FormGroup`: quan ly mot nhom field (tuong tu nhu object).
 - `FormArray`: quan ly danh sach cac field (tuong tu nhu array).
 
+Ví von: `FormControl` là một chiếc "hộp đựng một giá trị", `FormGroup` là chiếc "thùng chứa nhiều hộp", còn `FormArray` là "kệ chồng nhiều hộp giống nhau" — thêm bớt hộp thoải mái.
+
 Cu phap co ban:
 
-```ts
-import { FormControl, FormGroup, Validators } from '@angular/forms';
-
-// Mot field don le
-const nameCtrl = new FormControl('', [Validators.required, Validators.minLength(2)]);
-
-// Mot nhom field (form dang nhap)
-const loginForm = new FormGroup({
-  email: new FormControl('', [Validators.required, Validators.email]),
-  password: new FormControl('', [Validators.required, Validators.minLength(6)]),
-});
-```
+> 📄 **Code ví dụ:** [`examples/01-formgroup-formcontrol-formarray.ts`](examples/01-formgroup-formcontrol-formarray.ts)
 
 Voi standalone component (v14+), khai bao trong `app.config.ts`:
 
-```ts
-// app.config.ts
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideReactiveForms(),
-    // hoac provideForms() neu dung template-driven
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/02-formgroup-formcontrol-formarray.ts`](examples/02-formgroup-formcontrol-formarray.ts)
+
+> **Tóm gọn 1 câu:** `FormControl` đựng một field, `FormGroup` gom nhiều field thành nhóm, `FormArray` chứa danh sách field — ba viên gạch tạo nên mọi form Reactive.
 
 ## Vi du chi tiet
 
+Mục này là 3 ví dụ đi từ cơ bản đến nâng cao: form login có validation, form động với `FormArray`, và typed forms an toàn kiểu. Đọc kèm code để thấy các khái niệm trên được ráp vào thực tế thế nào.
+
 ### 1. Login form co validation
 
-```ts
-// login.component.ts
-import { Component } from '@angular/core';
-import { FormGroup, FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
-
-@Component({
-  selector: 'app-login',
-  standalone: true,
-  imports: [ReactiveFormsModule],
-  template: `
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
-      <div>
-        <label>Email</label>
-        <input formControlName="email" type="email" />
-        <!-- Hien thi loi khi email bi loi va user da touched field nay -->
-        @if (loginForm.get('email')?.touched && loginForm.get('email')?.invalid) {
-          <span class="error">
-            @if (loginForm.get('email')?.errors?.['required']) { Email bat buoc. }
-            @if (loginForm.get('email')?.errors?.['email']) { Email khong dung dinh dang. }
-          </span>
-        }
-      </div>
-
-      <div>
-        <label>Mat khau</label>
-        <input formControlName="password" type="password" />
-        @if (loginForm.get('password')?.touched && loginForm.get('password')?.invalid) {
-          <span class="error">
-            @if (loginForm.get('password')?.errors?.['required']) { Mat khau bat buoc. }
-            @if (loginForm.get('password')?.errors?.['minlength']) {
-              Mat khau it nhat {{ loginForm.get('password')?.errors?.['minlength'].requiredLength }} ki tu.
-            }
-          </span>
-        }
-      </div>
-
-      <button type="submit" [disabled]="loginForm.invalid || isLoading">
-        {{ isLoading ? 'Dang nhap...' : 'Dang nhap' }}
-      </button>
-
-      @if (errorMessage) {
-        <div class="error-banner">{{ errorMessage }}</div>
-      }
-    </form>
-  `,
-  styles: [`
-    .error { color: red; font-size: 0.875rem; }
-    .error-banner { background: #fee; border: 1px solid red; padding: 8px; margin-top: 8px; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-  `]
-})
-export class LoginComponent {
-  loginForm = new FormGroup({
-    email: new FormControl('', [Validators.required, Validators.email]),
-    password: new FormControl('', [Validators.required, Validators.minLength(6)]),
-  });
-
-  isLoading = false;
-  errorMessage = '';
-
-  onSubmit() {
-    if (this.loginForm.invalid) {
-      this.loginForm.markAllAsTouched(); // Hien thi tat ca loi
-      return;
-    }
-    // Lay gia tri form
-    const { email, password } = this.loginForm.getRawValue();
-    console.log('Submit:', email, password);
-    // Call API...
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-1-login-form-co-validation.ts`](examples/03-1-login-form-co-validation.ts)
 
 ### 2. Form co FormArray — danh sach cong viec
 
-```ts
-// todo-form.component.ts
-import { Component } from '@angular/core';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-
-@Component({
-  selector: 'app-todo-form',
-  standalone: true,
-  imports: [ReactiveFormsModule],
-  template: `
-    <form [formGroup]="todoForm" (ngSubmit)="onSubmit()">
-      <div formArrayName="todos">
-        @for (todo of todos.controls; track $index; let i = $index) {
-          <div [formGroupName]="i">
-            <input formControlName="title" placeholder="Ten cong viec" />
-            <button type="button" (click)="removeTodo(i)">Xoa</button>
-            @if (todo.get('title')?.touched && todo.get('title')?.invalid) {
-              <span class="error">Bat buoc nhap ten</span>
-            }
-          </div>
-        }
-      </div>
-      <button type="button" (click)="addTodo()">Them cong viec</button>
-      <button type="submit" [disabled]="todoForm.invalid">Luu tat ca</button>
-    </form>
-  `
-})
-export class TodoFormComponent {
-  todoForm = new FormGroup({
-    todos: new FormArray([
-      new FormGroup({
-        title: new FormControl('', Validators.required),
-        done: new FormControl(false),
-      })
-    ])
-  });
-
-  get todos(): FormArray {
-    return this.todoForm.get('todos') as FormArray;
-  }
-
-  addTodo() {
-    this.todos.push(
-      new FormGroup({
-        title: new FormControl('', Validators.required),
-        done: new FormControl(false),
-      })
-    );
-  }
-
-  removeTodo(index: number) {
-    this.todos.removeAt(index);
-  }
-
-  onSubmit() {
-    console.log(this.todoForm.getRawValue());
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-2-form-co-formarray-danh-sach-cong-viec.ts`](examples/04-2-form-co-formarray-danh-sach-cong-viec.ts)
 
 ### 3. Typed Forms (v14+) — type-safe form
 
-```ts
-// typed-form.component.ts
-import { Component } from '@angular/core';
-import { FormControl, FormRecord, FormGroup, ReactiveFormsModule } from '@angular/forms';
-
-@Component({
-  standalone: true,
-  imports: [ReactiveFormsModule],
-  template: `<input [formControl]="emailCtrl" />`
-})
-export class TypedFormComponent {
-  // Typed: TypeScript bat loi ngay luc compile
-  emailCtrl = new FormControl<string>('', { nonNullable: true });
-  // FormRecord: luc nao cung co the add/remove key
-  extras = new FormRecord<FormControl<string>>({});
-
-  // FormGroup voi interface
-  profileForm = new FormGroup({
-    firstName: new FormControl('', { nonNullable: true }),
-    lastName: new FormControl('', { nonNullable: true }),
-    age: new FormControl<number | null>(null),
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-3-typed-forms-v14-type-safe-form.ts`](examples/05-3-typed-forms-v14-type-safe-form.ts)
 
 ## So sanh Angular vs React
 
@@ -232,30 +71,15 @@ export class TypedFormComponent {
 | Array field | `FormArray` | Array state + `.map()` |
 | Typed forms | v14+ typed `FormControl<T>` | `react-hook-form` zod resolver |
 
+> **Cách đọc bảng này:** mỗi dòng là một nhu cầu khi làm form (khai báo, validation, hiển thị lỗi, submit...); so theo chiều ngang để thấy Angular làm sẵn gì còn React phải dùng thêm library gì.
+
 **React voi react-hook-form**:
 
-```tsx
-// React equivalent
-import { useForm } from 'react-hook-form';
-
-function LoginReact() {
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm();
-
-  async function onSubmit(data: any) {
-    await fetch('/api/login', { method: 'POST', body: JSON.stringify(data) });
-  }
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <input {...register('email', { required: true, pattern: /^\S+@\S+$/i })} />
-      {errors.email && <span>Email bat buoc</span>}
-      <button type="submit" disabled={isSubmitting}>Dang nhap</button>
-    </form>
-  );
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-so-sanh-angular-vs-react.tsx`](examples/06-so-sanh-angular-vs-react.tsx)
 
 Angular Reactive Forms co loi ich la khai bao rong rai, de test (co the mock `FormControl` khong can DOM), va ho tro `nonNullable: true` de tranh null-check lien tuc.
+
+> **Tóm gọn 1 câu:** Angular đóng gói sẵn cả "bộ đồ nghề" form (group, validator, typed forms) còn React ghép từ nhiều mảnh — đổi lại bạn phải học cách Angular làm việc.
 
 ## Loi thuong gap
 
@@ -265,15 +89,7 @@ Angular Reactive Forms tu dong chay tren khi gia tri thay doi. Neu ban dung `OnP
 
 ### 2. FormControl voi gia tri null
 
-```ts
-// Sai: gia tri mac dinh la null
-const ctrl = new FormControl(null); // typeof null
-
-// Dung: dung nonNullable hoac gia tri mac dinh la string rong
-const ctrl1 = new FormControl('', { nonNullable: true });
-const ctrl2 = new FormControl<string | null>(null);
-// Lay gia tri: ctrl.value ?? 'default'
-```
+> 📄 **Code ví dụ:** [`examples/07-2-formcontrol-voi-gia-tri-null.ts`](examples/07-2-formcontrol-voi-gia-tri-null.ts)
 
 Tu v14, dung `nonNullable: true` de TypeScript yeu cau gia tri khong bao gio null.
 
@@ -289,6 +105,8 @@ Khi user click Submit ma form chua touched, cac loi khong hien thi. Dung `markAl
 
 Validators chay moi khi gia tri thay doi (on change), KHONG phai khi touched. Vi the check `formControl.invalid` luon hien thi loi sau khi user da nhap (dung).
 
+> **Tóm gọn 1 câu:** Các lỗi thường gặp của form đều xoay quanh hai gốc: state của control (touched/dirty/null) và chỗ khai báo (`formGroup` vs `formControl`).
+
 ## Best practices
 
 1. **Dung Reactive Forms cho moi form moi**: de test, de quan ly state, ho tro typed forms.
@@ -296,20 +114,11 @@ Validators chay moi khi gia tri thay doi (on change), KHONG phai khi touched. Vi
 3. **Dung `nonNullable: true`** (v14+): tra ve gia tri luon la typed, khong can null check.
 4. **Dung custom validator khi can thiet**:
 
-```ts
-// Custom validator: mat khau phai chua ky tu dac biet
-function passwordValidator(control: AbstractControl) {
-  const value = control.value as string;
-  if (!/[!@#$%^&*]/.test(value)) {
-    return { passwordStrength: true };
-  }
-  return null;
-}
-
-const passwordCtrl = new FormControl('', [Validators.required, passwordValidator]);
-```
+> 📄 **Code ví dụ:** [`examples/08-best-practices.ts`](examples/08-best-practices.ts)
 
 5. **Hien thi loi thong minh**: chi hien thi loi sau khi field da duoc `touched`, tranh tat ca loi hien thi ngay khi form load.
+
+> **Tóm gọn 1 câu:** Chọn Reactive Forms mặc định, gom validation dùng chung, luôn bật `nonNullable`, và chỉ hiển thị lỗi sau khi user đã chạm vào field.
 
 ## Bai tap
 

@@ -2,7 +2,9 @@
 
 ## Tổng quan
 
-"Hexagonal Architecture" nhấn mạnh ý tưởng về một lõi được bao quanh bởi nhiều mặt (giống như hình lục giác, nhưng số lượng mặt không quan trọng) đại diện cho các hệ thống bên ngoài khác nhau (adapters), với các ports là giao diện của chúng.
+Mục này trả lời câu hỏi trong tiêu đề: hai cái tên dài dòng này có phải là một không? Đọc để hiểu ý nghĩa hình ảnh của từng tên gọi trước khi đi vào triển khai.
+
+"Hexagonal Architecture" nhấn mạnh ý tưởng về một lõi được bao quanh bởi nhiều mặt (giống như hình lục giác, nhưng số lượng mặt không quan trọng) đại diện cho các hệ thống bên ngoài khác nhau (adapters), với các ports là giao diện của chúng. Hãy ví von như ổ điện trên tường: lõi là toàn bộ hệ điện trong nhà, ổ cắm là cổng (port) chuẩn hóa, còn phích cắm của từng thiết bị là adapter — đổi tủ lạnh hay quạt thì chỉ đổi phích cắm, hệ điện nguyên vẹn.
 
 ![alt text](https://wp.angular.love/wp-content/uploads/2025/02/image1-2-768x603.png)
 
@@ -11,6 +13,8 @@
 ![alt text](https://wp.angular.love/wp-content/uploads/2025/02/image2-2-768x407.png)
 
 > Cả Hexagonal Architecture và Ports and Adapters đều nhằm mục đích tách biệt logic nghiệp vụ khỏi các hệ thống bên ngoài bằng cách sử dụng các giao diện (ports) và các triển khai (adapters). Về bản chất, chúng là một, thường được sử dụng thay thế cho nhau để mô tả cùng một mẫu kiến trúc.
+
+> **Tóm gọn 1 câu:** Hai tên, một kiến trúc — "Hexagonal" là cái ảnh minh họa, "Ports and Adapters" là cách gọi đích danh các bộ phận; đều nói về việc bọc logic nghiệp vụ trong lõi, kết nối thế giới ngoài qua cổng và phích cắm.
 
 ## Ports and Adapters là gì?
 
@@ -23,6 +27,8 @@ Mẫu kiến trúc Ports and Adapters được giới thiệu bởi Alistair Coc
 - **Ports (Cổng)**: Là các giao diện trừu tượng định nghĩa cách core tương tác với thế giới bên ngoài. Ví dụ có thể bao gồm các dịch vụ định nghĩa các use case của ứng dụng, như "createTodoItem" hoặc "changeItemStatus".
 
 - **Adapters (Bộ chuyển đổi)**: Là các triển khai cụ thể của ports. Chúng đóng vai trò là cầu nối giữa logic nghiệp vụ cốt lõi và các hệ thống bên ngoài. Adapters chuyển đổi các định dạng dữ liệu, giao thức hoặc yêu cầu bên ngoài thành dạng mà logic cốt lõi có thể hiểu và làm việc được.
+
+> **Tóm gọn 1 câu:** Ba lớp rõ vai: Core là "bộ não" không biết gì về thế giới ngoài, Ports là "hợp đồng" nối ra ngoài, Adapters là "người thực thi hợp đồng" bằng công nghệ cụ thể.
 
 ## Khi nào và tại sao nên sử dụng Ports and Adapters?
 
@@ -71,111 +77,38 @@ Mẫu thiết kế này nhằm mục đích làm cho các ứng dụng phần m�
   - Có thể viết unit test cho business logic mà không cần setup database
   - Dễ dàng mock các dependency bên ngoài
 
+> **Tóm gọn 1 câu:** Lợi ích lớn nhất dồn về một chỗ: logic nghiệp vụ nằm an toàn trong lõi, muốn đổi công nghệ hay chạy test thì chỉ "thay phích cắm", không đụng vào não.
+
 ## Triển khai Ports and Adapters trong Angular
+
+Mục này là phần "xắn tay áo": code Angular cụ thể cho pattern. Đọc để thấy Dependency Injection của Angular làm việc này tự nhiên ra sao.
 
 Việc triển khai Ports and Adapters trong Angular rất đơn giản, nhờ vào TypeScript và Dependency Injection có sẵn trong Angular.
 
 ### Ví dụ triển khai
 
-```typescript
-// 1. Định nghĩa Port (Interface) - Đây là contract của business logic
-export interface UserRepository {
-  findById(id: string): Observable<User>;
-  save(user: User): Observable<void>;
-  delete(id: string): Observable<void>;
-}
-
-// 2. Triển khai Adapter - Đây là implementation cụ thể
-@Injectable()
-export class HttpUserRepository implements UserRepository {
-  constructor(private http: HttpClient) {}
-
-  findById(id: string): Observable<User> {
-    return this.http.get<User>(`/api/users/${id}`);
-  }
-
-  save(user: User): Observable<void> {
-    return this.http.post<void>('/api/users', user);
-  }
-
-  delete(id: string): Observable<void> {
-    return this.http.delete<void>(`/api/users/${id}`);
-  }
-}
-
-// 3. Sử dụng trong Component
-@Component({
-  providers: [
-    {
-      provide: UserRepository,
-      useClass: HttpUserRepository
-    }
-  ]
-})
-export class UserComponent {
-  constructor(private userRepo: UserRepository) {}
-
-  loadUser(id: string) {
-    this.userRepo.findById(id).subscribe(user => {
-      // Xử lý logic nghiệp vụ
-    });
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-vi-du-trien-khai.ts`](examples/01-vi-du-trien-khai.ts)
 
 Trong ví dụ trên:
   - UserRepository là port (interface) định nghĩa các operation cần thiết
   - HttpUserRepository là adapter triển khai cụ thể sử dụng HTTP
   - Nếu muốn thay đổi từ HTTP sang WebSocket, chỉ cần tạo adapter mới:
 
-```ts
-@Injectable()
-export class WebSocketUserRepository implements UserRepository {
-  constructor(private ws: WebSocket) {}
-
-  findById(id: string): Observable<User> {
-    return this.ws.send(`getUser:${id}`);
-  }
-  // ... các method khác
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-vi-du-trien-khai.ts`](examples/02-vi-du-trien-khai.ts)
 
 ### Sử dụng Abstract Class
 
 Chúng ta có thể đơn giản hóa triển khai trên bằng cách sử dụng abstract class:
 
-```typescript
-// Port (Abstract Class)
-export abstract class FruitService {
-  abstract getAllFruits(): Observable<Fruit[]>;
-  abstract getFruitById(id: string): Observable<Fruit>;
-}
-
-// Adapter
-@Injectable()
-export class FruitServiceAdapter implements FruitService {
-  // Triển khai tương tự như trên
-}
-
-// Sử dụng trong Component
-@Component({
-  providers: [
-    {
-      provide: FruitService,
-      useClass: FruitServiceAdapter,
-    },
-  ],
-})
-export class App {
-  fruitService = inject(FruitService);
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-su-dung-abstract-class.ts`](examples/03-su-dung-abstract-class.ts)
 
 ## Kết luận
 
 Việc triển khai kiến trúc Ports and Adapters (Hexagonal) trong Angular giúp tổ chức ứng dụng của bạn và cung cấp một khuôn khổ vững chắc để duy trì và mở rộng dự án theo thời gian. Bằng cách tách biệt logic nghiệp vụ cốt lõi khỏi các chi tiết của cơ sở hạ tầng bên ngoài, bạn đạt được tính linh hoạt và khả năng kiểm thử cao hơn. Sự hỗ trợ mạnh mẽ của TypeScript và cơ chế Dependency Injection trong Angular giúp việc triển khai kiến trúc này trở nên dễ dàng, cho phép bạn định nghĩa các hợp đồng rõ ràng (ports) và các triển khai cụ thể (adapters) một cách liền mạch.
 
 Khi ứng dụng của bạn phát triển, lợi ích của mẫu này ngày càng trở nên rõ ràng, làm cho codebase của bạn trở nên mô-đun hóa, dễ thích ứng và kiên cường hơn trước sự thay đổi. Nếu bạn đang hướng đến một ứng dụng Angular có cấu trúc tốt và dễ bảo trì, việc áp dụng kiến trúc Ports and Adapters là một lựa chọn chiến lược có thể giúp dự án của bạn thành công trong dài hạn.
+
+> **Tóm gọn 1 câu:** Ổ điện và phích cắm — đó là cả bài học: giữ logic nghiệp vụ trong lõi, mọi thứ bên ngoài cắm vào qua port và thay thế bằng adapter mà không làm hỏng gì bên trong.
 
 
 ## Reference

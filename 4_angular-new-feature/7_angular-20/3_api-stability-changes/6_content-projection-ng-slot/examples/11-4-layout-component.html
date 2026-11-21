@@ -1,0 +1,16 @@
+<!-- Parent: customize layout -->
+<app-layout>
+  <ng-slot name="header">
+    <nav>
+      <a href="/home">Home</a>
+      <a href="/about">About</a>
+    </nav>
+  </ng-slot>
+
+  <h1>Welcome</h1>
+  <p>Page content here</p>
+
+  <ng-slot name="footer">
+    <p>© Custom Footer</p>
+  </ng-slot>
+</app-layout>

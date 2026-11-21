@@ -1,0 +1,10 @@
+ERROR Error: Uncaught (in promise): Error
+Error
+    at app.component.ts:18:11
+    at _ZoneDelegate.invoke (zone.js:372:26)
+    at Object.onInvoke (core.mjs:26378:33)
+    at _ZoneDelegate.invoke (zone.js:371:52)
+    at Zone.run (zone.js:134:43)
+    at zone.js:1275:36
+    at _ZoneDelegate.invokeTask (zone.js:406:31)
+    at resolvePromise (zone.js:1211:31)

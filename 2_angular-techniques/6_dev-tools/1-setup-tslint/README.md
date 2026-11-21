@@ -4,71 +4,25 @@
 
 ## TSLint đã khai tử
 
-TSLint chính thức discontinued từ 2021 (Palantir dừng phát triển), codebase Angular đã xóa hoàn toàn. Mọi project Angular hiện đại dùng **ESLint** — và từ Angular v22 / `@angular-eslint` v22, chỉ hỗ trợ **ESLint v9/v10 flat config** (`eslint.config.js`). eslintrc (`.eslintrc.json`) đã không còn được hỗ trợ.
+Mục này nói về việc TSLint đã "nghỉ hưu" vĩnh viễn. Đọc để khỏi mất công tìm cách revive nó — mọi con đường hiện nay đều dẫn tới ESLint.
+
+TSLint chính thức discontinued từ 2021 (Palantir dừng phát triển), codebase Angular đã xóa hoàn toàn. Ví von: TSLint giống một mẫu điện thoại ngừng hỗ trợ cập nhật — máy vẫn bật được, nhưng không ai vá lỗi hay làm app mới cho nó nữa. Mọi project Angular hiện đại dùng **ESLint** — và từ Angular v22 / `@angular-eslint` v22, chỉ hỗ trợ **ESLint v9/v10 flat config** (`eslint.config.js`). eslintrc (`.eslintrc.json`) đã không còn được hỗ trợ.
+
+> **Tóm gọn 1 câu:** TSLint chết từ 2021 — từ Angular 22 mọi lint đều qua ESLint v9/v10 với flat config `eslint.config.js`.
 
 ## Cài đặt từ đầu (project mới)
 
-```bash
-# Tạo project mới đã có sẵn eslint (Angular v15+)
-ng new my-app
+Mục này nói về bước khởi động: cài bộ lint cho project mới. Đọc để có bộ cài chuẩn ngay từ ngày đầu.
 
-# Thêm vào project cũ
-ng add @angular-eslint/schematics
-# schematic này:
-# - cài @angular-eslint/*, typescript-eslint
-# - tạo eslint.config.js (flat config)
-# - xóa tslint.json nếu có
-# - thêm "ng lint" vào angular.json
-```
+> 📄 **Code ví dụ:** [`examples/01-cai-at-tu-au-project-moi.sh`](examples/01-cai-at-tu-au-project-moi.sh)
 
 ## eslint.config.js — cấu hình flat config
 
+Mục này nói về "bộ não" của ESLint đời mới. Đọc để hiểu flat config tổ chức rules thế nào — khác hoàn toàn file .eslintrc cũ.
+
 File gốc của mỗi Angular project (sinh tự động, hoặc bạn viết tay):
 
-```javascript
-// eslint.config.js — root workspace config
-// @ts-check
-const eslint = require('@eslint/js');
-const tseslint = require('typescript-eslint');
-const angular = require('angular-eslint');
-
-module.exports = tseslint.config(
-  // === Config 1: TypeScript files (component, service, directive, pipe...) ===
-  {
-    files: ['**/*.ts'],
-    extends: [
-      eslint.configs.recommended,
-      ...tseslint.configs.recommended,
-      ...tseslint.configs.stylistic,
-      ...angular.configs.tsRecommended,
-    ],
-    // Lấy inline template (template: ``) trong TS và lint bằng rules HTML
-    processor: angular.processInlineTemplates,
-    rules: {
-      '@angular-eslint/directive-selector': [
-        'error',
-        { type: 'attribute', prefix: 'app', style: 'camelCase' },
-      ],
-      '@angular-eslint/component-selector': [
-        'error',
-        { type: 'element', prefix: 'app', style: 'kebab-case' },
-      ],
-      // Ví dụ: prefer standalone component
-      '@angular-eslint/prefer-standalone': 'error',
-    },
-  },
-
-  // === Config 2: HTML template files ===
-  {
-    files: ['**/*.html'],
-    extends: [
-      ...angular.configs.templateRecommended,
-      ...angular.configs.templateAccessibility,
-    ],
-    rules: {},
-  },
-);
-```
+> 📄 **Code ví dụ:** [`examples/02-eslint-config-js-cau-hinh-flat-config.js`](examples/02-eslint-config-js-cau-hinh-flat-config.js)
 
 ### Giải thích các khối
 
@@ -78,97 +32,39 @@ module.exports = tseslint.config(
 **`angular.configs.templateRecommended/templateAccessibility`** — rules cho `.html`: no-negated-true, alt-text, click-events-have-key-events (WCAG).  
 **`processor: angular.processInlineTemplates`** — magic của angular-eslint: trích inline template từ file TS và lint bằng rules HTML, báo lỗi đúng vị trí dòng trong TS. Không cần cấu hình thêm.
 
+Ví von cho flat config: nếu eslintrc cũ là những tủ hồ sơ phân tầng riêng lẻ, flat config là một bảng tính duy nhất — mỗi dòng (block) khai báo rõ "áp dụng cho file nào, chạy rules nào", đọc từ trên xuống.
+
+> **Tóm gọn 1 câu:** Flat config là một file `eslint.config.js` duy nhất, chia block theo loại file — TS dùng rules typescript + angular, HTML dùng rules template, còn processor inline template lo cả template viết trong file TS.
+
 ## Chạy lint
 
-```bash
-ng lint                        # chạy lint
-ng lint --fix                  # auto-fix những gì fixable được
-ng lint --format stylish        # output chi tiết
-```
+Mục này nói về cách vận hành bộ lint hằng ngày. Đọc để nhớ vài lệnh và cờ thường dùng.
 
-```json
-// angular.json — ng lint config
-{
-  "projects": {
-    "my-app": {
-      "architect": {
-        "lint": {
-          "builder": "@angular-devkit/build-angular:eslint",
-          "options": {
-            "eslintConfig": "eslint.config.js",
-            "fix": true,
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
-          }
-        }
-      }
-    }
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-chay-lint.sh`](examples/03-chay-lint.sh)
+
+> 📄 **Code ví dụ:** [`examples/04-chay-lint.json`](examples/04-chay-lint.json)
 
 ## Override cho thư viện/library
 
-```javascript
-// projects/my-lib/eslint.config.js
-const rootConfig = require('../../eslint.config.js');
-
-module.exports = tseslint.config(
-  ...rootConfig,
-  {
-    files: ['**/*.ts'],
-    rules: {
-      // Thư viện có prefix khác, tên selector khác
-      '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'lib', style: 'camelCase' }],
-      '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'lib', style: 'kebab-case' }],
-    },
-  },
-);
-```
+> 📄 **Code ví dụ:** [`examples/05-override-cho-thu-vien-library.js`](examples/05-override-cho-thu-vien-library.js)
 
 ## Các rule quan trọng của @angular-eslint
 
-```json
-// Ví dụ thêm rule tuỳ chỉnh (mở rộng trong eslint.config.js)
-{
-  "rules": {
-    "@angular-eslint/component-class-suffix": ["error", { "suffixes": ["Component"] }],
-    "@angular-eslint/directive-class-suffix": ["error", { "suffixes": ["Directive", "Guard"] }],
-    "@angular-eslint/no-input-rename": "error",
-    "@angular-eslint/no-output-on-prefix": "error",
-    "@angular-eslint/prefer-standalone": "warn",
-    "@angular-eslint/relative-url-prefix": "error",
-    "@angular-eslint/template/alt-text": "error",
-    "@angular-eslint/template/click-events-have-key-events": "error",
-    "@angular-eslint/template/mouse-events-have-key-events": "error",
-    "@angular-eslint/template/no-negated-true": "error",
-    "@angular-eslint/template/no-autofocus": "error",
-    "@angular-eslint/template/table-scope": "error",
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-cac-rule-quan-trong-cua-angular-eslint.json`](examples/06-cac-rule-quan-trong-cua-angular-eslint.json)
 
 ## Di chuyển từ tslint.json cũ
 
-```bash
-# 1. Cài angular-eslint
-npm i -D @angular-eslint/eslint-plugin @angular-eslint/eslint-plugin-template \
-    @angular-eslint/schematics eslint typescript-eslint
-
-# 2. Chạy schematic (tự sinh eslint.config.js thông minh)
-ng g @angular-eslint/schematics:convert-tslint-to-eslint
-```
+> 📄 **Code ví dụ:** [`examples/07-di-chuyen-tu-tslint-json-cu.sh`](examples/07-di-chuyen-tu-tslint-json-cu.sh)
 
 Schematic cố gắng map rule TSLint sang rule ESLint tương đương (không hoàn hảo — cần review lại sau đó).
 
+> **Tóm gọn 1 câu:** Có schematic chuyển tslint.json sang ESLint giúp bạn — nhưng nó chỉ "dịch thô", bắt buộc review lại từng rule sau khi chạy.
+
 ## Cấu hình trong CI/CD
 
-```yaml
-# .github/workflows/lint.yml
-- name: ESLint
-  run: npm run lint -- --max-warnings 0
-  env:
-    CI: true
-```
+Mục này nói về việc đưa lint vào pipeline. Đọc để hiểu tại sao lint nên chạy tự động trước khi code kịp vào main.
+
+> 📄 **Code ví dụ:** [`examples/08-cau-hinh-trong-ci-cd.yaml`](examples/08-cau-hinh-trong-ci-cd.yaml)
 
 ## Lỗi thường gặp
 
@@ -176,6 +72,8 @@ Schematic cố gắng map rule TSLint sang rule ESLint tương đương (không 
 - **"No files matching '**/*.ts'"** — thiếu `files: ['**/*.ts']` trong config block.
 - **"plugin:@angular-eslint/* not found"** — cố dùng `extends: ['plugin:@angular-eslint/recommended']` kiểu eslintrc trong flat config. Flat config dùng `...angular.configs.tsRecommended`.
 - **Conflicting rules giữa typescript-eslint và angular-eslint** — bỏ `@typescript-eslint/no-unused-vars` và dùng `@angular-eslint/component-class-suffix` thay vì cấu hình trùng lặp.
+
+> **Tóm gọn 1 câu:** Lỗi flat config hầu hết là "cú pháp đời mới gọi bằng cú pháp đời cũ" — nhớ `...angular.configs.tsRecommended` và `processor: angular.processInlineTemplates` là thoát 80% rắc rối.
 
 ## Checklist
 

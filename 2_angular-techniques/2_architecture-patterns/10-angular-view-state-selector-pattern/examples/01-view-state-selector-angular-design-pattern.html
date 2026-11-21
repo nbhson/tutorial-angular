@@ -1,0 +1,13 @@
+<div *ngIf="data$ | async as data">
+  <ng-container *ngIf="data && !error">
+    ...
+  </ng-container>
+  
+  <ng-container *ngIf="error && !loading">
+	...
+  </ng-container>
+  
+  <ng-container *ngIf="loading">
+	Loading...
+  </ng-container>
+</div>

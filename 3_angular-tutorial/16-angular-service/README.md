@@ -10,227 +10,51 @@
 
 ## Khoi niem coi loi
 
+Mục này nói về "nơi tập kết" logic dùng chung của app: service và Dependency Injection. Đọc để hiểu vì sao nhiều component có thể chia sẻ cùng một dữ liệu mà không cần truyền qua truyền lại.
+
 ### Service la gi?
 
-Service la mot class chua logic dung chung (API call, state, calculation...). Angular quan ly va inject service vao component qua Dependency Injection (DI) thay vi ban phai tu tao instance.
+Service la mot class chua logic dung chung (API call, state, calculation...). Angular quan ly va inject service vao component qua Dependency Injection (DI) thay vi ban phai tu tao instance. Ví von: service giống như "nhà bếp chung" của một tòa chung cư — bạn không cần tự xây bếp trong từng căn, chỉ cần đặt món và bếp phục vụ; Angular là ban quản lý lo việc tạo và chia sẻ cái bếp đó.
 
-```ts
-// user.service.ts
-import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-
-@Injectable({ providedIn: 'root' }) // singleton cho toan app
-export class UserService {
-  private http = inject(HttpClient);
-  private apiUrl = 'https://jsonplaceholder.typicode.com/users';
-
-  getUsers() {
-    return this.http.get<User[]>(this.apiUrl);
-  }
-
-  getUser(id: number) {
-    return this.http.get<User>(`${this.apiUrl}/${id}`);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/01-service-la-gi.ts`](examples/01-service-la-gi.ts)
 
 ### Cach inject
 
-```ts
-// Cach hien dai (v14+): inject() — dung duoc o bat ky dau co injection context
-import { inject } from '@angular/core';
-
-export class MyComponent {
-  private userService = inject(UserService);
-}
-
-// Cach cu (van con dung rat pho bien): constructor injection
-export class MyOldComponent {
-  constructor(private userService: UserService) {}
-}
-```
+> 📄 **Code ví dụ:** [`examples/02-cach-inject.ts`](examples/02-cach-inject.ts)
 
 `inject()` uu diem: dung duoc trong service factory, guard, interceptor, field initializer — khong chi trong constructor.
 
+> **Tóm gọn 1 câu:** Service là bếp chung chứa logic dùng chung, DI là ban quản lý tự trao bếp cho bạn — và `inject()` là cách "nhận bếp" linh hoạt nhất hiện nay.
+
 ## Vi du chi tiet
+
+Mục này gồm 5 ví dụ: service quản lý state bằng signals, service gọi API, provider scope cho một subtree, `resource()` cho server state, và facade pattern.
 
 ### 1. Service quan ly state voi Signals
 
-```ts
-// cart.service.ts
-import { Injectable, computed, signal } from '@angular/core';
+> 📄 **Code ví dụ:** [`examples/03-1-service-quan-ly-state-voi-signals.ts`](examples/03-1-service-quan-ly-state-voi-signals.ts)
 
-export interface CartItem {
-  productId: number;
-  name: string;
-  price: number;
-  qty: number;
-}
-
-@Injectable({ providedIn: 'root' })
-export class CartService {
-  // Private signal — chi sua qua method cua service
-  private itemsSignal = signal<CartItem[]>([]);
-
-  // Public read-only signals cho component dung
-  items = this.itemsSignal.asReadonly();
-  total = computed(() =>
-    this.itemsSignal().reduce((sum, item) => sum + item.price * item.qty, 0)
-  );
-  count = computed(() =>
-    this.itemsSignal().reduce((sum, item) => sum + item.qty, 0)
-  );
-
-  addItem(item: Omit<CartItem, 'qty'>) {
-    this.itemsSignal.update(items => {
-      const existing = items.find(i => i.productId === item.productId);
-      if (existing) {
-        // Immutable update — new reference
-        return items.map(i =>
-          i.productId === item.productId ? { ...i, qty: i.qty + 1 } : i
-        );
-      }
-      return [...items, { ...item, qty: 1 }];
-    });
-  }
-
-  removeItem(productId: number) {
-    this.itemsSignal.update(items => items.filter(i => i.productId !== productId));
-  }
-
-  clear() {
-    this.itemsSignal.set([]);
-  }
-}
-```
-
-```ts
-// Su dung trong component
-import { Component, inject } from '@angular/core';
-import { CartService } from './cart.service';
-
-@Component({
-  standalone: true,
-  selector: 'app-cart',
-  template: `
-    <h2>Gio hang ({{ cart.count() }} mon)</h2>
-    @for (item of cart.items(); track item.productId) {
-      <div>
-        {{ item.name }} x{{ item.qty }} = {{ item.price * item.qty | number:'1.0-0' }} VND
-        <button (click)="cart.removeItem(item.productId)">Xoa</button>
-      </div>
-    }
-    <p>Tong cong: {{ cart.total() | number:'1.0-0' }} VND</p>
-    <button (click)="cart.clear()">Xoa tat ca</button>
-  `,
-})
-export class CartComponent {
-  cart = inject(CartService);
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-1-service-quan-ly-state-voi-signals.ts`](examples/04-1-service-quan-ly-state-voi-signals.ts)
 
 ### 2. Service goi API + state (mau thuong dung)
 
-```ts
-// user-store.service.ts
-import { Injectable, inject, computed, resource, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-
-export interface User {
-  id: number;
-  name: string;
-  email: string;
-}
-
-@Injectable({ providedIn: 'root' })
-export class UserStore {
-  private http = inject(HttpClient);
-
-  // State
-  private _users = signal<User[]>([]);
-  private _filter = signal('');
-
-  // Derived
-  users = this._users.asReadonly();
-  filter = this._filter.asReadonly();
-  filteredUsers = computed(() => {
-    const q = this._filter().toLowerCase();
-    if (!q) return this._users();
-    return this._users().filter(u => u.name.toLowerCase().includes(q));
-  });
-
-  // Actions
-  setFilter(q: string) { this._filter.set(q); }
-
-  loadUsers() {
-    this.http.get<User[]>('https://jsonplaceholder.typicode.com/users')
-      .subscribe(users => this._users.set(users));
-  }
-
-  removeUser(id: number) {
-    this._users.update(users => users.filter(u => u.id !== id));
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-2-service-goi-api-state-mau-thuong-dung.ts`](examples/05-2-service-goi-api-state-mau-thuong-dung.ts)
 
 ### 3. Provider scope — service rieng cho mot subtree
 
-```ts
-// Moi component provider tao instance rieng (khong phai root singleton)
-@Component({
-  selector: 'app-checkout',
-  standalone: true,
-  providers: [CheckoutDraftService], // instance moi cho moi <app-checkout>
-  template: `...`,
-})
-export class CheckoutComponent {
-  private draft = inject(CheckoutDraftService);
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-3-provider-scope-service-rieng-cho-mot-subtree.ts`](examples/06-3-provider-scope-service-rieng-cho-mot-subtree.ts)
 
 Nguoc lai, `providedIn: 'root'` nghia la mot instance duy nhat trong toan bo app (injector root). Neu ban inject service root o nhieu component, chung chia se cung mot state.
 
 ### 4. Service voi resource() (v19+) — server state
 
-```ts
-// posts.service.ts
-import { Injectable, inject, resource, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-
-@Injectable({ providedIn: 'root' })
-export class PostsService {
-  private http = inject(HttpClient);
-  private page = signal(1);
-
-  // resource: server state co san status + reload
-  posts = resource({
-    request: () => ({ page: this.page() }),
-    loader: ({ request }) =>
-      this.http.get<Post[]>(`/api/posts?page=${request.page}`),
-  });
-
-  nextPage() { this.page.update(p => p + 1); }
-}
-```
+> 📄 **Code ví dụ:** [`examples/07-4-service-voi-resource-v19-server-state.ts`](examples/07-4-service-voi-resource-v19-server-state.ts)
 
 ### 5. Facade pattern — service goi service
 
 Thay vi component goi nhieu service, goi 1 facade:
 
-```ts
-@Injectable({ providedIn: 'root' })
-export class CheckoutFacade {
-  private cart = inject(CartService);
-  private orders = inject(OrderService);
-
-  submitOrder() {
-    const items = this.cart.items();
-    return this.orders.create({ items }).pipe(
-      tap(() => this.cart.clear()),
-    );
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-5-facade-pattern-service-goi-service.ts`](examples/08-5-facade-pattern-service-goi-service.ts)
 
 ## So sanh Angular vs React
 
@@ -243,38 +67,13 @@ export class CheckoutFacade {
 | Server state | `resource()` / HttpClient + service | TanStack Query |
 | Side effect | `effect()` | `useEffect` |
 
-```tsx
-// React equivalent: Zustand store
-import { create } from 'zustand';
+> **Cách đọc bảng này:** mỗi dòng là một nhu cầu về state/logic (singleton, derived state, server state...); so ngang để thấy Angular có DI framework lo sẵn còn React ghép từ Context/store library.
 
-interface CartState {
-  items: CartItem[];
-  addItem: (item: Omit<CartItem, 'qty'>) => void;
-  removeItem: (productId: number) => void;
-}
-
-export const useCartStore = create<CartState>((set) => ({
-  items: [],
-  addItem: (item) =>
-    set((state) => {
-      const existing = state.items.find(i => i.productId === item.productId);
-      if (existing) {
-        return {
-          items: state.items.map(i =>
-            i.productId === item.productId ? { ...i, qty: i.qty + 1 } : i
-          ),
-        };
-      }
-      return { items: [...state.items, { ...item, qty: 1 }] };
-    }),
-  removeItem: (productId) =>
-    set((state) => ({ items: state.items.filter(i => i.productId !== productId) })),
-}));
-
-// Su dung trong component: const items = useCartStore(s => s.items);
-```
+> 📄 **Code ví dụ:** [`examples/09-so-sanh-angular-vs-react.tsx`](examples/09-so-sanh-angular-vs-react.tsx)
 
 Giong nhau: deu khuyen ghi immutable update. Khac nhau: Angular DI la framework-managed (auto inject, de mock trong test); React la thu vien ben ngoai (Zustand/Redux/Context).
+
+> **Tóm gọn 1 câu:** Angular sinh ra đã có DI để chia sẻ state, React phải mượn tay thư viện ngoài — điểm chung duy nhất là đều nên update immutable.
 
 ## Loi thuong gap
 
@@ -288,14 +87,7 @@ Loi: `NullInjectorError: No provider for XService!`. Nguyen nhan: thu vien legac
 
 ### 3. Signal trong service bi mutate truc tiep
 
-```ts
-// Sai: component sua state cua service tu do
-const items = this.cart.items(); // read-only signal tra ve array
-items.push(newItem);             // mutate array ben trong signal!
-
-// Dung: phai qua method cua service
-this.cart.addItem(newItem);
-```
+> 📄 **Code ví dụ:** [`examples/10-3-signal-trong-service-bi-mutate-truc-tiep.ts`](examples/10-3-signal-trong-service-bi-mutate-truc-tiep.ts)
 
 Vi vay hay tra ve `.asReadonly()` va cung cap method de thay doi state.
 
@@ -311,10 +103,9 @@ Service nen la logic + state. DOM thao tac (querySelector, addEventListener) nam
 
 Service khong inject interface/abstract class thi kho override trong unit test. Dung `InjectionToken` cho interface khi can replace implementation:
 
-```ts
-export const USER_API = new InjectionToken<UserApi>('USER_API');
-// provider: { provide: USER_API, useClass: HttpUserApi }
-```
+> 📄 **Code ví dụ:** [`examples/11-6-testable-service-phai-lam-kho-mock.ts`](examples/11-6-testable-service-phai-lam-kho-mock.ts)
+
+> **Tóm gọn 1 câu:** Đa số rắc rối với service là chuyện "ai được dùng instance nào": sai scope, mutate signal trực tiếp, hay gọi `inject()` ngoài injection context.
 
 ## Best practices
 
@@ -324,6 +115,8 @@ export const USER_API = new InjectionToken<UserApi>('USER_API');
 4. **Tach service theo domain** (`CartService`, `AuthService`, `UserService`), khong viet 1 "AppService" lon.
 5. **Dung `inject()` thay constructor injection** cho code moi — ngan gon va linh hoat.
 6. **Server state dung `resource()` (v19+)** — co san status, reload, request reactive.
+
+> **Tóm gọn 1 câu:** `providedIn: 'root'` là mặc định, service là nguồn sự thật duy nhất, tách theo domain, và luôn update signal bất biến.
 
 ## Bai tap
 

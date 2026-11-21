@@ -6,25 +6,9 @@
 
 ## API đúng
 
-```typescript
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+Mục này nêu đúng API v20 thêm vào: các method của `ViewportScroller` giờ nhận thêm `ScrollOptions` (kiểu `behavior`) — không có provider nào tên `withViewPortScroller`.
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(
-      routes,
-      withInMemoryScrolling({
-        scrollPositionRestoration: 'enabled',
-        anchorScrolling: 'enabled',
-      })
-    )
-  ]
-};
-
-// Scroll thủ công với ScrollOptions (ScrollBehavior):
-inject(ViewportScroller).scrollToPosition([0, 0], { behavior: 'smooth' });
-inject(ViewportScroller).scrollToAnchor('pricing', { behavior: 'smooth' });
-```
+> 📄 **Code ví dụ:** [`examples/01-api-ung.ts`](examples/01-api-ung.ts)
 
 **Thay đổi đúng:**
 
@@ -32,7 +16,11 @@ inject(ViewportScroller).scrollToAnchor('pricing', { behavior: 'smooth' });
 |---|---|
 | `withInMemoryScrolling({ scrollPositionRestoration, anchorScrolling })` đã có | `ViewportScroller` methods nhận thêm `ScrollOptions` (`behavior`) |
 
+> **Cách đọc bảng này:** bảng 2 ô tách phần "đã có sẵn" (trái) và phần v20 bổ sung (phải) — điểm mới là bạn gọi scroll với `behavior: 'smooth'` per-call, không phải config mới ở provider.
+
 ## Tại sao cần feature này?
+
+Mục này nói về các "cơn đau scroll" kinh điển trong SPA — lý do phần ScrollOptions đáng để học.
 
 Vấn đề scroll position trong SPA:
 
@@ -43,111 +31,29 @@ Vấn đề scroll position trong SPA:
 | **Scroll offset** | Header fixed → scroll đến anchor bị che bởi header |
 | **Restore position** | User quay lại trang → không nhớ vị trí scroll trước đó |
 
-Angular 20 giải quyết tất cả bằng `ScrollOptions`.
+> **Cách đọc bảng này:** mỗi dòng là một triệu chứng scroll bạn từng gặp; cả bốn đều do cách Angular quản lý scroll position — `ScrollOptions` là thuốc bổ sung cho các ca cần mượt hơn.
+
+Angular 20 giải quyết tất cả bằng `ScrollOptions`. Ví von: giống như tua video về đúng khung cảnh cũ — thay vì bật nhảy về đầu băng, trình phát nhớ chính xác giây bạn đã dừng và tua mượt mà về đó.
+
+> **Tóm gọn 1 câu:** Bốn vấn đề scroll kinh điển của SPA đều đến từ cách Angular quản lý scroll position — v20 bổ sung `ScrollOptions` để xử lý mượt hơn từng lần gọi.
 
 ## Ví dụ thực tế
 
 ### 1. Basic Setup (`app.config.ts`) — đúng
 
-```typescript
-import { ApplicationConfig } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
-import { routes } from './app.routes';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRouter(
-      routes,
-      withInMemoryScrolling({
-        scrollPositionRestoration: 'enabled',
-        anchorScrolling: 'enabled',
-      })
-    )
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/02-1-basic-setup-app-config-ts-ung.ts`](examples/02-1-basic-setup-app-config-ts-ung.ts)
 
 ### 2. Routes với Anchor
 
-```typescript
-export const routes: Routes = [
-  {
-    path: '',
-    component: HomeComponent,
-    children: [
-      { path: 'features', component: FeaturesComponent },
-      { path: 'pricing', component: PricingComponent },
-      { path: 'faq', component: FaqComponent },
-    ]
-  },
-  {
-    path: 'docs',
-    component: DocsComponent,
-    data: { scrollOffset: [0, 100] }  // Custom offset per route
-  }
-];
-```
+> 📄 **Code ví dụ:** [`examples/03-2-routes-voi-anchor.ts`](examples/03-2-routes-voi-anchor.ts)
 
 ### 3. Template với Anchor Links
 
-```html
-<!-- Navigation -->
-<nav>
-  <a routerLink="/" fragment="hero">Home</a>
-  <a routerLink="/" fragment="features">Features</a>
-  <a routerLink="/" fragment="pricing">Pricing</a>
-  <a routerLink="/" fragment="faq">FAQ</a>
-</nav>
-
-<!-- Content sections -->
-<section id="hero">
-  <h1>Hero Section</h1>
-</section>
-
-<section id="features">
-  <h2>Features</h2>
-</section>
-
-<section id="pricing">
-  <h2>Pricing</h2>
-</section>
-
-<section id="faq">
-  <h2>FAQ</h2>
-</section>
-```
+> 📄 **Code ví dụ:** [`examples/04-3-template-voi-anchor-links.html`](examples/04-3-template-voi-anchor-links.html)
 
 ### 4. Manual Scroll Control
 
-```typescript
-@Component({
-  selector: 'app-article',
-  template: `
-    <div id="article-content">
-      <h1>{{ article.title }}</h1>
-      <p>{{ article.content }}</p>
-    </div>
-
-    <button (click)="scrollToTop()">Scroll to Top</button>
-    <button (click)="scrollToContent()">Scroll to Content</button>
-  `
-})
-export class ArticleComponent {
-  private viewportScroller = inject(ViewportScroller);
-
-  scrollToTop() {
-    this.viewportScroller.scrollToPosition([0, 0], { behavior: 'smooth' }); // ← ScrollOptions mới #61002
-  }
-
-  scrollToContent() {
-    this.viewportScroller.scrollToAnchor('article-content', { behavior: 'smooth' });
-  }
-
-  scrollToPosition(x: number, y: number) {
-    this.viewportScroller.scrollToPosition([x, y]);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-4-manual-scroll-control.ts`](examples/05-4-manual-scroll-control.ts)
 
 ## Flow chi tiết
 
@@ -194,20 +100,11 @@ Scroll đến #pricing (0px - 80px header offset = section top)
 
 ### Trước (đã có `withInMemoryScrolling`)
 
-```typescript
-provideRouter(routes, withInMemoryScrolling({
-  scrollPositionRestoration: 'enabled',
-  anchorScrolling: 'enabled',
-}));
-```
+> 📄 **Code ví dụ:** [`examples/06-truoc-a-co-withinmemoryscrolling.ts`](examples/06-truoc-a-co-withinmemoryscrolling.ts)
 
 ### Mới v20 (#61002): `ScrollOptions`
 
-```typescript
-// scrollToPosition / scrollToAnchor nhận thêm ScrollOptions:
-scroller.scrollToPosition([0, 0], { behavior: 'smooth' });
-scroller.scrollToAnchor('pricing', { behavior: 'smooth' });
-```
+> 📄 **Code ví dụ:** [`examples/07-moi-v20-61002-scrolloptions.ts`](examples/07-moi-v20-61002-scrolloptions.ts)
 
 **Lợi ích:**
 - ✅ Scroll position restoration chính xác
@@ -218,49 +115,25 @@ scroller.scrollToAnchor('pricing', { behavior: 'smooth' });
 
 ## Scroll Options đúng (`ScrollBehavior`)
 
-```typescript
-scroller.scrollToPosition([x, y], { behavior: 'smooth' | 'instant' | 'auto' });
-scroller.scrollToAnchor(anchor, { behavior: 'smooth' | 'instant' | 'auto' });
-```
+> 📄 **Code ví dụ:** [`examples/08-scroll-options-ung-scrollbehavior.ts`](examples/08-scroll-options-ung-scrollbehavior.ts)
 
 ## Use cases phổ biến
 
 ### 1. Landing Page (đúng API)
 
-```typescript
-provideRouter(routes, withInMemoryScrolling({
-  scrollPositionRestoration: 'top',
-  anchorScrolling: 'enabled',
-}))
-// + scroll smooth per-call: scroller.scrollToAnchor(id, { behavior: 'smooth' })
-```
+> 📄 **Code ví dụ:** [`examples/09-1-landing-page-ung-api.ts`](examples/09-1-landing-page-ung-api.ts)
 
 ### 2. Documentation Site
 
-```typescript
-provideRouter(routes, withInMemoryScrolling({
-  scrollPositionRestoration: 'enabled',
-  anchorScrolling: 'enabled',
-}))
-```
+> 📄 **Code ví dụ:** [`examples/10-2-documentation-site.ts`](examples/10-2-documentation-site.ts)
 
 ### 3. E-commerce
 
-```typescript
-provideRouter(routes, withInMemoryScrolling({
-  scrollPositionRestoration: 'enabled',
-  anchorScrolling: 'disabled'
-}))
-```
+> 📄 **Code ví dụ:** [`examples/11-3-e-commerce.ts`](examples/11-3-e-commerce.ts)
 
 ### 4. Dashboard
 
-```typescript
-provideRouter(routes, withInMemoryScrolling({
-  scrollPositionRestoration: 'top',
-  anchorScrolling: 'enabled'
-}))
-```
+> 📄 **Code ví dụ:** [`examples/12-4-dashboard.ts`](examples/12-4-dashboard.ts)
 
 ## Best practices
 
@@ -268,12 +141,12 @@ provideRouter(routes, withInMemoryScrolling({
 2. Truyền `ScrollOptions` (`{ behavior }`) per-call cho smooth scroll
 3. **Test scroll behavior** trên nhiều devices
 
+> **Tóm gọn 1 câu:** v20 cho `ViewportScroller` truyền `ScrollOptions` (behavior smooth/instant) theo từng lần gọi — scroll giờ mượt như tua video về đúng khung cũ.
+
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/1_new-feature/7_viewportscroller-scrolloptions
-npm install
-ng serve
-```
+Mục này hướng dẫn chạy demo để xem scroll position restoration hoạt động.
+
+> 📄 **Code ví dụ:** [`examples/13-chay-thu.sh`](examples/13-chay-thu.sh)
 
 Mở `http://localhost:4200`, scroll và navigate để xem scroll position restoration hoạt động.

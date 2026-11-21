@@ -1,0 +1,9 @@
+@defer (on interaction) {
+  <app-large />
+} @placeholder (minimum 2s) {
+  <div>Click to load chart</div>
+} @loading (after 500ms; minimum 1s) {
+  <spinner />
+} @error {
+  <p>Failed to load. Please try again.</p>
+}

@@ -4,41 +4,25 @@
 
 `resource()` là API mới trong Angular 19 (Developer Preview) giúp quản lý **async data loading** theo kiểu reactive, thay thế cách dùng `switchMap + httpClient` truyền thống. API này tích hợp liền mạch với Signals.
 
+Ví von dễ hiểu: trước đây bạn phải tự lắp "băng chuyền" từ nhiều phụ kiện RxJS (switchMap, subscribe, các biến loading/error...), còn `resource()` giao thẳng cho Angular một cụm máy đóng gói sẵn — bấm nút là có đủ data, loading, error.
+
 ## Vấn đề giải quyết
 
-Trước đây, loading async data trong Angular thường involve:
-```ts
-// Cách truyền thống — nhiều boilerplate
-items$ = this.route.paramMap.pipe(
-  switchMap(params => this.http.get(`/api/items/${params.get('id')}`))
-);
-```
+Mục này so sánh cách "lắp băng chuyền thủ công" trước đây với cụm máy đóng gói sẵn của `resource()`, giúp bạn thấy mình tiết kiệm được bao nhiêu boilerplate.
+
+Trước đây, loading async data trong Angular thường phải:
+> 📄 **Code ví dụ:** [`examples/01-van-e-giai-quyet.ts`](examples/01-van-e-giai-quyet.ts)
 
 `resource()` đơn giản hóa:
-```ts
-// Cách mới — reactive, signal-based
-items = resource({
-  request: () => this.itemId(),
-  loader: async (params) => {
-    return await fetch(`/api/items/${params.request}`);
-  }
-});
-```
+> 📄 **Code ví dụ:** [`examples/02-van-e-giai-quyet.ts`](examples/02-van-e-giai-quyet.ts)
+
+> **Tóm gọn 1 câu:** `resource()` thay cả đống switchMap/subscribe/loading-flag bằng một API duy nhất, chạy mượt cùng Signals.
 
 ## Cú pháp
 
-```ts
-// v19 dùng key `request:` — từ v20 đổi tên thành `params:` (breaking rename)
-resource<T, R>({
-  request: () => R,           // v19 — Signal hoặc getter — input
-  // params: () => R,        // v20+ — tên mới thay cho `request`
-  loader: async (params) => { // Async function — fetch data
-    params.request;           // v19 — giá trị từ request (v20: params.params)
-    params.abortSignal;       // AbortController signal
-    return data as T;
-  }
-}): ResourceRef<T>
-```
+Mục này giới thiệu cách khai báo `resource()` và những gì bạn nhận lại trong `ResourceRef<T>`.
+
+> 📄 **Code ví dụ:** [`examples/03-cu-phap.ts`](examples/03-cu-phap.ts)
 
 `ResourceRef<T>` cung cấp:
 - `.value` — Signal chứa data
@@ -55,84 +39,15 @@ resource<T, R>({
 
 ### `src/app/service/resource.service.ts` — Service chính
 
-```ts
-import { Injectable, resource, signal } from '@angular/core';
-
-interface Todo {
-  userId: number;
-  id: number;
-  title: string;
-  completed: boolean;
-}
-
-@Injectable({ providedIn: 'root' })
-export class ResourceService {
-  // Input signal — thay đổi sẽ trigger reload
-  todoId = signal<string>('1');
-
-  // Resource — tự động fetch khi todoId thay đổi
-  todoDetails = resource({
-    request: this.todoId,
-    loader: async (params) => {
-      const todoId = params.request;
-      const response = await fetch(
-        `https://jsonplaceholder.typicode.com/todos/${todoId}`,
-        { signal: params.abortSignal }
-      );
-      return await response.json() as Todo;
-    }
-  });
-
-  // Convenience accessors
-  isTodoLoading = this.todoDetails.isLoading;
-  status = this.todoDetails.status; // 'idle' | 'loading' | 'reloading' | 'resolved' | 'error' | 'local'
-  todo = this.todoDetails.value;
-  error = this.todoDetails.error;
-
-  // Update locally — Todo KHÔNG có field `name`, phải spread đúng field `title`
-  updateTodo(title: string): void {
-    this.todoDetails.update((todo) =>
-      todo ? { ...todo, title } : undefined
-    );
-    // hoặc: this.todoDetails.set({ userId: 1, id: 1, title, completed: false });
-    // kiểm tra: this.todoDetails.hasValue();
-  }
-
-  // Manual reload
-  reloadTodo(): void {
-    this.todoDetails.reload();
-  }
-
-  // Change input → triggers automatic reload
-  onTodoChange(id: string): void {
-    this.todoId.set(id);
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/04-src-app-service-resource-service-ts-service-chinh.ts`](examples/04-src-app-service-resource-service-ts-service-chinh.ts)
 
 ### `src/app/app.component.ts` — Component sử dụng
 
-```ts
-import { Component, inject } from '@angular/core';
-import { ResourceService } from './service/resource.service';
-import { JsonPipe } from '@angular/common';
-
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html',
-  imports: [JsonPipe]
-})
-export class AppComponent {
-  resource = inject(ResourceService);
-
-  ngOnInit(): void {
-    this.resource.onTodoChange('2');  // Trigger load todo #2
-    this.resource.reloadTodo();       // Manual reload
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-src-app-app-component-ts-component-su-dung.ts`](examples/05-src-app-app-component-ts-component-su-dung.ts)
 
 ## Flow diagram
+
+Mục này vẽ lại toàn bộ vòng đời một lần fetch bằng `resource()` — từ lúc signal thay đổi đến lúc data về.
 
 ```
 todoId signal thay đổi
@@ -151,6 +66,8 @@ todoId signal thay đổi
         └──→ isLoading = false
 ```
 
+Hãy hình dung `resource()` như một chú bồi bàn: nghe khách gọi món (signal thay đổi) → vào bếp (loader chạy) → đứng cạnh chờ (isLoading) → bưng món ra và hạ tay (value cập nhật, isLoading tắt).
+
 ## So sánh với approaches khác
 
 | Feature | RxJS + switchMap | resource() | httpResource() (v20) |
@@ -162,12 +79,16 @@ todoId signal thay đổi
 | Cache | Manual | reload() | Built-in |
 | Boilerplate | Nhiều | Ít | Ít nhất |
 
+> **Cách đọc bảng này:** mỗi dòng là một tiêu chí so sánh (abort, loading, error, cache, boilerplate); đọc ngang từng dòng để thấy `resource()`/`httpResource()` tự lo sẵn những gì bạn phải viết tay với RxJS + switchMap.
+
 ## Khi nào dùng resource()?
 
 - **Data fetching** dựa trên reactive inputs (signals)
 - **REST API calls** cần automatic refetch
 - **Search functionality** cần debounce + abort
 - **Dashboard widgets** cần periodic refresh
+
+> **Tóm gọn 1 câu:** Khi data của bạn phụ thuộc signal và cần auto-refetch/abort/loading state — `resource()` là lựa chọn gọn nhất.
 
 ## Lưu ý
 
@@ -176,6 +97,8 @@ todoId signal thay đổi
 - Key `request:` chỉ đúng cho **v19**. Từ **v20** đổi thành **`params:`** (`params.request` → `params.params`). Khi đọc guide mới, nhớ map lại tên.
 - Đừng quên các member hay bị bỏ sót: `.status`, `.hasValue()`, `.set()`, `.id`, `defaultValue`, `stream`.
 - Họ `*Resource`: `resource()` (generic) → `rxResource()` (wrap Observable) → `httpResource()` (wrap HttpClient, stable từ v20).
+
+> **Tóm gọn 1 câu:** `resource()` vẫn là Developer Preview — nhớ đổi `request:` thành `params:` từ v20 và đừng quên các member ít người để ý như `.hasValue()`, `.set()`.
 
 ## Reference
 

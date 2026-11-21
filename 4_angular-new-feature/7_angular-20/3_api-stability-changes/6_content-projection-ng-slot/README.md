@@ -8,56 +8,23 @@
 
 ## Cách đúng (vẫn `ng-content`)
 
-```html
-<!-- Child: named projection + fallback -->
-<div class="card">
-  <ng-content select="[header]">Default Header</ng-content>
-  <ng-content>Default Body</ng-content>
-  <ng-content select="[footer]">
-    <button>Close</button>
-  </ng-content>
-</div>
+Mục này duy nhất phần đúng: content projection trong Angular vẫn dùng `ng-content` với fallback. Đọc phần dưới chỉ để biết nội dung nào là "hàng giả".
 
-<!-- Parent -->
-<app-card>
-  <div header>Custom Header</div>
-  <p>Body content</p>
-  <div footer>Custom Footer</div>
-</app-card>
-```
+> 📄 **Code ví dụ:** [`examples/01-cach-ung-van-ng-content.html`](examples/01-cach-ung-van-ng-content.html)
+
+> **Tóm gọn 1 câu:** Chưa bao giờ có `ng-slot` — content projection chuẩn vẫn là `ng-content` với `select` và fallback content.
 
 ## Nội dung gốc (INVENTED — chỉ để đối chiếu, đừng copy)
+
+Phần dưới là "bảo tàng sai lầm": mọi ví dụ `ng-slot` từ đây trở xuống đều là nội dung invented, không tồn tại trong Angular. Giữ nguyên chỉ để đối chiếu sai/đúng — đừng copy vào code thật.
 
 > Từ đây trở xuống là nội dung gốc sai (giữ nguyên để thấy đã invented):
 
 ## API mới
 
-```html
-<!-- Child component template -->
-<card>
-  <ng-slot>Default content here</ng-slot>
-</card>
+> 📄 **Code ví dụ:** [`examples/02-api-moi.html`](examples/02-api-moi.html)
 
-<!-- Named slots -->
-<dialog>
-  <ng-slot name="header">Default header</ng-slot>
-  <ng-slot>Default body</ng-slot>
-  <ng-slot name="footer">Default footer</ng-slot>
-</dialog>
-```
-
-```html
-<!-- Parent template -->
-<card>
-  <p>Custom content</p>
-</card>
-
-<dialog>
-  <ng-slot name="header">Custom Header</ng-slot>
-  <p>Custom Body</p>
-  <ng-slot name="footer">Custom Footer</ng-slot>
-</dialog>
-```
+> 📄 **Code ví dụ:** [`examples/03-api-moi.html`](examples/03-api-moi.html)
 
 **Thay đổi so với trước:**
 
@@ -81,139 +48,27 @@
 
 ### 1. Basic Slot
 
-```typescript
-@Component({
-  selector: 'app-card',
-  template: `
-    <div class="card">
-      <ng-slot>Default content</ng-slot>
-    </div>
-  `
-})
-export class CardComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/04-1-basic-slot.ts`](examples/04-1-basic-slot.ts)
 
-```html
-<!-- Parent: override default -->
-<app-card>
-  <p>My custom content</p>
-</app-card>
-```
+> 📄 **Code ví dụ:** [`examples/05-1-basic-slot.html`](examples/05-1-basic-slot.html)
 
 ### 2. Named Slots
 
-```typescript
-@Component({
-  selector: 'app-dialog',
-  template: `
-    <div class="dialog">
-      <div class="header">
-        <ng-slot name="header">Dialog Title</ng-slot>
-      </div>
-      <div class="body">
-        <ng-slot>Dialog body content</ng-slot>
-      </div>
-      <div class="footer">
-        <ng-slot name="footer">
-          <button>Close</button>
-        </ng-slot>
-      </div>
-    </div>
-  `
-})
-export class DialogComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/06-2-named-slots.ts`](examples/06-2-named-slots.ts)
 
-```html
-<!-- Parent: fill specific slots -->
-<app-dialog>
-  <ng-slot name="header">
-    <h2>Confirm Delete</h2>
-  </ng-slot>
-
-  <p>Are you sure you want to delete this item?</p>
-
-  <ng-slot name="footer">
-    <button (click)="cancel()">Cancel</button>
-    <button (click)="confirm()">Delete</button>
-  </ng-slot>
-</app-dialog>
-```
+> 📄 **Code ví dụ:** [`examples/07-2-named-slots.html`](examples/07-2-named-slots.html)
 
 ### 3. With Slot Props
 
-```typescript
-@Component({
-  selector: 'app-list',
-  template: `
-    <ul>
-      @for (item of items(); track item.id) {
-        <li>
-          <ng-slot [props]="{ item, index: $index }">
-            {{ item.name }}
-          </ng-slot>
-        </li>
-      }
-    </ul>
-  `
-})
-export class ListComponent {
-  items = input.required<any[]>();
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-3-with-slot-props.ts`](examples/08-3-with-slot-props.ts)
 
-```html
-<!-- Parent: access slot props -->
-<app-list [items]="data">
-  <ng-slot let-item let-index="index">
-    <span>{{ index + 1 }}. {{ item.name }}</span>
-    <button (click)="edit(item)">Edit</button>
-  </ng-slot>
-</app-list>
-```
+> 📄 **Code ví dụ:** [`examples/09-3-with-slot-props.html`](examples/09-3-with-slot-props.html)
 
 ### 4. Layout Component
 
-```typescript
-@Component({
-  selector: 'app-layout',
-  template: `
-    <header>
-      <ng-slot name="header">
-        <nav>Default Navigation</nav>
-      </ng-slot>
-    </header>
-    <main>
-      <ng-slot>Main content</ng-slot>
-    </main>
-    <footer>
-      <ng-slot name="footer">
-        <p>© 2024 Default Footer</p>
-      </ng-slot>
-    </footer>
-  `
-})
-export class LayoutComponent {}
-```
+> 📄 **Code ví dụ:** [`examples/10-4-layout-component.ts`](examples/10-4-layout-component.ts)
 
-```html
-<!-- Parent: customize layout -->
-<app-layout>
-  <ng-slot name="header">
-    <nav>
-      <a href="/home">Home</a>
-      <a href="/about">About</a>
-    </nav>
-  </ng-slot>
-
-  <h1>Welcome</h1>
-  <p>Page content here</p>
-
-  <ng-slot name="footer">
-    <p>© Custom Footer</p>
-  </ng-slot>
-</app-layout>
-```
+> 📄 **Code ví dụ:** [`examples/11-4-layout-component.html`](examples/11-4-layout-component.html)
 
 ## Flow chi tiết
 
@@ -235,39 +90,11 @@ Angular check: Parent có slot "header"?
 
 ### Trước Angular 20
 
-```html
-<!-- Child -->
-<div class="card">
-  <ng-content select="[header]"></ng-content>
-  <ng-content></ng-content>
-  <ng-content select="[footer]"></ng-content>
-</div>
-
-<!-- Parent -->
-<app-card>
-  <div header>Custom Header</div>
-  <p>Body content</p>
-  <div footer>Custom Footer</div>
-</app-card>
-```
+> 📄 **Code ví dụ:** [`examples/12-truoc-angular-20.html`](examples/12-truoc-angular-20.html)
 
 ### Sau Angular 20
 
-```html
-<!-- Child -->
-<div class="card">
-  <ng-slot name="header">Default Header</ng-slot>
-  <ng-slot>Default Body</ng-slot>
-  <ng-slot name="footer">Default Footer</ng-slot>
-</div>
-
-<!-- Parent -->
-<app-card>
-  <ng-slot name="header">Custom Header</ng-slot>
-  <p>Body content</p>
-  <ng-slot name="footer">Custom Footer</ng-slot>
-</app-card>
-```
+> 📄 **Code ví dụ:** [`examples/13-sau-angular-20.html`](examples/13-sau-angular-20.html)
 
 **Lợi ích:**
 - ✅ Default content trực tiếp
@@ -278,9 +105,13 @@ Angular check: Parent có slot "header"?
 
 ## Best practices (đúng — không dùng `ng-slot`)
 
+Mục này chốt lại cách làm chuẩn — chỉ 3 dòng nhưng quan trọng nhất của cả file.
+
 1. **Dùng `ng-content` + fallback** (KHÔNG có `ng-slot`)
 2. **Dùng `select="[header]"`** cho named projection
 3. ❌ Không dùng `<ng-slot>`, `[props]`, `let-item` — đều invented
+
+> **Tóm gọn 1 câu:** Nếu ai rủ bạn dùng `ng-slot` trong Angular — từ chối khéo: nó chưa từng tồn tại, hãy dùng `ng-content` + fallback như docs chính thức.
 
 ## Chạy thử
 

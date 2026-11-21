@@ -1,0 +1,17 @@
+// angular.json (mặc định v22)
+{
+  "projects": {
+    "my-app": {
+      "architect": {
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "::development",
+            "watch": false,
+            "coverage": true
+          }
+        }
+      }
+    }
+  }
+}

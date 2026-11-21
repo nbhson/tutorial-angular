@@ -4,87 +4,34 @@
 
 `@let` là syntax mới trong Angular templates để **khai báo biến cục bộ** trực tiếp trong template. Tính năng này được giới thiệu ở Angular 18.1 và trở nên **stable** từ Angular 19.
 
+Ví von: trước đây muốn "đặt tên cho một kết quả" trong template, bạn phải vòng qua cửa sau (getter trong class, `*ngIf as`...). `@let` cho bạn đặt tên ngay tại chỗ — như ghi chú sticky dán ngay trên bản vẽ, ai đi ngang cũng đọc được.
+
 ## Vấn đề giải quyết
+
+Mục này kể lại ba "đường vòng" người dùng phải đi trước khi có `@let`, để bạn thấy được gì khi không còn phải đi vòng nữa.
 
 Trước đây, để tái sử dụng giá trị trong template, developers phải:
 - Dùng `*ngIf="expr as variable"` (verbose)
 - Tạo getter property trong component class
 - Dùng `ng-container` phức tạp
 
-```ts
-// ❌ Cách cũ — verbose, khó maintain
-// Component class
-get userName() { return this.user$ | async; }
-```
+> 📄 **Code ví dụ:** [`examples/01-van-e-giai-quyet.ts`](examples/01-van-e-giai-quyet.ts)
 
-```html
-<!-- Template -->
-<div *ngIf="user$ | async as user">
-  <h1>{{ user.name }}</h1>
-  <p>{{ user.email }}</p>
-</div>
-```
+> 📄 **Code ví dụ:** [`examples/02-van-e-giai-quyet.html`](examples/02-van-e-giai-quyet.html)
 
-```html
-<!-- ✅ Cách mới với @let -->
-@let user = user$ | async;
-<h1>{{ user.name }}</h1>
-<p>{{ user.email }}</p>
-```
+> 📄 **Code ví dụ:** [`examples/03-van-e-giai-quyet.html`](examples/03-van-e-giai-quyet.html)
+
+> **Tóm gọn 1 câu:** `@let` thay ba cách vòng vèo cũ (ngIf-as, getter, ng-container) bằng một dòng khai báo ngay trong template.
 
 ## Cú pháp
 
-```html
-@let <variable_name> = <expression>;
-@let userName = 'Jane Doe';
-@let greeting = 'Hello, ' + userInput.value;
-@let userData = userObservable$ | async;
-@let itemCount = items().length;
-@let fullName = firstName() + ' ' + lastName();
-```
+> 📄 **Code ví dụ:** [`examples/04-cu-phap.html`](examples/04-cu-phap.html)
 
 ## Files trong project
 
 ### `src/app/app.component.ts` — Component minh họa
 
-```ts
-import { AsyncPipe } from '@angular/common';
-import { Component } from '@angular/core';
-import { of } from 'rxjs';
-
-@Component({
-  selector: 'app-root',
-  template: `
-    <!-- Variable đơn giản — string literal -->
-    @let userName = 'Jane Doe';
-    <h1>Welcome, {{ userName }}</h1>
-
-    <!-- Variable từ Observable + async pipe -->
-    @let user = user$ | async;
-    @if (user) {
-      <h1>Hello, {{ user.name }}</h1>
-      <ul>
-        @for (snack of user.favoriteSnacks; track snack.id) {
-          <li>{{ snack.name }}</li>
-        }
-      </ul>
-    }
-  `,
-  imports: [AsyncPipe],
-  standalone: true, // từ v19 standalone:true là default cho component/directive/pipe mới — ghi explicit vẫn hợp lệ nhưng không bắt buộc
-})
-export class AppComponent {
-  user$ = of({
-    name: 'John Doe',
-    photo: 'https://example.com/photo.jpg',
-    favoriteSnacks: [
-      { id: 1, name: 'Chips' },
-      { id: 2, name: 'Chocolate' },
-      { id: 3, name: 'Cookies' },
-    ],
-  });
-}
-```
+> 📄 **Code ví dụ:** [`examples/05-src-app-app-component-ts-component-minh-hoa.ts`](examples/05-src-app-app-component-ts-component-minh-hoa.ts)
 
 ## Đặc điểm quan trọng
 
@@ -96,49 +43,26 @@ export class AppComponent {
 | **Lazy evaluation** | Chỉ evaluate khi needed |
 | **Type inference** | Angular tự infer type từ expression |
 
+> **Cách đọc bảng này:** mỗi dòng là một "tính cách" của biến `@let`; hai dòng đầu (Read-only, Scoped) là quy tắc bạn gặp thường nhất khi viết template.
+
+> **Tóm gọn 1 câu:** Biến `@let` giống ghi chú sticky: dán một chỗ, chỉ đọc được, không sửa nổi — nhưng Angular tự biết kiểu dữ liệu và chỉ tính khi cần.
+
 ## So sánh với approaches khác
 
-```html
-<!-- 1. @let — Đơn giản nhất ✅ -->
-@let user = user$ | async;
-<div>{{ user.name }}</div>
-
-<!-- 2. *ngIf as — Verbose -->
-<div *ngIf="user$ | async as user">
-  <div>{{ user.name }}</div>
-</div>
-
-<!-- 3. Component getter — Phức tạp -->
-<!-- Component class: get user() { return this.user$ | async; } -->
-<div>{{ user.name }}</div>
-```
+> 📄 **Code ví dụ:** [`examples/06-so-sanh-voi-approaches-khac.html`](examples/06-so-sanh-voi-approaches-khac.html)
 
 ## Use Cases phổ biến
 
+Mục này liệt kê các tình huống thực tế mà `@let` phát huy tác dụng nhất — mỗi use case kèm một code ví dụ riêng.
+
 ### Async data trong loop
-```html
-@let products = products$ | async;
-@if (products) {
-  @for (product of products; track product.id) {
-    <app-product-card [product]="product" />
-  }
-} @else {
-  <app-spinner />
-}
-```
+> 📄 **Code ví dụ:** [`examples/07-async-data-trong-loop.html`](examples/07-async-data-trong-loop.html)
 
 ### Derived values
-```html
-@let total = items().reduce((sum, item) => sum + item.price, 0);
-<p>Total: {{ total | currency }}</p>
-```
+> 📄 **Code ví dụ:** [`examples/08-derived-values.html`](examples/08-derived-values.html)
 
 ### Template reference variables
-```html
-<input #searchInput type="text">
-@let searchTerm = searchInput.value;
-<p>You typed: {{ searchTerm }}</p>
-```
+> 📄 **Code ví dụ:** [`examples/09-template-reference-variables.html`](examples/09-template-reference-variables.html)
 
 ## Khi nào dùng @let?
 
@@ -148,6 +72,8 @@ export class AppComponent {
 - **Performance** — tránh evaluate expression nhiều lần
 
 > Lưu ý v19: `standalone: true` là default từ v19 cho component/directive/pipe mới tạo (xem [Angular 19 Release Blog](https://blog.angular.dev/meet-angular-v19-7b29dfd05b84)). Demo trên vẫn ghi `standalone: true` explicit để tương thích ngược, nhưng với project v19+ bạn có thể bỏ field này.
+
+> **Tóm gọn 1 câu:** `@let` là "biến cục bộ của template" — dùng cho async pipe, expression dài, và kết hợp với `@if`/`@for` để template sạch hơn hẳn.
 
 ## Reference
 

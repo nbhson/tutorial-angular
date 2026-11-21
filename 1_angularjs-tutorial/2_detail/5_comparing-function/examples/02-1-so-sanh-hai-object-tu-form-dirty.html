@@ -1,0 +1,8 @@
+<!-- index.html -->
+<div ng-app="app" ng-controller="ProfileCtrl">
+  <input ng-model="profile.name" />
+  <input ng-model="profile.email" />
+  <p ng-show="hasChanges()">Có thay đổi chưa lưu!</p>
+  <button ng-click="revert()" ng-disabled="!hasChanges()">Hoàn tác</button>
+  <button ng-click="save()" ng-disabled="!hasChanges()">Lưu</button>
+</div>

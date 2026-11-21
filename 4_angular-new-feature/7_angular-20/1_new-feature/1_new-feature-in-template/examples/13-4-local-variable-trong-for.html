@@ -1,0 +1,6 @@
+@for (item of items; track item.id) {
+  @let isEven = $index % 2 === 0;
+  <div [class.even]="isEven">
+    {{ item.name }}
+  </div>
+}

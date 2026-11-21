@@ -1,0 +1,13 @@
+<!-- Child -->
+<div class="card">
+  <ng-content select="[header]"></ng-content>
+  <ng-content></ng-content>
+  <ng-content select="[footer]"></ng-content>
+</div>
+
+<!-- Parent -->
+<app-card>
+  <div header>Custom Header</div>
+  <p>Body content</p>
+  <div footer>Custom Footer</div>
+</app-card>

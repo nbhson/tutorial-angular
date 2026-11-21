@@ -11,226 +11,45 @@
 
 ## Khoi niem coi loi
 
+Mục này nói về cách app Angular "ra ngoài lấy đồ" từ server. Đọc để biết công cụ nào gọi API và chuẩn bị gì trước khi gọi.
+
 ### HttpClient
 
-`HttpClient` la mot service cua Angular cho phep goi HTTP request. No ho tro typed response, interceptor, request cancellation.
+`HttpClient` la mot service cua Angular cho phep goi HTTP request. No ho tro typed response, interceptor, request cancellation. Ví von: `HttpClient` giống như "người đưa thư chuyên nghiệp" — bạn đưa địa chỉ và yêu cầu, nó đi lấy dữ liệu về đúng dạng bạn muốn, và còn biết "hủy chuyến" khi bạn không cần nữa.
 
-```ts
-// app.config.ts
-import { provideHttpClient } from '@angular/common/http';
+> 📄 **Code ví dụ:** [`examples/01-httpclient.ts`](examples/01-httpclient.ts)
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideHttpClient(
-      withFetch(),          // Dung fetch backend (v21+ default)
-      withInterceptors([]), // Interceptors
-    )
-  ]
-};
-```
+> 📄 **Code ví dụ:** [`examples/02-httpclient.ts`](examples/02-httpclient.ts)
 
-```ts
-// Trong component/service
-import { HttpClient } from '@angular/common/http';
-import { inject } from '@angular/core';
-
-class UserService {
-  private http = inject(HttpClient);
-  private apiUrl = '/api/users';
-
-  // GET, POST, PUT, DELETE
-  getUsers() {
-    return this.http.get<User[]>(this.apiUrl);
-  }
-
-  createUser(user: Partial<User>) {
-    return this.http.post<User>(this.apiUrl, user);
-  }
-
-  deleteUser(id: number) {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
-  }
-}
-```
+> **Tóm gọn 1 câu:** `HttpClient` là dịch vụ gọi API chính thức của Angular: có kiểu dữ liệu rõ ràng, có interceptor, và hủy được request.
 
 ## Vi du chi tiet
 
+Mục này là 4 ví dụ tăng dần độ khó: gọi API xử lý loading/error, dùng `resource()` mới, `httpResource()` cho GET, và interceptor gắn header + retry.
+
 ### 1. Component goi API, xu ly loading/error
 
-```ts
-// user-list.component.ts
-import { Component, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-
-interface User {
-  id: number;
-  name: string;
-  email: string;
-}
-
-@Component({
-  standalone: true,
-  selector: 'app-user-list',
-  template: `
-    <h2>Danh sach nguoi dung</h2>
-
-    @if (isLoading()) {
-      <p>Dang tai...</p>
-    } @else if (errorMessage()) {
-      <p class="error">{{ errorMessage() }}</p>
-    } @else {
-      <ul>
-        @for (user of users(); track user.id) {
-          <li>{{ user.name }} - {{ user.email }}</li>
-        }
-      </ul>
-    }
-  `
-})
-export class UserListComponent {
-  private http = inject(HttpClient);
-
-  users = signal<User[]>([]);
-  isLoading = signal(false);
-  errorMessage = signal('');
-
-  ngOnInit() {
-    this.loadUsers();
-  }
-
-  loadUsers() {
-    this.isLoading.set(true);
-    this.errorMessage.set('');
-
-    this.http.get<User[]>('https://jsonplaceholder.typicode.com/users')
-      .subscribe({
-        next: (data) => {
-          this.users.set(data);
-          this.isLoading.set(false);
-        },
-        error: (err) => {
-          this.errorMessage.set('Khong tai duoc danh sach. Thu lai sau.');
-          this.isLoading.set(false);
-          console.error(err);
-        }
-      });
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-1-component-goi-api-xu-ly-loading-error.ts`](examples/03-1-component-goi-api-xu-ly-loading-error.ts)
 
 ### 2. resource() — API moi cho signals (v19+)
 
 Ngoai cach su dung Observable, con co the dung cach moi — async pipe voi Observable (tu dong subscribe/unsubscribe):
 
-```ts
-users$: Observable<User[]> = this.http.get<User[]>('/api/users');
-// template: @for (u of users$ | async; track u.id)
-```
+> 📄 **Code ví dụ:** [`examples/04-2-resource-api-moi-cho-signals-v19.ts`](examples/04-2-resource-api-moi-cho-signals-v19.ts)
 
-Con `resource()` la API moi giup tai du lieu async va luu vao signal, ho tro status (idle / loading / resolved / error) san co.
+Con `resource()` la API moi giup tai du lieu async va luu vao signal, ho tro status (idle / loading / resolved / error) san co. Ví von: nó như một "tủ đồ tự điền" — bạn khai báo cần món gì, nó tự đi lấy và báo trạng thái (đang lấy, lấy xong, lấy hỏng) qua signal.
 
-`resource()` la API moi giup tai du lieu async va luu vao signal, ho tro status (idle / loading / resolved / error) san co.
+> 📄 **Code ví dụ:** [`examples/05-2-resource-api-moi-cho-signals-v19.ts`](examples/05-2-resource-api-moi-cho-signals-v19.ts)
 
-```ts
-// user-list-resource.component.ts
-import { Component, resource, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { inject } from '@angular/core';
-
-@Component({
-  standalone: true,
-  selector: 'app-user-list-resource',
-  template: `
-    <h2>Danh sach nguoi dung (resource)</h2>
-
-    @switch (usersResource.status()) {
-      @case ('loading') { <p>Dang tai...</p> }
-      @case ('error') { <p>Loi: {{ usersResource.error() }}</p> }
-      @default {
-        <ul>
-          @for (user of usersResource.value() ?? []; track user.id) {
-            <li>{{ user.name }}</li>
-          }
-        </ul>
-      }
-    }
-  `
-})
-export class UserListResourceComponent {
-  private http = inject(HttpClient);
-
-  usersResource = resource({
-    loader: () => this.http.get<User[]>('https://jsonplaceholder.typicode.com/users'),
-  });
-  // usersResource.value() -> du lieu | .status() -> 'loading'|'resolved'|'error'
-  // usersResource.error() -> loi | .reload() -> tai lai
-}
-```
+> **Tóm gọn 1 câu:** `resource()` / `httpResource()` (v19+) gói việc gọi API vào signal kèm sẵn status và error, hợp với app viết signals thay vì Observable.
 
 ### 3. httpResource() — shortcut cho GET request (v22)
 
-```ts
-// http-resource.component.ts
-import { Component, inject, httpResource } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-
-@Component({
-  standalone: true,
-  template: `
-    @if (users.isLoading()) { <p>Dang tai...</p> }
-    @else {
-      <ul>
-        @for (user of users.value() ?? []; track user.id) {
-          <li>{{ user.name }}</li>
-        }
-      </ul>
-    }
-  `
-})
-export class HttpResourceComponent {
-  private http = inject(HttpClient);
-
-  // httpResource tu wrap HttpClient.get + resource
-  users = httpResource<User[]>(() => ({
-    url: 'https://jsonplaceholder.typicode.com/users',
-  }));
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-3-httpresource-shortcut-cho-get-request-v22.ts`](examples/06-3-httpresource-shortcut-cho-get-request-v22.ts)
 
 ### 4. Interceptor — them Authorization header + retry
 
-```ts
-// auth.interceptor.ts
-import { HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
-import { catchError, retry, throwError } from 'rxjs';
-
-export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = localStorage.getItem('token');
-
-  // Clone request va them header
-  const authReq = token
-    ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-    : req;
-
-  return next(authReq);
-};
-
-export const errorInterceptor: HttpInterceptorFn = (req, next) => {
-  return next(req).pipe(
-    retry(2), // thu lai 2 lan khi loi mang
-    catchError((err) => {
-      if (err.status === 401) {
-        console.log('Unauthorized, redirect to login');
-      }
-      return throwError(() => err);
-    })
-  );
-};
-
-// Dang ky trong app.config.ts
-// provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))
-```
+> 📄 **Code ví dụ:** [`examples/07-4-interceptor-them-authorization-header-retry.ts`](examples/07-4-interceptor-them-authorization-header-retry.ts)
 
 ## So sanh Angular vs React
 
@@ -243,26 +62,15 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 | Cache + revalidate | Interceptor + service | TanStack Query / SWR |
 | Interceptor | `HttpInterceptorFn` | axios interceptor / fetch wrapper |
 
+> **Cách đọc bảng này:** mỗi dòng là một nhu cầu khi gọi API (typed response, hủy request, cache...); so ngang để thấy Angular có sẵn gì và React đáp ứng bằng công cụ nào.
+
 **React voi TanStack Query**:
 
-```tsx
-// React equivalent voi TanStack Query
-import { useQuery } from '@tanstack/react-query';
-
-function UserListReact() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['users'],
-    queryFn: () => fetch('/api/users').then(r => r.json()),
-  });
-
-  if (isLoading) return <p>Dang tai...</p>;
-  if (error) return <p>Loi: {String(error)}</p>;
-
-  return <ul>{data.map((u: any) => <li key={u.id}>{u.name}</li>)}</ul>;
-}
-```
+> 📄 **Code ví dụ:** [`examples/08-so-sanh-angular-vs-react.tsx`](examples/08-so-sanh-angular-vs-react.tsx)
 
 `resource()` cua Angular gan y tuong voi TanStack Query: dung key de identify query, ho tro reload, status, error. Diem khac biet la `resource()` dua tren signal nen ket hop tu nhien voi change detection cua Angular.
+
+> **Tóm gọn 1 câu:** Angular có sẵn `HttpClient` + interceptor như một bộ tầng tầng lớp lớp, còn React ghép fetch/TanStack Query từ bên ngoài — `resource()` mới đưa Angular lại gần tư duy "query" của React.
 
 ## Loi thuong gap
 
@@ -270,31 +78,13 @@ function UserListReact() {
 
 Neu ban subscribe Observable cua `HttpClient` trong component ma khong quan ly unsubscribe, request van tiep tuc chay va co the set state sau khi component da destroy.
 
-```ts
-// Cach sai — khong unsubscribe
-ngOnInit() {
-  this.http.get('/api/users').subscribe(data => this.users.set(data));
-}
-
-// Cach dung: takeUntilDestroyed hoac async pipe
-ngOnInit() {
-  this.http.get<User[]>('/api/users')
-    .pipe(takeUntilDestroyed(this.destroyRef))
-    .subscribe(data => this.users.set(data));
-}
-// hoac: @for (u of users$ | async; track u.id)
-```
+> 📄 **Code ví dụ:** [`examples/09-1-khong-unsubscribe-khi-component-destroy-dung-observable.ts`](examples/09-1-khong-unsubscribe-khi-component-destroy-dung-observable.ts)
 
 ### 2. `HttpClient` khong duoc provide
 
 Loi thuong gap: `NullInjectorError: No provider for HttpClient!`. Nguyen nhan: chua goi `provideHttpClient()` trong `app.config.ts`.
 
-```ts
-// app.config.ts
-export const appConfig: ApplicationConfig = {
-  providers: [provideHttpClient()], // khong duoc quen dong nay
-};
-```
+> 📄 **Code ví dụ:** [`examples/10-2-httpclient-khong-duoc-provide.ts`](examples/10-2-httpclient-khong-duoc-provide.ts)
 
 ### 3. SSR: dung absolute URL
 
@@ -304,24 +94,15 @@ Khi chay SSR, request tu server khong co origin, nen URL tuong doi `/api/users` 
 
 Khi server tra ve 4xx/5xx, `HttpClient` throw `HttpErrorResponse`. Response body nam trong `err.error`, khong phai `err` truc tiep.
 
-```ts
-error: (err: HttpErrorResponse) => {
-  console.error(err.message);  // Http failure response
-  console.error(err.error);    // body do server tra ve
-  console.error(err.status);   // 404, 500...
-}
-```
+> 📄 **Code ví dụ:** [`examples/11-4-error-chi-la-err-error-trong-server.ts`](examples/11-4-error-chi-la-err-error-trong-server.ts)
 
 ### 5. Quen voi CORS
 
 Khi goi API o domain khac trong dev, can cau hinh CORS o server hoac dung proxy:
 
-```json
-// proxy.conf.json — khai bao trong angular.json (serve.options.proxyConfig)
-{
-  "/api": { "target": "http://localhost:3000", "secure": false }
-}
-```
+> 📄 **Code ví dụ:** [`examples/12-5-quen-voi-cors.json`](examples/12-5-quen-voi-cors.json)
+
+> **Tóm gọn 1 câu:** Hầu hết lỗi HTTP Client đến từ 4 chỗ: quên unsubscribe, quên `provideHttpClient()`, URL tương đối khi SSR, và đọc nhầm `err.error` — giữ mấy điểm này là an toàn.
 
 ## Best practices
 
@@ -330,6 +111,8 @@ Khi goi API o domain khac trong dev, can cau hinh CORS o server hoac dung proxy:
 3. **Dung interceptor cho logic chung**: auth header, error handling, loading indicator.
 4. **Typed response**: luon khai bao interface cho response de TypeScript giup bat loi.
 5. **Dung `withFetch()`** (v21+ mac dinh): fetch backend ho tro SSR tot hon va nho hon XHR.
+
+> **Tóm gọn 1 câu:** Gom API call vào service, ưu tiên `resource()` cho app mới, để interceptor lo việc chung, và luôn khai báo type cho response.
 
 ## Bai tap
 

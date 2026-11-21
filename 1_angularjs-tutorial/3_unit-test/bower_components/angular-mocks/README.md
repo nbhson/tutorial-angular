@@ -13,26 +13,15 @@ You can install this package either with `npm` or with `bower`.
 
 ### npm
 
-```shell
-npm install angular-mocks
-```
+> 📄 **Code ví dụ:** [`examples/01-npm.sh`](examples/01-npm.sh)
 
 You can `require` ngMock modules:
 
-```js
-var angular = require('angular');
-angular.module('myMod', [
-  require('angular-animate'),
-  require('angular-mocks/ngMock'),
-  require('angular-mocks/ngAnimateMock')
-]);
-```
+> 📄 **Code ví dụ:** [`examples/02-npm.js`](examples/02-npm.js)
 
 ### bower
 
-```shell
-bower install angular-mocks
-```
+> 📄 **Code ví dụ:** [`examples/03-bower.sh`](examples/03-bower.sh)
 
 The mocks are then available at `bower_components/angular-mocks/angular-mocks.js`.
 

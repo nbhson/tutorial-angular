@@ -7,22 +7,21 @@
 
 ## Tổng quan
 
+Mục này nói về `Navigation.abort()` — công cụ hủy navigation đang chạy từ v20. Đọc để biết cách xử lý khi user "đổi ý giữa đường" mà không để lại race condition.
+
 Angular 20 giới thiệu `Navigation.abort()` — cho phép **huỷ bỏ navigation đang chạy**.
+
+Ví von: giống như hủy đơn hàng trên app ngay khi vừa bấm nhầm — đơn chưa kịp xử lý xong thì hủy được, không cần chờ giao xong mới trả hàng.
+
+> **Tóm gọn 1 câu:** `Navigation.abort()` cho bạn nút "hủy đơn" cho navigation đang chạy — tránh race condition khi user đổi ý nhanh.
 
 ## API đúng
 
-```typescript
-const router = inject(Router);
-// v20.0:
-const nav = router.getCurrentNavigation();
-nav?.abort(); // ✅ có thật (#60380). KHÔNG có nav.aborted
-
-// Từ 20.2+: getCurrentNavigation deprecated → dùng signal:
-const current = router.currentNavigation(); // Signal<Navigation | null>
-current?.abort();
-```
+> 📄 **Code ví dụ:** [`examples/01-api-ung.ts`](examples/01-api-ung.ts)
 
 ## Tại sao cần feature này?
+
+Mục này mô tả "vụ va chạm" xảy ra khi user click hai link liên tiếp mà navigation cũ chưa xong — lý do `abort()` ra đời.
 
 Khi user click vào một link → route bắt đầu load → nhưng user **thay đổi ý** và click link khác. Lúc này:
 
@@ -63,42 +62,13 @@ không gắn `beforeunload` hay debounce tự chế.
 
 ### 2. Fast Navigation — kiểm tra `NavigationCancel`, không phải `.aborted`
 
-```typescript
-export const routes: Routes = [
-  {
-    path: 'list',
-    component: ListComponent,
-  }
-];
-
-// Debug navigation flow bằng Router.events:
-this.router.events.subscribe(event => {
-  if (event instanceof NavigationCancel) {
-    console.log('Navigation cancelled:', event.url, event.reason);
-  }
-});
-```
+> 📄 **Code ví dụ:** [`examples/02-2-fast-navigation-kiem-tra-navigationcancel-khong-phai.ts`](examples/02-2-fast-navigation-kiem-tra-navigationcancel-khong-phai.ts)
 
 ## So sánh trước và sau Angular 20
 
 ### Trước Angular 20
 
-```typescript
-// Không có cách hủy navigation
-// Phải dùng workaround phức tạp
-{
-  path: 'some-route',
-  canDeactivate: [
-    () => {
-      // Phải tạo flag manually
-      if (isNavigating) {
-        return false;  // Chặn navigation mới
-      }
-      return true;
-    }
-  ]
-}
-```
+> 📄 **Code ví dụ:** [`examples/03-truoc-angular-20.ts`](examples/03-truoc-angular-20.ts)
 
 **Nhược điểm:**
 - ❌ Không thể hủy navigation đang chạy
@@ -107,14 +77,7 @@ this.router.events.subscribe(event => {
 
 ### Sau v20 (API đúng)
 
-```typescript
-// Hủy navigation đang chạy (v20.0):
-const navigation = this.router.getCurrentNavigation();
-navigation?.abort(); // KHÔNG có .aborted
-
-// Từ 20.2+:
-this.router.currentNavigation()?.abort();
-```
+> 📄 **Code ví dụ:** [`examples/04-sau-v20-api-ung.ts`](examples/04-sau-v20-api-ung.ts)
 
 **Lợi ích:**
 - ✅ API đơn giản, trực quan
@@ -126,76 +89,29 @@ this.router.currentNavigation()?.abort();
 
 ### 1. Guard trả UrlTree thay vì check `.aborted`
 
-```typescript
-export const dataGuard: CanActivateFn = (route, state) => {
-  const router = inject(Router);
-  const dataService = inject(DataService);
-
-  return dataService.fetchData().pipe(
-    map(data => data ? true : router.createUrlTree(['/error']))
-  );
-};
-```
+> 📄 **Code ví dụ:** [`examples/05-1-guard-tra-urltree-thay-vi-check-aborted.ts`](examples/05-1-guard-tra-urltree-thay-vi-check-aborted.ts)
 
 ### 2. Component Cleanup với takeUntilDestroyed
 
-```typescript
-@Component({
-  selector: 'app-heavy',
-  template: `<div *ngIf="loading">Loading...</div>`
-})
-export class HeavyComponent implements OnInit, OnDestroy {
-  loading = true;
-  private destroy$ = new Subject<void>();
-
-  ngOnInit() {
-    this.loadData();
-  }
-
-  ngOnDestroy() {
-    this.destroy$.next();
-    this.destroy$.complete();
-  }
-
-  private loadData() {
-    this.http.get('/api/heavy-data').pipe(
-      takeUntil(this.destroy$)
-    ).subscribe(data => {
-      this.loading = false;
-      this.data = data;
-    });
-  }
-}
-```
+> 📄 **Code ví dụ:** [`examples/06-2-component-cleanup-voi-takeuntildestroyed.ts`](examples/06-2-component-cleanup-voi-takeuntildestroyed.ts)
 
 ## Best practices
+
+Mục này tổng hợp các quy tắc dùng `abort()` an toàn — đặc biệt những gì KHÔNG nên làm.
 
 1. **Không dùng `navigation?.aborted`** — property này không tồn tại
 2. **Dùng `takeUntilDestroyed()`** trong components để cleanup subscriptions
 3. **Không abort navigation trong guards** — để Angular xử lý tự nhiên
 4. Từ **20.2+** dùng signal `router.currentNavigation()` thay cho `getCurrentNavigation()` (deprecated)
 
-```typescript
-// Debug navigation events
-this.router.events.subscribe(event => {
-  if (event instanceof NavigationStart) {
-    console.log('Navigation started:', event.url);
-  }
-  if (event instanceof NavigationEnd) {
-    console.log('Navigation ended:', event.url);
-  }
-  if (event instanceof NavigationCancel) {
-    console.log('Navigation cancelled:', event.url);
-  }
-});
-```
+> 📄 **Code ví dụ:** [`examples/07-best-practices.ts`](examples/07-best-practices.ts)
+
+> **Tóm gọn 1 câu:** Dùng `abort()` như nút hủy đơn thật sự, check kết quả qua `NavigationCancel` chứ không phải `.aborted`, và đừng tự abort trong guard.
 
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/1_new-feature/3_abort-redirection
-npm install
-ng serve
-```
+Mục này hướng dẫn chạy demo để xem abort navigation hoạt động.
+
+> 📄 **Code ví dụ:** [`examples/08-chay-thu.sh`](examples/08-chay-thu.sh)
 
 Thử click nhanh giữa các route để xem abort navigation hoạt động.

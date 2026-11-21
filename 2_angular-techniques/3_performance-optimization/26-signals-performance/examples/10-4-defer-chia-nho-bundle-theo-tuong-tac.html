@@ -1,0 +1,5 @@
+@defer (on viewport; prefetch on idle) {
+  <app-heavy-chart [data]="data()" />
+} @placeholder {
+  <div class="chart-skeleton"></div>
+}
