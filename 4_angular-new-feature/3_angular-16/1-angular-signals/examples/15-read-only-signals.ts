@@ -36,4 +36,8 @@ readonlyCounter = this.counter.asReadonly();
 // export class CounterComponent {
 //   count = input.required<number>();
 // }
+<<<<<<< HEAD
 // this.count.set(10);  // ❌ Compile error — input không có setter
+=======
+// this.count.set(10);  // ❌ Compile error — input không có setter
+>>>>>>> 8bf3eac1e47445c030c93df3a016c18b167d41ae
