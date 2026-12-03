@@ -8,7 +8,322 @@ Angular 17 giới thiệu hai lifecycle hooks mới — `afterRender` và `after
 
 > **Tóm gọn 1 câu:** Hai hooks này cho bạn chạm DOM sau khi Angular vẽ xong — thay thế an toàn cho `ngAfterViewInit` trong nhiều use cases.
 
-## Cấu trúc files
+---
+
+## `afterRender` — Chạy sau MỖI lần render
+
+### Vấn đề nó giải quyết
+
+Trong Angular, khi bạn cần **thao tác trực tiếp với DOM** (không phải qua template), bạn thường gặp vấn đề:
+
+```
+Change Detection → Component render → DOM update → ???
+```
+
+Angular không cung cấp hook nào để bạn biết "DOM đã update xong chưa". Các lifecycle cũ như `ngAfterViewInit` chỉ chạy 1 lần khi view khởi tạo, nhưng nếu data thay đổi sau đó, bạn không biết khi nào DOM được cập nhật.
+
+`afterRender` giải quyết bằng cách: **sau mỗi lần Angular render xong, nó gọi callback của bạn.**
+
+### Cách dùng cơ bản
+
+```ts
+import { Component, afterRender } from '@angular/core';
+
+@Component({
+  selector: 'app-example',
+  template: `
+    <div #container class="scroll-container">
+      <div *ngFor="let item of items">{{ item }}</div>
+    </div>
+  `
+})
+export class ExampleComponent {
+  items = ['A', 'B', 'C'];
+
+  ngAfterViewInit() {
+    // Đăng ký callback — nó sẽ chạy sau MỖI lần render
+    afterRender(() => {
+      // DOM đã được Angular cập nhật xong
+      // Giờ bạn có thể thao tác trực tiếp
+      const container = document.querySelector('.scroll-container');
+      container?.scrollTo({ left: 100, behavior: 'smooth' });
+    });
+  }
+}
+```
+
+### Điều gì xảy ra từng bước
+
+```
+1. User click → data thay đổi
+2. Angular chạy Change Detection
+3. Angular render template → DOM được update
+4. ✅ afterRender callback chạy ← bạn ở đây!
+5. Bạn thao tác DOM (scroll, animate, measure...)
+```
+
+### Cleanup function
+
+`afterRender` trả về một function để hủy đăng ký:
+
+```ts
+ngAfterViewInit() {
+  const cleanup = afterRender(() => {
+    // callback
+  });
+
+  // Sau này muốn dừng không chạy nữa:
+  cleanup();
+}
+```
+
+### Khi nào thực sự cần?
+
+| Tình huống | Dùng `afterRender` |
+|---|---|
+| Tích hợp thư viện chart (Chart.js, D3) | ✅ |
+| Scroll tự động xuống cuối danh sách | ✅ |
+| Animation không phải CSS/Triggers | ✅ |
+| Đo kích thước element (`getBoundingClientRect`) | ✅ |
+| Focus input sau khi render | ✅ |
+| Chỉ cần hiển thị data qua template | ❌ (dùng template binding bình thường) |
+
+### Ví dụ thực tế: Auto-scroll danh sách
+
+```ts
+@Component({
+  template: `
+    <div #chatWindow class="chat">
+      <div *ngFor="let msg of messages">{{ msg }}</div>
+    </div>
+  `
+})
+export class ChatComponent {
+  @ViewChild('chatWindow') chatWindow!: ElementRef;
+  messages: string[] = [];
+
+  ngAfterViewInit() {
+    afterRender(() => {
+      // Mỗi lần messages thay đổi → Angular render → sau đó scroll xuống
+      const el = this.chatWindow.nativeElement;
+      el.scrollTop = el.scrollHeight;
+    });
+  }
+
+  addMessage(text: string) {
+    this.messages.push(text); // → trigger render → afterRender chạy → auto-scroll
+  }
+}
+```
+
+### Lưu ý quan trọng
+
+1. **Callback chạy sau mỗi render** — đừng làm việc nặng ở đây, nó sẽ chạy liên tục
+2. **Không thay đổi state** trong callback — sẽ trigger render mới → vòng lặp vô hạn
+3. **Không thay thế `ngAfterViewInit`** — nó là bổ sung, dùng cho trường hợp cần DOM sau render
+4. **Chỉ chạy trong browser** — SSR không có DOM nên callback không chạy
+
+---
+
+## `afterNextRender` — Chạy 1 lần sau render tiếp theo
+
+### Vấn đề nó giải quyết
+
+`afterNextRender` giải quyết một tình huống đơn giản hơn: **bạn cần chạy một callback đúng 1 lần sau khi DOM được render xong**.
+
+Thay vì dùng `ngAfterViewInit` + `setTimeout` hack, giờ bạn có thể đăng ký một callback an toàn, biết chính xác khi nào DOM đã sẵn sàng.
+
+### Cách dùng cơ bản
+
+```ts
+import { Component, afterNextRender } from '@angular/core';
+
+@Component({
+  selector: 'app-example',
+  template: `<div #chartContainer></div>`
+})
+export class ExampleComponent {
+  @ViewChild('chartContainer') chartContainer!: ElementRef;
+
+  ngAfterViewInit() {
+    // Chạy ĐÚNG 1 LẦN sau render đầu tiên
+    afterNextRender(() => {
+      // DOM đã sẵn sàng — init thư viện bên thứ 3
+      const container = this.chartContainer.nativeElement;
+      new Chart(container, { /* config */ });
+    });
+  }
+}
+```
+
+### Điều gì xảy ra từng bước
+
+```
+1. Component khởi tạo → ngAfterViewInit chạy
+2. afterNextRender đăng ký callback
+3. Angular render template → DOM được tạo
+4. ✅ afterNextRender callback chạy ← bạn ở đây! (chỉ 1 lần)
+5. Bạn init thư viện, setup observer, đo kích thước...
+```
+
+### Cleanup function
+
+`afterNextRender` cũng trả về một cleanup function. Nhưng tại sao? Có **2 trường hợp** xảy ra:
+
+#### Trường hợp 1: Component render xong → callback chạy ✅
+
+```
+User click → data thay đổi → Angular render → afterNextRender callback chạy
+```
+
+Đây là trường hợp bình thường, callback chạy 1 lần rồi xong. Không cần cleanup.
+
+#### Trường hợp 2: Component bị destroy TRƯỚC khi render xong ⚠️
+
+```
+User click → data thay đổi → Component bị destroy (navigate đi chỗ khác) → Angular render → ???
+```
+
+Trong trường hợp này:
+- `afterNextRender` đã đăng ký callback
+- Nhưng component bị destroy **trước khi** DOM render xong
+- Callback **không bao giờ chạy**
+- Nhưng nếu trong callback có `interval().subscribe()` hoặc resource nặng → **memory leak!**
+
+### Ví dụ cụ thể
+
+```ts
+ngAfterViewInit() {
+  const cleanup = afterNextRender(() => {
+    // Nếu callback này chạy → interval chạy mãi → leak!
+    interval(1000).subscribe(() => {
+      console.log('Tick');
+    });
+  });
+
+  // Nếu component bị destroy trước khi render xong:
+  // → callback không chạy
+  // → interval không được subscribe
+  // → Nhưng nếu callback ĐÃ chạy rồi thì interval vẫn chạy → leak!
+  
+  // Cleanup function giúp đảm bảo:
+  cleanup(); // Hủy đăng ký callback
+}
+```
+
+### So sánh cleanup giữa 2 hooks
+
+| Hook | Cleanup cần thiết? | Lý do |
+|---|---|---|
+| `afterRender` | ✅ **Luôn luôn** | Chạy mỗi render → callback có thể chạy nhiều lần → leak nếu không destroy |
+| `afterNextRender` | ⚠️ **Thỉnh thoảng** | Chỉ chạy 1 lần, nhưng nếu callback đã chạy rồi mà component destroy → leak |
+
+### Tóm lại
+
+- `afterRender` → cleanup **bắt buộc** vì callback chạy liên tục
+- `afterNextRender` → cleanup **nên có** để an toàn, dù ít khi cần hơn
+
+Thực tế, `afterNextRender` ít khi leak hơn vì nó chỉ chạy 1 lần, nhưng best practice là vẫn giữ cleanup function để phòng trường hợp edge case.
+
+### Khi nào thực sự cần?
+
+| Tình huống | Dùng `afterNextRender` |
+|---|---|
+| Init thư viện chart (Chart.js, D3, Leaflet) | ✅ |
+| Setup IntersectionObserver | ✅ |
+| Đo kích thước element lần đầu | ✅ |
+| Focus input lần đầu tiên | ✅ |
+| Scroll đến element sau render | ✅ |
+| Callback chạy mỗi render | ❌ (dùng `afterRender`) |
+
+### Ví dụ thực tế: Init Chart.js
+
+```ts
+@Component({
+  template: `<canvas #chartCanvas></canvas>`
+})
+export class ChartComponent {
+  @ViewChild('chartCanvas') chartCanvas!: ElementRef;
+
+  ngAfterViewInit() {
+    afterNextRender(() => {
+      // Chỉ chạy 1 lần — Chart.js chỉ cần init 1 lần
+      const canvas = this.chartCanvas.nativeElement;
+      new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: ['T1', 'T2', 'T3'],
+          datasets: [{
+            data: [10, 20, 30]
+          }]
+        }
+      });
+    });
+  }
+}
+```
+
+### Ví dụ thực tế: Setup ResizeObserver
+
+```ts
+@Component({
+  template: `<div #resizable class="box"></div>`
+})
+export class ResizableComponent {
+  @ViewChild('resizable') resizable!: ElementRef;
+
+  ngAfterViewInit() {
+    afterNextRender(() => {
+      const el = this.resizable.nativeElement;
+
+      // Setup observer — chỉ cần chạy 1 lần
+      const observer = new ResizeObserver(entries => {
+        for (const entry of entries) {
+          console.log('Kích thước:', entry.contentRect);
+        }
+      });
+
+      observer.observe(el);
+
+      // Cleanup khi component destroy
+      this.destroyRef?.destroy(() => observer.disconnect());
+    });
+  }
+}
+```
+
+### Ví dụ thực tế: Scroll đến element sau render
+
+```ts
+@Component({
+  template: `
+    <div *ngFor="let item of items; let i = index"
+         [id]="'item-' + i">
+      {{ item }}
+    </div>
+    <button (click)="scrollToLast()">Cuộn xuống cuối</button>
+  `
+})
+export class ScrollComponent {
+  items = ['A', 'B', 'C', 'D', 'E'];
+
+  scrollToLast() {
+    afterNextRender(() => {
+      // DOM đã có item cuối cùng → scroll đến đó
+      const lastItem = document.getElementById('item-4');
+      lastItem?.scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+}
+```
+
+### Lưu ý quan trọng
+
+1. **Chạy đúng 1 lần** — không phải mỗi render, nên không lo performance
+2. **Có thể gọi từ bất kỳ đâu trong injection context** — không chỉ `ngAfterViewInit`
+3. **Nếu component bị destroy trước khi render xong** — callback không chạy, nhưng cleanup function vẫn hữu ích
+4. **Chỉ chạy trong browser** — SSR không có DOM nên callback không chạy
+5. **Lý tưởng cho third-party library init** — Chart.js, D3, Leaflet, map libraries..."}]
 
 ```
 4_afterRender-afterNextRender/

@@ -1,3 +1,18 @@
+<!--
+  FLOW DIỄN RA:
+
+  1. Trang load → Hiển thị @placeholder ("Click to load chart", ít nhất 2s)
+  2. User tương tác (click) → Kích hoạt @defer, bắt đầu tải <app-large />
+  3. Sau 500ms → Hiển thị @loading (<spinner />, ít nhất 1s)
+  4. Tải xong → Swap @placeholder bằng <app-large />
+  5. Nếu lỗi → Hiển thị @error ("Failed to load. Please try again.")
+
+  Trigger: on interaction → chờ user tương tác
+  Placeholder: minimum 2s → hiện ít nhất 2 giây
+  Loading: after 500ms; minimum 1s → sau 500ms hiện spinner, spinner hiện ít nhất 1s
+  Error: nếu tải thất bại
+-->
+
 @defer (on interaction) {
   <app-large />
 } @placeholder (minimum 2s) {
