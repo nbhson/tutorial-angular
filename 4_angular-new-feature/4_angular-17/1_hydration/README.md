@@ -10,6 +10,77 @@ Khi không có hydration, Angular sẽ xóa toàn bộ DOM đã render trên ser
 
 > **Tóm gọn 1 câu:** Hydration giúp client "nhận bếp" từ server thay vì nấu lại từ đầu — hết flickering, LCP nhanh hơn 40-50%.
 
+## Tái sử dụng DOM hoạt động thế nào?
+
+Mục này giải thích chi tiết cơ chế "tái sử dụng DOM" — trái tim của hydration.
+
+### Ví dụ: Danh sách Ninja
+
+Giả sử server render trang HTML này:
+
+```html
+<div id="ninja-list">
+  <div class="ninja">🥷 Naruto</div>
+  <div class="ninja">🥷 Sasuke</div>
+  <div class="ninja">🥷 Sakura</div>
+</div>
+```
+
+#### ❌ Không có Hydration — "Đập đi xây lại"
+
+```mermaid
+flowchart TD
+    A[Server render HTML] --> B[Gửi HTML về client]
+    B --> C[Client xóa toàn bộ DOM cũ]
+    C --> D[Client render lại từ đầu]
+    D --> E[Client gắn lại event listeners]
+    E --> F[⚠️ Flickering + lãng phí]
+```
+
+**Chi tiết từng bước:**
+1. Server đã render xong HTML → gửi về client
+2. Client **xóa toàn bộ** `<div id="ninja-list">...</div>` vừa nhận được
+3. Client **tạo lại từ đầu** 3 `<div class="ninja">...</div>` mới
+4. Client **gắn lại** event listeners (click, hover...)
+
+→ **Lãng phí**: server đã làm xong rồi, client cứ xóa đi làm lại.
+
+#### ✅ Có Hydration — "Dùng nhà có sẵn"
+
+```mermaid
+flowchart TD
+    A[Server render HTML] --> B[Gửi HTML về client]
+    B --> C[Client giữ nguyên DOM cũ]
+    C --> D[Client so sánh DOM server vs client]
+    D --> E[Chỉ patch phần khác biệt]
+    E --> F[Gắn event listeners vào DOM có sẵn]
+    F --> G[✅ Không flickering + tiết kiệm]
+```
+
+**Chi tiết từng bước:**
+1. Server đã render xong HTML → gửi về client
+2. Client **giữ nguyên** `<div id="ninja-list">...</div>` cũ
+3. Client **so sánh** DOM server vs DOM client (Angular diff)
+4. Client chỉ **patch** những chỗ khác biệt (nếu có)
+5. Client **gắn event listeners** vào DOM đã có
+
+→ **Tiết kiệm**: DOM đã có sẵn, chỉ cần "kích hoạt" nó.
+
+### Non-destructive Hydration — Angular 17
+
+Angular 17 dùng **non-destructive hydration** — không xóa DOM server, mà so sánh và chỉ patch phần khác biệt:
+
+| Bước | Hành động | Kết quả |
+|------|-----------|---------|
+| 1 | Client nhận HTML từ server | DOM đã có sẵn |
+| 2 | Angular tạo virtual DOM trên client | So sánh với DOM server |
+| 3 | Chỉ patch phần khác biệt | Giữ nguyên phần giống nhau |
+| 4 | Gắn event listeners + state | DOM "sống" lên |
+
+> **Khác với destructive hydration (trước v17):** destructive xóa toàn bộ DOM server rồi render lại — non-destructive chỉ patch phần khác biệt, giữ nguyên phần giống nhau.
+
+> **Tóm gọn 1 câu:** Tái sử dụng DOM = giữ nguyên HTML server đã render, chỉ cần "kích hoạt" event listeners và state — không xóa đi làm lại.
+
 ## Cấu trúc files
 
 Mục này nói về tổ chức thư mục của demo. Đọc để biết file nào giữ vai trò gì trước khi đi vào chi tiết.
