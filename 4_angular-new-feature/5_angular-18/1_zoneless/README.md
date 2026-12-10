@@ -142,22 +142,6 @@ Coalescing gộp nhiều change detection cycles thành một, giảm rendering 
 
 ### Khi nào zoneless app chạy change detection?
 
-Angular chỉ schedule change detection khi có một trong các triggers:
-
-1. `markForCheck()` / `detectChanges()` thủ công (`ChangeDetectorRef`)
-2. `setInput()` trên component
-3. Signal update (signal thay đổi giá trị)
-4. Bound event listeners trong template (`(click)`, `(input)`...)
-5. Attach dirty view (dynamic component attach)
-6. Remove view (view bị destroy)
-7. Render hook (ví dụ `afterRender` / `afterNextRender` callbacks)
-
-> `setInterval`, `setTimeout`, Promise, HTTP callbacks **không** tự trigger — phải gọi `markForCheck()`/`detectChanges()` thủ công hoặc dùng Signals/`async` pipe.
-
-Coalescing gộp nhiều change detection cycles thành một, giảm rendering không cần thiết. Ví von: thay vì mỗi khách gọi món là vào bếp nấu một lần, nhân viên gom đơn cả 10 bàn rồi nấu một lượt.
-
-### Khi nào zoneless app chạy change detection?
-
 Mục này liệt kê các "còi" được phép báo Angular chạy change detection trong zoneless mode.
 
 Angular chỉ schedule change detection khi có một trong các triggers:
