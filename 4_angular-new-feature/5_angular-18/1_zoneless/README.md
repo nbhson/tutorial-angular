@@ -50,9 +50,22 @@ Zoneless là một experimental feature trong Angular 18 cho phép chạy ứng 
 
 ## Chi tiết từng file
 
-### `src/app/config/app.config.ts` — Cấu hình Zoneless
+**Tổng quan 6 file:**
 
-Đây là file quan trọng nhất, nơi kích hoạt zoneless mode bằng cách sử dụng `provideExperimentalZonelessChangeDetection()` thay vì `provideZoneChangeDetection()`.
+| # | File | Vai trò | Code ví dụ |
+|---|------|---------|------------|
+| 1 | `src/app/config/app.config.ts` | ⭐ Cấu hình zoneless (file quan trọng nhất) | [01](examples/01-src-app-config-app-config-ts-cau-hinh.ts) |
+| 2 | `src/app/app.component.ts` | Root component — demo 3 scenarios | [02](examples/02-src-app-app-component-ts-root-component.ts) |
+| 3 | `src/app/components/click-event/click-event.component.ts` | Demo: click event binding | [03](examples/03-src-app-components-click-event-click-event-component.ts) |
+| 4 | `src/app/components/set-interval/set-interval.component.ts` | Demo: setInterval async | [04](examples/04-src-app-components-set-interval-set-interval-component.ts) |
+| 5 | `src/app/components/http-request/http-request.component.ts` | Demo: HTTP request | [05](examples/05-src-app-components-http-request-http-request-component.ts) |
+| 6 | `src/app/services/todo.service.ts` | Todo service với mock data | [06](examples/06-src-app-services-todo-service-ts-todo-service.ts) |
+
+---
+
+### 1️⃣ `src/app/config/app.config.ts` — Cấu hình Zoneless ⭐
+
+File quan trọng nhất — nơi kích hoạt zoneless mode bằng cách sử dụng `provideExperimentalZonelessChangeDetection()` thay vì `provideZoneChangeDetection()`.
 
 > 📄 **Code ví dụ:** [`examples/01-src-app-config-app-config-ts-cau-hinh.ts`](examples/01-src-app-config-app-config-ts-cau-hinh.ts)
 
@@ -61,7 +74,9 @@ Zoneless là một experimental feature trong Angular 18 cho phép chạy ứng 
 - Khi dùng zoneless, Angular sẽ **không tự động** chạy change detection sau mỗi async operation
 - Developer cần chủ động gọi `ChangeDetectorRef.detectChanges()` hoặc sử dụng Signals
 
-### `src/app/app.component.ts` — Root Component
+---
+
+### 2️⃣ `src/app/app.component.ts` — Root Component
 
 Demo 3 scenarios khác nhau: click event, setInterval, và HTTP request — tất cả đều chạy trong zoneless mode.
 
@@ -72,33 +87,28 @@ Demo 3 scenarios khác nhau: click event, setInterval, và HTTP request — tấ
 - Các method `detectChanges()` bị comment out — trong zoneless mode, Angular không tự động detect
 - Signal sẽ là giải pháp tốt hơn để tự động trigger change detection
 
-### `src/app/components/click-event/click-event.component.ts` — Click Event Demo
+---
+
+### 3️⃣ `src/app/components/click-event/click-event.component.ts` — Click Event Demo
 
 So sánh 2 cách xử lý click: Angular Event Binding vs Vanilla JS addEventListener.
 
 > 📄 **Code ví dụ:** [`examples/03-src-app-components-click-event-click-event-component.ts`](examples/03-src-app-components-click-event-click-event-component.ts)
 
-**Giải thích:**
-- **Event Binding `(click)`** — Angular tự động detect changes (kể cả trong zoneless mode vì Angular zoneless hỗ trợ event binding)
-- **Vanilla JS addEventListener** — Không qua Angular, cần gọi `detectChanges()` thủ công
+| Cách xử lý | Change detection |
+|------------|------------------|
+| **Event Binding `(click)`** | Angular tự động detect changes (kể cả trong zoneless mode vì Angular zoneless hỗ trợ event binding) |
+| **Vanilla JS addEventListener** | Không qua Angular, cần gọi `detectChanges()` thủ công |
 
-### `src/app/components/set-interval/set-interval.component.ts` — Interval Demo
+---
 
-Component nhận `@Input` tick từ parent, minh họa việc zoneless không tự động detect khi giá trị thay đổi qua setInterval.
+### 4️⃣–6️⃣ Các file demo còn lại
 
-> 📄 **Code ví dụ:** [`examples/04-src-app-components-set-interval-set-interval-component.ts`](examples/04-src-app-components-set-interval-set-interval-component.ts)
-
-### `src/app/components/http-request/http-request.component.ts` — HTTP Request Demo
-
-Component hiển thị danh sách todos với `@for` control flow, sử dụng event emission để trigger HTTP request từ parent.
-
-> 📄 **Code ví dụ:** [`examples/05-src-app-components-http-request-http-request-component.ts`](examples/05-src-app-components-http-request-http-request-component.ts)
-
-### `src/app/services/todo.service.ts` — Todo Service
-
-Service trả về mock data với delay 1.5s, mô phỏng HTTP request.
-
-> 📄 **Code ví dụ:** [`examples/06-src-app-services-todo-service-ts-todo-service.ts`](examples/06-src-app-services-todo-service-ts-todo-service.ts)
+| File | Nội dung | Code ví dụ |
+|------|----------|------------|
+| `set-interval/set-interval.component.ts` | Nhận `@Input` tick từ parent, minh họa zoneless không tự động detect khi giá trị thay đổi qua setInterval | [04](examples/04-src-app-components-set-interval-set-interval-component.ts) |
+| `http-request/http-request.component.ts` | Hiển thị danh sách todos với `@for` control flow, dùng event emission để trigger HTTP request từ parent | [05](examples/05-src-app-components-http-request-http-request-component.ts) |
+| `services/todo.service.ts` | Service trả về mock data với delay 1.5s, mô phỏng HTTP request | [06](examples/06-src-app-services-todo-service-ts-todo-service.ts) |
 
 ## Cách kích hoạt Zoneless
 

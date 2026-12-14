@@ -52,24 +52,48 @@ Angular 18 cho phép sử dụng function:
 
 ## Chi tiết từng file
 
-### `src/app/routes/app.routes.ts` — Routes với Redirect Function
+**Tổng quan 6 file:**
 
-Đây là file cốt lõi, demo cách sử dụng `redirectTo` với function để redirect linh hoạt dựa trên query params.
+| # | File | Vai trò | Code ví dụ |
+|---|------|---------|------------|
+| 1 | `src/app/routes/app.routes.ts` | ⭐ Routes với Redirect Function (file cốt lõi) | [04](examples/04-src-app-routes-app-routes-ts-routes-voi.ts) |
+| 2 | `src/app/app.component.ts` | Root component — navigation links | [05](examples/05-src-app-app-component-ts-root-component.ts) |
+| 3 | `src/app/components/home/home.component.ts` | Home page | [06](examples/06-src-app-components-home-home-component-ts-home.ts) |
+| 4 | `src/app/components/product/product.component.ts` | Product detail (lazy loaded) | [07](examples/07-src-app-components-product-product-component-ts-product.ts) |
+| 5 | `src/app/components/category/category.component.ts` | Category (lazy loaded) | [08](examples/08-src-app-components-category-category-component-ts-category.ts) |
+| 6 | `src/app/components/not-found/not-found.component.ts` | 404 page | [09](examples/09-src-app-components-not-found-not-found-component.ts) |
+
+---
+
+### 1️⃣ `src/app/routes/app.routes.ts` — Routes với Redirect Function ⭐
+
+File cốt lõi — demo cách dùng `redirectTo` với function để redirect linh hoạt dựa trên query params.
 
 > 📄 **Code ví dụ:** [`examples/04-src-app-routes-app-routes-ts-routes-voi.ts`](examples/04-src-app-routes-app-routes-ts-routes-voi.ts)
 
-**Giải thích:**
+**Cách hoạt động trong demo:**
+
+| Điều kiện | Kết quả |
+|-----------|---------|
+| `queryParams['id']` tồn tại | → redirect đến `product-detail` |
+| Không có `id` | → log error + redirect đến `not-found` |
+
+**Luật về giá trị return** (`string | UrlTree | Promise<...> | Observable<...>`):
+
+| Return | Ý nghĩa |
+|--------|---------|
+| String bắt đầu bằng `/` | **Absolute redirect** (vd `/admin/dashboard`) |
+| String không có `/` | **Relative redirect** so với route hiện tại (vd `product-detail` trong demo là relative với `/product`) |
+| `UrlTree` | Giữ queryParams/fragment hoặc redirect phức tạp — tạo qua `inject(Router).createUrlTree([...])` |
+
+**Lưu ý:**
 - `redirectTo` nhận một `RedirectFunction` với param là `Pick<ActivatedRouteSnapshot, 'routeConfig' | 'url' | 'params' | 'queryParams' | 'fragment' | 'data' | 'outlet' | 'title'>` — ví dụ `({ queryParams, params, data, fragment })`
-- Function return `string | UrlTree | Promise<...> | Observable<...>`:
-  - string bắt đầu bằng `/` là **absolute redirect** (vd `/admin/dashboard`)
-  - string không có `/` là **relative redirect** so với route hiện tại (vd `product-detail` trong demo là relative với `/product`)
-  - muốn giữ queryParams/fragment hoặc redirect phức tạp, return `UrlTree` qua `inject(Router).createUrlTree([...])`
 - Route dùng `redirectTo` **không có `component`** và nên kèm `pathMatch: 'full'` khi `path` rỗng để tránh prefix-match lặp vô hạn
 - `inject(ErrorHandler)` — có thể inject any service trong redirect function vì chạy trong injection context
-- Nếu `queryParams['id']` tồn tại → redirect đến `product-detail`
-- Nếu không có `id` → log error và redirect đến `not-found`
 
-### `src/app/app.component.ts` — Root Component
+---
+
+### 2️⃣ `src/app/app.component.ts` — Root Component
 
 Component gốc hiển thị navigation links và current URL.
 
@@ -80,21 +104,18 @@ Component gốc hiển thị navigation links và current URL.
 - `router-outlet` — placeholder cho routed components
 - Hiển thị current URL và Angular version
 
-### `src/app/components/home/home.component.ts` — Home Component
+---
 
-> 📄 **Code ví dụ:** [`examples/06-src-app-components-home-home-component-ts-home.ts`](examples/06-src-app-components-home-home-component-ts-home.ts)
+### 3️⃣–6️⃣ Các component con
 
-### `src/app/components/product/product.component.ts` — Product Component
+Bốn component còn lại đều là trang đơn giản, không có logic đặc biệt:
 
-> 📄 **Code ví dụ:** [`examples/07-src-app-components-product-product-component-ts-product.ts`](examples/07-src-app-components-product-product-component-ts-product.ts)
-
-### `src/app/components/category/category.component.ts` — Category Component
-
-> 📄 **Code ví dụ:** [`examples/08-src-app-components-category-category-component-ts-category.ts`](examples/08-src-app-components-category-category-component-ts-category.ts)
-
-### `src/app/components/not-found/not-found.component.ts` — Not Found Component
-
-> 📄 **Code ví dụ:** [`examples/09-src-app-components-not-found-not-found-component.ts`](examples/09-src-app-components-not-found-not-found-component.ts)
+| Component | Nội dung | Code ví dụ |
+|-----------|----------|------------|
+| `home/home.component.ts` | Home page | [06](examples/06-src-app-components-home-home-component-ts-home.ts) |
+| `product/product.component.ts` | Product detail (lazy loaded) | [07](examples/07-src-app-components-product-product-component-ts-product.ts) |
+| `category/category.component.ts` | Category (lazy loaded) | [08](examples/08-src-app-components-category-category-component-ts-category.ts) |
+| `not-found/not-found.component.ts` | 404 page | [09](examples/09-src-app-components-not-found-not-found-component.ts) |
 
 ## Flow navigation
 
@@ -134,6 +155,42 @@ Mục này đặt hai kiểu redirect cạnh nhau để bạn biết khi nào đ
 > **Cách đọc bảng này:** mỗi dòng là một khía cạnh — cột giữa là biển chỉ đường "in sẵn", cột phải là biển "đọc tình huống". Dòng Dynamic và Service Injection là khác biệt đáng giá nhất.
 
 > **Tóm gọn 1 câu:** Function redirect mở khóa dynamic logic, inject service và error handling — những thứ string redirect trước đây làm không nổi.
+
+## RedirectFunction và Guard — đã có redirect function thì còn cần guard nữa không?
+
+Câu trả lời ngắn: **không nhất thiết, nhưng chúng giải quyết 2 vấn đề khác nhau.**
+
+- `RedirectFunction` (qua `redirectTo`) — điều hướng **tĩnh theo cấu trúc route**: chỉ chạy khi route được match, không phụ thuộc trạng thái runtime (đăng nhập, quyền, dữ liệu...). Dùng cho đổi URL, alias, gom nhóm route.
+- Guard (`CanActivateFn`, `CanMatchFn`...) — điều khiển theo **điều kiện runtime**: quyết định route *có được phép truy cập hay không*. Nếu cần redirect có điều kiện (chưa đăng nhập → `/login`, không có quyền → `/403`), guard là công cụ đúng.
+
+```ts
+// Guard trả về UrlTree = redirect động CÓ điều kiện
+export const authGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (auth.isLoggedIn()) return true;
+  return router.createUrlTree(['/login']);
+};
+```
+
+Bảng chọn nhanh:
+
+| Tình huống | Cần gì |
+|---|---|
+| URL cũ → URL mới, cố định | chỉ `redirectTo` (string) |
+| Redirect động theo param, không cần kiểm tra điều kiện | `RedirectFunction` |
+| Chưa đăng nhập / hết quyền / dữ liệu thay đổi → phải chặn | **guard** (trả `false` hoặc `UrlTree`) |
+| Chỉ cho match route khi thỏa điều kiện (tránh load module) | `CanMatchFn` (Angular 15.1+) |
+
+Những điểm hay nhầm:
+
+1. **`redirectTo` không phải là bảo mật.** Route config là tĩnh — ai cũng vào được nếu không có guard kiểm tra. Guard mới là lớp chặn thực sự.
+2. Guard trả `false` → điều hướng bị **hủy** (đứng yên trang hiện tại); trả `UrlTree` → **redirect** sang URL đó. Muốn redirect kèm điều kiện thì guard phải trả `UrlTree`, không phải `false`.
+3. Guard có thể trả `Promise`/`Observable` (`MaybeAsync<boolean | UrlTree>`) để chờ kiểm tra đăng nhập trước khi quyết định.
+4. Từ Angular 17.1+, tham số của `RedirectFunction` là `PartialMatchRouteSnapshot` (snapshot một phần), không phải `ActivatedRouteSnapshot` đầy đủ như code cũ.
+
+> **Tóm gọn 1 câu:** `RedirectFunction` thay được string redirect và redirect theo param, nhưng redirect phụ thuộc điều kiện runtime (auth, permission) vẫn **phải dùng guard** — nó không thay thế được.
 
 ## Lợi ích
 
