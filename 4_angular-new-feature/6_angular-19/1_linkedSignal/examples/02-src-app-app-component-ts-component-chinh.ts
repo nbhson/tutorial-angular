@@ -20,10 +20,9 @@ export class AppComponent {
 
   // linkedSignal — ID màu yêu thích
   favoriteColorId = linkedSignal<Color[], number | null>({
-    source: this.colorOptions,
+    source: this.colorOptions, // source signal cung cấp dữ liệu cho linkedSignal - cái này change thì linkedSignal tự động recompute
     computation: (source, previous) => {
-      // previous có shape { source: S; value: D } — KHÔNG phải previous?.value optional-chain sai kiểu
-      // nên đọc previous.value (kiểm tra previous tồn tại trước)
+      // previous ở đây là source gốc, khi linkedSignal được recompute, previous giữ giá trị cũ của linkedSignal
       if (previous && previous.value !== null) {
         return source.some(color => color.id === previous.value)
           ? previous.value
