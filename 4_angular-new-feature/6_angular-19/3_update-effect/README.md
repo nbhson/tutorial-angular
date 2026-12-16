@@ -64,6 +64,53 @@ Mục này so sánh thời điểm effect chạy trước và sau v19 — lý do
 
 > **Cách đọc bảng này:** mỗi dòng so sánh một mặt của `effect()` giữa hai thời kỳ (trước/sau v19); dòng `allowSignalWrites` và `Timing (component effects)` là hai thay đổi cốt lõi, dòng còn lại là hệ quả.
 
+## Ghi signal bên trong effect() — 4 điều cần biết
+
+### 1. `effect()` được phép ghi signal — nhưng có điều kiện
+
+`effect()` là nơi bạn **đồng bộ state với thế giới bên ngoài** (DOM, localStorage, WebSocket, service...). Từ Angular 19, việc ghi signal bên trong effect **không cần opt-in nào cả** — flag `allowSignalWrites` đã bị xóa hẳn (xem mục "Loại bỏ `allowSignalWrites` flag" ở trên; truyền nó vào `effect()` giờ sẽ lỗi compile). Điều kiện duy nhất: signal ghi **không được nằm trong tập signal mà chính effect đó đọc** (xem mục 3). Lưu ý: với các phiên bản **trước v19**, các ví dụ dưới đây sẽ throw nếu thiếu `{ allowSignalWrites: true }`.
+
+```ts
+effect(() => {
+  const query = routeSignal();      // đọc
+  localStorage.setItem('q', query); // ghi ra ngoài — OK
+});
+```
+
+### 2. Vì sao có người lại ghi signal *khác* bên trong effect?
+
+Pattern phổ biến là **effect làm "sink"**: nhận thay đổi từ nguồn này rồi đẩy sang một signal khác để phần khác trong app đọc.
+
+```ts
+effect(() => {
+  const user = currentUser();
+  if (user) {
+    permissionsSignal.set(computePermissions(user)); // signal KHÁC
+  }
+});
+```
+
+Signal `permissionsSignal` không bị effect này đọc, nên không có loop — các component đọc nó sẽ tự re-render.
+
+### 3. Cạm bẫy: ghi signal *mà chính effect đang đọc* → infinite loop
+
+```ts
+effect(() => {
+  const count = countSignal();   // đọc
+  countSignal.set(count + 1);    // ❌ ghi chính nó → effect chạy lại → loop vô hạn
+});
+```
+
+Angular **không có cơ chế phát hiện self-write** và không ném lỗi chuyên biệt cho trường hợp này: effect chỉ đơn giản được re-queue và chạy lại, tạo thành **vòng lặp vô hạn** — treo tab (component effect chạy đồng bộ trong change detection) hoặc lặp cho đến khi treo máy (root effect qua microtask). Đây là lý do phải tự kiểm tra dependency của mình.
+
+### 4. Lời khuyên quan trọng từ Angular team
+
+- **Đừng dùng effect để tính toán state** — đó là việc của `computed()`. Nếu bạn thấy mình viết `effect` chỉ để `.set()` một giá trị suy ra từ signal khác, 90% trường hợp nên thay bằng `computed()`.
+- `effect()` chỉ nên dùng khi có **tác dụng phụ** (side effect): gọi API, ghi storage, thao tác DOM, điều hướng...
+- Từ Angular 19, có `linkedSignal`, `resource()`, và `afterRenderEffect()` để thay thế nhiều pattern effect cũ.
+
+> **Tóm gọn 1 câu:** Ghi signal trong effect không phải tính năng cần thiết kế, nó chỉ là *được phép* — và thường là dấu hiệu bạn nên cân nhắc `computed()` thay thế.
+
 ## Lưu ý quan trọng
 
 ⚠️ `effect()` vẫn đang ở giai đoạn **Developer Preview** trong Angular 19, trở thành **stable từ v20**. Tuy nhiên, những cập nhật này là bước tiến quan trọng hướng tới stable API.
