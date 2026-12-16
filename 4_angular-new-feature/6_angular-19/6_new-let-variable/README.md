@@ -75,6 +75,99 @@ Mục này liệt kê các tình huống thực tế mà `@let` phát huy tác d
 
 > **Tóm gọn 1 câu:** `@let` là "biến cục bộ của template" — dùng cho async pipe, expression dài, và kết hợp với `@if`/`@for` để template sạch hơn hẳn.
 
+## Khi nào dùng @let vs khi nào đẩy xuống .ts?
+
+`@let` không phá vỡ quy tắc "logic ở .ts, display ở .html" — nó chỉ là "biến tạm" trong template. Quy tắc vàng: **`@let` cho expression đơn giản, `computed()` cho business logic**.
+
+### 1. Gọi function trong `.html` — chạy lại mỗi lần re-render
+
+Template re-render mỗi khi **bất kỳ signal nào nó đọc thay đổi** (kể cả không liên quan). Mỗi lần re-render, function trong template chạy lại — kể cả khi dependency không đổi:
+
+```html
+<!-- ❌ Function thường — chạy MỖI LẦN template re-render -->
+<p>{{ getFullName() }}</p>
+```
+
+**Cách tránh:** thay function bằng `computed()` trong class — chỉ tính lại khi signal dependency đổi, có cache:
+
+```ts
+// ✅ .ts — computed có cache, chỉ tính lại khi firstName/lastName đổi
+fullName = computed(() => this.firstName() + ' ' + this.lastName());
+```
+
+```html
+<!-- ✅ .html — đọc computed, không gọi function -->
+<p>{{ fullName() }}</p>
+```
+
+`@let` giảm số lần tính **trong một lần render** (expression chỉ tính 1 lần thay vì mỗi chỗ dùng), nhưng **không có cache giữa các lần render** — khi signal đổi, `@let` vẫn tính lại.
+
+### 2. `@let` có thể gán bằng component/expression reference
+
+Cú pháp chuẩn: `@let <variable_name> = <expression>;` — trong đó `<expression>` có thể là **biến template reference** (template ref variable) hoặc expression bất kỳ:
+
+```html
+<!-- Gán từ template reference variable -->
+@let btn = submitBtn;
+@if (btn) {
+  <button>{{ btn.label }}</button>
+}
+
+<!-- Gán từ pipe async -->
+@let user = user$ | async;
+<p>{{ user.name }}</p>
+
+<!-- Gán từ signal -->
+@let fullName = firstName() + ' ' + lastName();
+<p>{{ fullName }}</p>
+```
+
+### 3. `@let` KHÔNG phải là nơi để tính toán
+
+`@let` chỉ nên dùng khi expression **đã đủ đơn giản** và bạn chỉ muốn **đặt tên cho nó để dùng lại trong template**.
+
+```html
+<!-- ✅ OK — expression đơn giản, đặt tên để dùng lại -->
+@let user = user$ | async;
+<p>{{ user.name }}</p>
+<p>{{ user.email }}</p>
+
+<!-- ❌ KHÔNG OK — đây là business logic, phải đưa xuống .ts -->
+@let total = items().reduce((sum, item) => sum + item.price, 0);
+```
+
+### 4. Quy tắc phân biệt: display/naming vs business logic
+
+Yếu tố quyết định **không phải độ dài expression** mà là **mục đích**: `@let` cho việc **đặt tên/tái sử dụng trong display**, `computed()` cho **business logic có thể tái sử dụng và test được**.
+
+| Đưa lên `.html` (`@let`) | Đẩy xuống `.ts` (`computed()`) |
+|---|---|
+| Đặt tên/tái sử dụng giá trị trong display | Logic có thể tái sử dụng ở nhiều nơi |
+| Cần test unit | Cần test unit |
+| Pipe `async` cần tái sử dụng | Phép tính toán (reduce, map, filter...) |
+| Expression thuần display | Logic có điều kiện/phụ thuộc nghiệp vụ |
+
+### 5. Ví dụ cụ thể
+
+```ts
+// ✅ .ts — logic ở đây, có test được, có cache
+total = computed(() => 
+  this.items().reduce((sum, item) => sum + item.price, 0)
+);
+```
+
+```html
+<!-- ✅ .html — chỉ display -->
+<p>Total: {{ total() }}</p>
+```
+
+### 6. Tóm gọn
+
+> `@let` = "đặt tên cho expression đơn giản trong template"  
+> `computed()` = "tính toán logic trong class"
+
+Nếu bạn thấy mình viết `@let` mà phải dùng `reduce`/`map`/`filter`/điều kiện phức tạp → **đó là dấu hiệu bạn nên đưa xuống `.ts`**. Template chỉ nên làm những gì nó giỏi: **hiển thị**.
+
 ## Reference
 
 - [Angular @let Template Syntax](https://angular.dev/guide/templates/variables)
