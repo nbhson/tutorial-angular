@@ -12,10 +12,10 @@ Angular 18 có những cập nhật quan trọng về change detection và routi
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Zoneless Change Detection](1_zoneless/README.md) | Experimental zoneless mode — chạy Angular không cần zone.js |
-| 2 | [Route Redirect as Function](2_route-redirect-as-function/README.md) | `redirectTo` hỗ trợ functions — redirect linh hoạt dựa trên runtime conditions |
+| 1 | [Zoneless Change Detection](1_rendering-routing/1_zoneless/README.md) | Experimental zoneless mode — chạy Angular không cần zone.js |
+| 2 | [Route Redirect as Function](1_rendering-routing/2_route-redirect-as-function/README.md) | `redirectTo` hỗ trợ functions — redirect linh hoạt dựa trên runtime conditions |
 
-> **Cách đọc bảng này:** cột `#` trùng thứ tự mục "Chi tiết từng Feature" phía dưới, cột Feature là link tới demo project, cột Mô tả tóm tắt feature đó.
+> **Cách đọc bảng này:** cột `#` là số thứ tự demo project tương ứng, cột Feature là link tới demo project, cột Mô tả tóm tắt feature đó.
 
 > Ghi chú: folder `2_route-redirect-as-function` đang typo `function` (đúng là `function`). Giữ nguyên tên để tránh vỡ link/import, không rename trong tutorial này.
 
@@ -27,8 +27,8 @@ Mục này nói về cải thiện cho content projection và form management.
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 3 | [Fallback Content for ng-content](3_fallback-content-for-ng-content/README.md) | Default content cho content projection trong ng-content |
-| 4 | [Form Control State Change Events](4_form-new-control-state/README.md) | Property `events` mới trên FormControl — unified event stream |
+| 3 | [Fallback Content for ng-content](2_templates-forms/3_fallback-content-for-ng-content/README.md) | Default content cho content projection trong ng-content |
+| 4 | [Form Control State Change Events](2_templates-forms/4_form-new-control-state/README.md) | Property `events` mới trên FormControl — unified event stream |
 
 > **Cách đọc bảng này:** hai dòng là hai tính năng giúp template và form "nói chuyện" tự nhiên hơn; Feature trỏ tới demo, Mô tả nêu thay đổi chính.
 
@@ -61,45 +61,6 @@ Mục này nói về cải thiện cho content projection và form management.
 - **Form events**: Thay thế `valueChanges` + `statusChanges` riêng lẻ bằng unified `events` stream
 
 > **Tóm gọn 1 câu:** Zoneless thì nghịch trước, hai tính năng còn lại áp dụng được luôn vào project thật.
-
-## Chi tiết từng Feature
-
-Mục này đi sâu từng feature một. Đọc theo số thứ tự trùng bảng tổng quan ở trên.
-
-### 1. Zoneless Change Detection
-
-> 📄 **Code ví dụ:** [`examples/01-1-zoneless-change-detection.ts`](examples/01-1-zoneless-change-detection.ts)
-
-- Loại bỏ zone.js → giảm overhead
-- Developer kiểm soát thời điểm change detection
-- Kết hợp với Signals cho reactive updates
-
-### 2. Route Redirect as Function
-
-> 📄 **Code ví dụ:** [`examples/02-2-route-redirect-as-function.ts`](examples/02-2-route-redirect-as-function.ts)
-
-- `redirectTo` nhận function thay vì string. Signature chính thức là `Pick<ActivatedRouteSnapshot, 'routeConfig' | 'url' | 'params' | 'queryParams' | 'fragment' | 'data' | 'outlet' | 'title'>` — **không có `parent` / `root` / `route`**, đừng destructure `({ queryParams, route })`
-- Return là `MaybeAsync<string | UrlTree>` (string, `UrlTree`, `Promise` hoặc `Observable` của chúng)
-- Có thể `inject()` services trong function (chạy trong injection context) và xử lý error cases dễ dàng hơn
-- Xem: https://angular.dev/api/router/RedirectFunction
-
-### 3. Fallback Content for ng-content
-
-> 📄 **Code ví dụ:** [`examples/03-3-fallback-content-for-ng-content.ts`](examples/03-3-fallback-content-for-ng-content.ts)
-
-- Default content hiển thị khi không có content được project
-- Giảm boilerplate code (không cần `*ngIf`)
-- Works với CSS selectors, id, attribute selectors
-
-### 4. Form Control State Change Events
-
-> 📄 **Code ví dụ:** [`examples/04-4-form-control-state-change-events.ts`](examples/04-4-form-control-state-change-events.ts)
-
-- Unified stream cho value và status changes (class hierarchy: `ValueChangeEvent{value, source}`, `StatusChangeEvent`, `PristineChangeEvent`, `TouchedChangeEvent`, `FormSubmittedEvent`/`FormResetEvent` — riêng 2 loại cuối chỉ emit từ `FormGroup`)
-- Không có `event.type === 'valueChange'` hay `event.previousValue` — muốn so sánh cũ/mới hãy tự lưu biến hoặc dùng `pairwise()`
-- Dynamic validation với `setValidators()` + `updateValueAndValidity()`
-- Dễ dàng logging và debugging
-- Xem: https://angular.dev/api/forms/ValueChangeEvent
 
 ## Tính năng quan trọng khác trong Angular 18
 

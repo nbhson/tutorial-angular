@@ -14,8 +14,8 @@ Angular 14 tập trung mạnh vào Type Safety cho Forms:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Standalone Components](1_standalone-components/README.md) | Component độc lập không cần NgModule |
-| 2 | [Typed Forms](2_typed-form/README.md) | FormGroup, FormControl, FormArray có type-safe |
+| 1 | [Standalone Components](1_core-forms/1_standalone-components/README.md) | Component độc lập không cần NgModule |
+| 2 | [Typed Forms](1_core-forms/2_typed-form/README.md) | FormGroup, FormControl, FormArray có type-safe |
 
 > **Cách đọc bảng này:** cột `#` trùng số thứ tự các demo project tương ứng, cột Feature là link tới demo, cột Mô tả tóm tắt feature đó làm gì.
 
@@ -25,8 +25,8 @@ Angular 14 tập trung mạnh vào Type Safety cho Forms:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 3 | [`inject()` Function](3_inject/README.md) | Inject dependencies ngoài constructor |
-| 4 | [Title on Router](4_title-on-router/README.md) | Set page title trong route config |
+| 3 | [`inject()` Function](2_di-routing/3_inject/README.md) | Inject dependencies ngoài constructor |
+| 4 | [Title on Router](2_di-routing/4_title-on-router/README.md) | Set page title trong route config |
 
 > **Cách đọc bảng này:** hai dòng là hai tiện ích: một cái nới lỏng cách lấy dependency, một cái đơn giản hóa việc đặt tiêu đề trang; Feature trỏ tới demo tương ứng.
 
@@ -69,6 +69,6 @@ Mục này nói về điều kiện tối thiểu để chạy demo.
 ## Chạy thử
 
 ```bash
-cd 1_standalone-components  # Hoặc project khác
+cd 1_core-forms/1_standalone-components  # Hoặc project khác
 npm install
 ng serve

@@ -14,10 +14,10 @@ Angular 19 đẩy mạnh Signal-based architecture với các API mới:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [linkedSignal](1_linkedSignal/README.md) | Writable signal tự động reset khi source thay đổi |
-| 2 | [Resource API](2_api-resource/README.md) | Async data loading primitives với Signal |
-| 3 | [updateEffect](3_update-effect/README.md) | Loại bỏ `allowSignalWrites` flag, thay đổi timing |
-| 4 | [RxJS Interop](4_rxjs-interop/README.md) | Custom equality function cho `toSignal()` |
+| 1 | [linkedSignal](1_signals-reactivity/1_linkedSignal/README.md) | Writable signal tự động reset khi source thay đổi |
+| 2 | [Resource API](1_signals-reactivity/2_api-resource/README.md) | Async data loading primitives với Signal |
+| 3 | [updateEffect](1_signals-reactivity/3_update-effect/README.md) | Loại bỏ `allowSignalWrites` flag, thay đổi timing |
+| 4 | [RxJS Interop](1_signals-reactivity/4_rxjs-tosignal/README.md) | Custom equality function cho `toSignal()` |
 
 > **Cách đọc bảng này:** cột `#` trùng số thứ tự folder, cột Feature là link tới README chi tiết của feature, cột Mô tả tóm tắt feature làm gì.
 
@@ -29,8 +29,8 @@ Cải thiện mới cho component lifecycle và template syntax:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 5 | [afterRenderEffect](5_after-render-effect/README.md) | Lifecycle hook kết hợp render + effect — chỉ chạy khi dependency thay đổi |
-| 6 | [`@let` Variable](6_new-let-variable/README.md) | Khai báo biến cục bộ trong template (stable từ v19) |
+| 5 | [afterRenderEffect](2_lifecycle-templates/5_after-render-effect/README.md) | Lifecycle hook kết hợp render + effect — chỉ chạy khi dependency thay đổi |
+| 6 | [`@let` Variable](2_lifecycle-templates/6_new-let-variable/README.md) | Khai báo biến cục bộ trong template (stable từ v19) |
 
 > **Cách đọc bảng này:** hai dòng là hai tính năng làm template và lifecycle "sạch" hơn; Feature trỏ tới demo chi tiết, Mô tả nêu thay đổi chính.
 
@@ -42,9 +42,9 @@ Nâng cấp hệ thống routing và DI:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 7 | [Router Outlet Data](7_router-outlet-data/README.md) | `[routerOutletData]` input — truyền Signal data từ parent xuống routed child |
-| 8 | [Query Param Handling](8_query-param-handling/README.md) | Default query params strategy qua `withRouterConfig()` |
-| 9 | [Initializer Provider Function](9_initializer-provider-function/README.md) | `provideAppInitializer()` thay thế `APP_INITIALIZER` token |
+| 7 | [Router Outlet Data](3_router-di/7_router-outlet-data/README.md) | `[routerOutletData]` input — truyền Signal data từ parent xuống routed child |
+| 8 | [Query Param Handling](3_router-di/8_query-param-handling/README.md) | Default query params strategy qua `withRouterConfig()` |
+| 9 | [Initializer Provider Function](3_router-di/9_initializer-provider-function/README.md) | `provideAppInitializer()` thay thế `APP_INITIALIZER` token |
 
 > **Cách đọc bảng này:** mỗi dòng là một nâng cấp về routing/DI; Feature trỏ tới demo, Mô tả cho biết nó thay thế cách làm cũ nào.
 
@@ -56,8 +56,8 @@ Cải thiện lớn cho developer workflow và build performance:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 10 | [TypeScript Isolated Modules](10_typescript-isolated-modules/README.md) | Bật `isolatedModules` để transpile qua esbuild, boost 10% build time (có từ v18.2, không phải new v19) |
-| 11 | [Angular Diagnostics](10_new-angular-diagnostics/README.md) | Extended diagnostics — detect unused standalone imports |
+| 10 | [TypeScript Isolated Modules](4_devex-diagnostics/10_typescript-isolated-modules/README.md) | Bật `isolatedModules` để transpile qua esbuild, boost 10% build time (có từ v18.2, không phải new v19) |
+| 11 | [Angular Diagnostics](4_devex-diagnostics/11_new-angular-diagnostics/README.md) | Extended diagnostics — detect unused standalone imports |
 
 > **Cách đọc bảng này:** hai dòng là hai công cụ "giúp dev sống dễ hơn": một cái tăng tốc build, một cái giúp compiler bắt lỗi sớm.
 

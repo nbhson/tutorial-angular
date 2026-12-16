@@ -94,4 +94,4 @@ Mục này gắn từng option với triệu chứng cụ thể. Đọc để bi
 - [ComponentInputBindingOptions API](https://angular.dev/api/router/ComponentInputBindingOptions)
 - [Angular v22.0.0 changelog](https://github.com/angular/angular/releases/tag/v22.0.0)
 - [Router guide — component routing](https://angular.dev/guide/routing/common-router-tasks)
-- Thư mục liên quan: [`6_router-params-inheritance/`](../6_router-params-inheritance/README.md) (params kế thừa — cùng họ router v22)
+- Thư mục liên quan: [`6_router-params-inheritance/`](../3_router/6_router-params-inheritance/README.md) (params kế thừa — cùng họ router v22)

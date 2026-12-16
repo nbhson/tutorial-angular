@@ -12,9 +12,9 @@ Mục này nói về nhóm feature xoay quanh component: standalone "chín muồ
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Standalone APIs Stable](1_standalone-stable/README.md) | Standalone components official stable |
-| 2 | [Directive Composition API](2_directive-composition-api/README.md) | Kết hợp multiple directives trên một component |
-| 3 | [Image Directive](3-image-directive/README.md) | `NgOptimizedImage` directive mới |
+| 1 | [Standalone APIs Stable](1_standalone-components/1_standalone-stable/README.md) | Standalone components official stable |
+| 2 | [Directive Composition API](1_standalone-components/2_directive-composition-api/README.md) | Kết hợp multiple directives trên một component |
+| 3 | [Image Directive](1_standalone-components/3-image-directive/README.md) | `NgOptimizedImage` directive mới |
 
 > **Cách đọc bảng này:** cột `#` trùng số thứ tự các demo project, cột Feature là link tới demo, cột Mô tả tóm tắt feature đó làm gì.
 
@@ -24,8 +24,8 @@ Mục này nói về nhóm feature xoay quanh component: standalone "chín muồ
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 4 | [Image Directive - Advanced](3.1-image-directive/README.md) | Deep dive image optimization |
-| 5 | [esBuild Improvements](4-improvements_esbuild/README.md) | Cải thiện build với esBuild |
+| 4 | [Image Directive - Advanced](2_build-performance/3.1-image-directive/README.md) | Deep dive image optimization |
+| 5 | [esBuild Improvements](2_build-performance/4-improvements_esbuild/README.md) | Cải thiện build với esBuild |
 
 > **Cách đọc bảng này:** dòng 4 là phần đi sâu của Image Directive (xem trước mục 3), dòng 5 là về tốc độ build; Feature trỏ tới demo tương ứng.
 
@@ -35,9 +35,9 @@ Mục này nói về nhóm feature xoay quanh component: standalone "chín muồ
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 6 | [Functional Router Guards](5_functional-router-guards/README.md) | Guards bằng functions thay vì classes |
-| 7 | [Auto Import in Language Service](6_automatic-import-in-language-service/README.md) | Auto import khi viết code |
-| 8 | [Better Stack Traces](7-better_stack_traces/README.md) | Stack traces rõ ràng hơn |
+| 6 | [Functional Router Guards](3_router-dx/5_functional-router-guards/README.md) | Guards bằng functions thay vì classes |
+| 7 | [Auto Import in Language Service](3_router-dx/6_automatic-import-in-language-service/README.md) | Auto import khi viết code |
+| 8 | [Better Stack Traces](3_router-dx/7-better_stack_traces/README.md) | Stack traces rõ ràng hơn |
 
 > **Cách đọc bảng này:** ba dòng là ba tiện ích cho developer: guard viết gọn bằng function, IDE tự thêm import, và stack trace dễ đọc hơn khi debug.
 
@@ -61,7 +61,7 @@ Mục này là phần "soi gương": Angular 15 mạnh ở đâu, cần thận t
 
 ### Điểm cần lưu ý:
 
-1. **esBuild vẫn experimental trong v15** – Chưa default, thiếu i18n/workers... Chỉ thử cho dev, xem `4-improvements_esbuild`
+1. **esBuild vẫn experimental trong v15** – Chưa default, thiếu i18n/workers... Chỉ thử cho dev, xem `2_build-performance/4-improvements_esbuild`
 2. **Breaking changes cần check khi upgrade** – MDC Material (`legacy-*`), `RouterOutlet` instantiate sau CD, `Keyframes` prefix scope, xóa `relativeLinkResolution`, `providedIn: NgModule/'any'` deprecated, `RouterLink` gộp `RouterLinkWithHref`
 3. **Yêu cầu platform đã bump** – Xem mục Yêu cầu bên dưới
 
@@ -100,6 +100,6 @@ Mục này nói về điều kiện tối thiểu để chạy demo — chú ý 
 ## Chạy thử
 
 ```bash
-cd 1_standalone-stable  # Hoặc project khác
+cd 1_standalone-components/1_standalone-stable  # Hoặc project khác
 npm install
 ng serve

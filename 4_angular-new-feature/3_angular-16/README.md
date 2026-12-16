@@ -12,9 +12,9 @@ Angular 16 giới thiệu Signals – paradigm mới cho reactivity. Ví von: n�
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Angular Signals](1-angular-signals/README.md) | Reactive primitives mới |
-| 2 | [Signals - Small Example](1.1-angular-signals-small-example/README.md) | Ví dụ nhỏ về signals usage |
-| 3 | [Signals - State Management](1.2-angular-signals-state-management/README.md) | Dùng signals quản lý state |
+| 1 | [Angular Signals](1_signals-state-management/1-angular-signals/README.md) | Reactive primitives mới |
+| 2 | [Signals - Small Example](1_signals-state-management/1.1-angular-signals-small-example/README.md) | Ví dụ nhỏ về signals usage |
+| 3 | [Signals - State Management](1_signals-state-management/1.2-angular-signals-state-management/README.md) | Dùng signals quản lý state |
 
 > **Cách đọc bảng này:** cột `#` trùng thứ tự demo, cột Feature là link tới demo project, cột Mô tả tóm tắt nó làm gì.
 
@@ -26,8 +26,8 @@ Mục này nói về hai mảng còn lại của v16: server-side rendering và 
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 4 | [SSR and Hydration](2-ssr-and-hydration/README.md) | Server-side rendering improved |
-| 5 | [Developer Experience Improvements](3-four-improving-developer-experience/README.md) | 4 cải thiện DX |
+| 4 | [SSR and Hydration](2_ssr-devex/2-ssr-and-hydration/README.md) | Server-side rendering improved |
+| 5 | [Developer Experience Improvements](2_ssr-devex/3-four-improving-developer-experience/README.md) | 4 cải thiện DX |
 
 > **Tóm gọn 1 câu:** Nhóm này gồm SSR/hydration tốt hơn và một đống cải thiện DX nhỏ nhưng đáng giá.
 
@@ -99,6 +99,6 @@ Nguồn official:
 ## Chạy thử
 
 ```bash
-cd 1-angular-signals  # Hoặc project khác
+cd 1_signals-state-management/1-angular-signals  # Hoặc project khác
 npm install
 ng serve

@@ -22,7 +22,7 @@ Mục này ghi các con số phải khớp trước khi `ng update` — theo tra
 
 > **Tóm gọn 1 câu:** Angular 22 đòi Node ≥22.22.3 và TypeScript 6 — hai cú nhảy hạ tầng đáng kể so với v21.
 
-## Tổng quan
+## Tổng quan theo nhóm
 
 Mục này vẽ bức tranh chung Angular 22 trước khi đi vào từng feature. Đọc để biết điểm nhấn của bản này là "ổn định hóa" chứ không phải "bày API mới loạn xạ".
 
@@ -30,85 +30,90 @@ Angular 22 chuyển một số tính năng thử nghiệm (experimental) từ v2
 
 > **Tóm gọn 1 câu:** v22 = "dọn dẹp + mặc định hóa": stable hóa những gì v21 thử nghiệm, đổi mặc định (OnPush, fetch, params inheritance), siết type-safety và bảo mật.
 
-## Tính năng chính
+## Tính năng chính theo nhóm
 
-Mục này liệt kê 14 thay đổi đáng chú ý của dòng v22, mỗi mục một đoạn tóm tắt kèm link tới README chi tiết. Đọc để nắm nhanh trước khi chọn feature nào cần tìm hiểu sâu.
+Mục này chia 14 thay đổi đáng chú ý của dòng v22 thành 6 nhóm chủ đề — khớp với cấu trúc folder bên trong. Đọc bảng của từng nhóm để định vị, rồi bấm link "Chi tiết" để đi sâu.
 
-### 1. OnPush Là Mặc Định Mới
-Các component mới mặc định dùng `ChangeDetectionStrategy.OnPush`. Angular giới thiệu `ChangeDetectionStrategy.Eager` (alias có từ v21.2) cho hành vi "check always" cũ. Migration `change-detection-eager` tự đánh dấu các component hiện có.
+### I. Stable APIs (Stabilized từ v21)
 
-📄 [Chi tiết →](1_onpush-default/README.md)
+Nhóm này gồm những API "chín muồi" — v22 đóng gói các tính năng từng experimental thành stable chính thức.
 
-### 2. Signal Forms Trở Nên Stable
-Signal Forms phát hành dạng experimental ở v21 và nay trở thành stable (changelog: "graduate signal forms APIs to public API"). Kèm theo: `FieldState.getError()` có kiểu, `reloadValidation`, `debounce` cho validation async. Lưu ý đính chính: docs chính thức liệt kê built-in validators là `required/email/min/max/minLength/maxLength/minDate/maxDate/pattern` — **không có** validator tên `date`/`limit` (thông tin từng lan truyền chỉ có ở nguồn angular.love).
+| # | Feature | Mô tả |
+|---|---------|-------|
+| 2 | [Signal Forms Stable](1_stable-apis/2_signal-forms-stable/README.md) | Forms API dựa trên Signals graduate lên stable; `FieldState.getError()` có kiểu, `reloadValidation`, `debounce` cho validation async |
+| 3 | [resource() / httpResource() Stable](1_stable-apis/3_resource-httpresource-stable/README.md) | `resource()`, `httpResource()`, `rxResource()` chuyển stable; sửa lỗi rò rỉ subscription; special statuses cho params; composition qua `chain()` |
+| 4 | [WebMCP (Experimental)](1_stable-apis/4_webmcp/README.md) | MCP client chạy trong trình duyệt — expose signals/models/actions cho AI agent, **experimental** |
 
-📄 [Chi tiết →](2_signal-forms-stable/README.md)
+> **Cách đọc bảng này:** cột `#` là số thứ tự demo project tương ứng, cột Feature là link tới folder tài liệu, cột Mô tả tóm tắt feature làm gì.
 
-### 3. resource() và httpResource() Trở Nên Stable
-Cả `resource()`, `httpResource()` và `rxResource()` chuyển sang stable. Lỗi rò rỉ subscription của `rxResource` đã được sửa; thêm special statuses cho params; composition qua `chain()`/snapshot. Những primitive này giữ dữ liệu bất đồng bộ bên trong signal graph.
+> **Tóm gọn 1 câu:** Ba mảnh experimental của v21 (Signal Forms, async signals, WebMCP) giờ đã thành công dân stable — chỉ WebMCP còn thử nghiệm.
 
-📄 [Chi tiết →](3_resource-httpresource-stable/README.md)
+### II. API mới trong v22
 
-### 4. WebMCP — MCP Chạy Trong Trình Duyệt (Experimental)
-Angular 22 cung cấp client WebMCP dạng **experimental** (không phải stable). Bạn có thể expose signals, models hoặc actions cho AI agent trực tiếp trong trình duyệt mà không cần glue phía server.
+Nhóm này gồm những API hoàn toàn mới ra mắt trong v22 — thứ mà v21 không có.
 
-📄 [Chi tiết →](4_webmcp/README.md)
+| # | Feature | Mô tả |
+|---|---------|-------|
+| 5 | [@Service và injectAsync](2_new-apis/5_service-injectAsync/README.md) | Decorator `@Service` gọn hơn `@Injectable` + helper `injectAsync()` trả `() => Promise<T>`; schematic migrate đợi v22.1 |
+| 7 | [linkedSignal: option `set`](2_new-apis/7_linkedsignal-set/README.md) | `set(value, rawSet)` viết ngược về source of truth — **mới từ v22.1**, không phải v22.0 |
+| 8 | [Template Comments](2_new-apis/8_template-comments/README.md) | Comment `//` và `/* */` ngay trong thẻ mở để document properties/bindings (`<!-- -->` có từ trước) |
 
-### 5. Tạo Service: `@Service` và `injectAsync`
-Mới trong v22.0 là decorator `@Service` (gọn hơn `@Injectable`) và helper `injectAsync()` (trả về `() => Promise<T>`, gọi `await this.exporter()`). `inject()` có từ v14, không phải mới. Riêng schematic migrate `ng generate @angular/core:service` phải đợi **v22.1**.
+> **Cách đọc bảng này:** mỗi dòng là một API mới toanh của v22; lưu ý cột Mô tả ghi rõ mục nào thuộc minor 22.1.
 
-📄 [Chi tiết →](5_service-injectAsync/README.md)
+> **Tóm gọn 1 câu:** v22 ban tặng bộ ba món mới: service khai báo gọn hơn, linkedSignal viết ngược được, và comment ngay trong template.
 
-### 6. Router: Kế Thừa Params Theo Mặc Định
-Các child routes tự động kế thừa params của parent route (`paramsInheritanceStrategy` mặc định đổi `'emptyOnly'` → `'always'` — breaking, có đường lùi tường minh).
+### III. Router
 
-📄 [Chi tiết →](6_router-params-inheritance/README.md)
+Nhóm này gồm hai nâng cấp quanh hệ thống routing của v22.
 
-### 7. linkedSignal: Option `set` Tùy Biến — **mới từ v22.1**
-`linkedSignal` đã writable (`.set()`/`.update()`) từ tận v19. Cái mới là option `set(value, rawSet)` để viết ngược về source of truth — dòng changelog `add custom set option to linkedSignal` nằm ở **v22.1.0** (29/07/2026), không phải v22.0.0.
+| # | Feature | Mô tả |
+|---|---------|-------|
+| 6 | [Params Inheritance mặc định](3_router/6_router-params-inheritance/README.md) | Child routes tự kế thừa params của parent (`emptyOnly` → `always` — breaking, có đường lùi tường minh) |
+| 13 | [withComponentInputBinding options](3_router/13_router-input-binding-options/README.md) | Nhận param `options`: `{ queryParams, unmatchedInputBehavior }`; Navigation API tiếp tục hoàn thiện |
 
-📄 [Chi tiết →](7_linkedsignal-set/README.md)
+> **Cách đọc bảng này:** hai dòng là hai thay đổi về "lối đi" của router; Feature trỏ tới folder chi tiết, Mô tả nêu hành vi mới và điểm cần cẩn trọng.
 
-### 8. Comment Trong HTML Element
-`<!-- -->` luôn hợp lệ từ trước. Mới trong v22 là comment `//` và `/* */` ngay trong thẻ mở của element để document properties/bindings. (Các nâng cấp template khác như arrow functions, spread thuộc dòng v21.x — xem `8_angular-21`.)
+> **Tóm gọn 1 câu:** Router v22 tự động kế thừa params và cho `withComponentInputBinding()` tinh chỉnh cách bind — mạnh hơn nhưng nhớ đọc phần breaking.
 
-📄 [Chi tiết →](8_template-comments/README.md)
+### IV. Defaults mới
 
-### 9. Siết Chặt Bảo Mật (Security Hardening)
-Theo changelog + security advisories thật: sanitize `href` động trên SVG `<a>` (22.0), SSRF backslash URL (CVE-2026-41423), lệch URL resolution Unicode (CVE-2026-88056 — vá ở **22.1.4**), transfer-cache cache-key ambiguity (CVE-2026-68945 — vá 22.0.1/22.0.2), host-binding namespace sanitization (22.1, #69558).
+Nhóm này gồm những thứ v22 đổi thành mặc định — bạn hưởng lợi mà không cần cấu hình gì.
 
-📄 [Chi tiết →](9_security-hardening/README.md)
+| # | Feature | Mô tả |
+|---|---------|-------|
+| 1 | [OnPush là mặc định mới](4_defaults/1_onpush-default/README.md) | Component mới dùng `ChangeDetectionStrategy.OnPush`; `Eager` thay hành vi "check always" cũ; migration `change-detection-eager` |
+| 12 | [FetchBackend thành default](4_defaults/12_fetch-backend-default/README.md) | `FetchBackend` thay `HttpXhrBackend`; `withFetch()` deprecated; mất upload progress — lui bằng `provideHttpClient(withXhr())` |
 
-### 10. Cải Thiện Compiler và Type-Safety
-Nổi bật: safe-navigation narrowing nullables và optional-chaining trả `undefined`, diagnostics `nullishCoalescingNotNullable`/`optionalChainNotNullable` (có migration tắt tạm), NG8023, `strictTemplates` mặc định true.
+> **Cách đọc bảng này:** mỗi dòng là một default mới; đọc cột Mô tả để biết mình được hưởng gì và cần làm gì sau upgrade.
 
-📄 [Chi tiết →](10_compiler-typesafety/README.md)
+> **Tóm gọn 1 câu:** Hai default mới — OnPush và FetchBackend — giúp app nhanh hơn sẵn, nhưng đọc kỹ phần đường lùi trước khi upgrade.
 
-### 11. Language Service và DevTools
-Theo changelog thật (v22.0): inlay hints trong template, Document Symbols cho templates, idle timeout cho `@defer`, `@Input` có transform; hỗ trợ `@boundary` trong LS sang **v22.2** mới có.
+### V. Tooling & Developer Experience
 
-📄 [Chi tiết →](11_language-service-devtools/README.md)
+Nhóm này gồm các cải thiện giúp dev làm việc dễ thở hơn: compiler chặt hơn, IDE thông minh hơn.
 
-### 12. HttpClient: `FetchBackend` Thành Default
-`FetchBackend` thay `HttpXhrBackend` làm default `HttpBackend`. `withFetch()` nay deprecated (xóa an toàn). Muốn giữ upload progress thì dùng `provideHttpClient(withXhr())` vì Fetch không hỗ trợ upload progress. Option `reportProgress` deprecated, tách thành `reportUploadProgress` / `reportDownloadProgress`. JSONP (`HttpClient.jsonp`) deprecated từ **v22.1**.
+| # | Feature | Mô tả |
+|---|---------|-------|
+| 10 | [Compiler & Type-Safety](6_security-type-safety/10_compiler-typesafety/README.md) | Safe-navigation narrowing, optional-chaining trả `undefined`, diagnostics mới, `strictTemplates` mặc định true |
+| 11 | [Language Service & DevTools](5_tooling-devex/11_language-service-devtools/README.md) | Inlay hints trong template, Document Symbols, idle timeout cho `@defer`; `@boundary` từ v22.2 |
 
-> 📄 **Code ví dụ:** [`examples/01-12-httpclient-fetchbackend-thanh-default.ts`](examples/01-12-httpclient-fetchbackend-thanh-default.ts)
+> **Cách đọc bảng này:** hai dòng là hai công cụ "trợ lý vô hình" — compiler bắt lỗi sớm hơn, IDE gợi ý nhiều hơn.
 
-📄 [Chi tiết →](12_fetch-backend-default/README.md)
+> **Tóm gọn 1 câu:** Nhóm này lo phần "đời sống dev": code chặt kiểu hơn ngay lúc viết và IDE hiểu template sâu hơn.
 
-### 13. Router: `withComponentInputBinding` Options (+ Navigation API)
-`withComponentInputBinding()` nhận thêm param `options`: `{ queryParams, unmatchedInputBehavior }`. Tắt bind queryParams khi tự quản lý query riêng; `unmatchedInputBehavior: 'undefinedIfStale'` tránh set `undefined` cho inputs chưa từng có trong router data. Router tích hợp Navigation API nguồn gốc từ v21.1 (experimental) và tiếp tục được sửa trong các bản 22.2.x.
+### VI. Security Hardening
 
-> 📄 **Code ví dụ:** [`examples/02-13-router-navigation-api-withcomponentinputbinding-options.ts`](examples/02-13-router-navigation-api-withcomponentinputbinding-options.ts)
+Nhóm này gồm chuỗi vá bảo mật trải dài các bản patch của dòng v22.
 
-📄 [Chi tiết →](13_router-input-binding-options/README.md) · [Params inheritance →](6_router-params-inheritance/README.md)
+| # | Feature | Mô tả |
+|---|---------|-------|
+| 9 | [Security Hardening](6_security-type-safety/9_security-hardening/README.md) | Sanitize `href` động trên SVG, SSRF backslash URL (CVE-2026-41423), lệch URL Unicode (CVE-2026-88056 — vá 22.1.4), transfer-cache ambiguity, host-binding namespace |
 
-### 14. Angular Aria Stable
-`@angular/aria` (accordion, combobox, grid, listbox, menu, tabs, toolbar, tree) — bộ headless directives triển khai các pattern WAI-ARIA — được Angular liệt kê vào nhóm **Stabilized APIs** của v22: "Signal Forms, Asynchronous Signals, and Angular Aria are now stable". Package phát hành cùng nhịp core (`npm install @angular/aria`). Docs dành hẳn mục guide riêng, đánh dấu "New" trong navigation.
+> **Cách đọc bảng này:** một dòng duy nhất nhưng gói nhiều CVE — đọc folder chi tiết để biết mình cần bản patch nào.
 
-📄 Tham khảo: [Angular Aria overview](https://angular.dev/guide/aria/overview) · [Angular v22 Release](https://angular.dev/events/v22)
+> **Tóm gọn 1 câu:** V22 siết chặt bảo mật mặc định — nâng minor đều đặn nay là việc bảo trì định kỳ.
 
-> **Tóm gọn 1 câu:** 14 mục trên gom về một câu: v22 stable hóa signals/forms/resource/aria, mặc định hóa OnPush + Fetch + params inheritance, và mở rộng router, compiler, IDE, bảo mật quanh đó.
+> Ghi chú: ngoài 14 mục trên, **Angular Aria cũng đã stable trong v22** (tham khảo: [Angular Aria overview](https://angular.dev/guide/aria/overview) · [Angular v22 Release](https://angular.dev/events/v22)) — không có folder demo riêng nên không nằm trong bảng.
 
 ## Cột mốc minor: 22.1 & 22.2 (nhịp release mới)
 
@@ -127,7 +132,7 @@ Mục này giải thích vì sao đọc "Angular 22 features" mà không chia th
 
 ## Bảng Tổng Kết
 
-Mục này gom các thay đổi vào một bảng để đối chiếu nhanh trạng thái (stable / experimental / mới). Đọc bảng này trước, rồi chọn hàng nào cần thì quay lên đọc mục chi tiết tương ứng.
+Mục này gom các thay đổi vào một bảng để đối chiếu nhanh trạng thái (stable / experimental / mới). Đọc bảng này trước, rồi chọn hàng nào cần thì bấm link trong bảng "Tính năng chính theo nhóm" phía trên để đi sâu.
 
 | Tính năng | Trạng thái | Thay đổi chính |
 |---------|--------|------------|

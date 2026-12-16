@@ -93,7 +93,7 @@ Mục này mô tả luồng DI resolve `HttpClient` trước và sau v21 — ai 
 
 - Có interceptors (bắt buộc: interceptor mặc định không "tự nhiên có")
 - Muốn bật `withFetch()`, cấu hình XSRF, `withRequestsMadeViaParent()`...
-- **Unit test với `HttpTestingController`:** TestBed cần `provideHttpClientTesting()` — và theo thông lệ an toàn thì khai kèm `provideHttpClient()` trong `TestBed.configureTestingModule` (xem [`../10_vitest-default/examples/05-test-file-voi-vitest.ts`](../10_vitest-default/examples/05-test-file-voi-vitest.ts))
+- **Unit test với `HttpTestingController`:** TestBed cần `provideHttpClientTesting()` — và theo thông lệ an toàn thì khai kèm `provideHttpClient()` trong `TestBed.configureTestingModule` (xem [`../10_vitest-default/examples/05-test-file-voi-vitest.ts`](../2_performance-defaults/10_vitest-default/examples/05-test-file-voi-vitest.ts))
 
 > **Tóm gọn 1 câu:** Quy tắc một câu: "không tùy biến thì xóa khai báo, có tùy biến (hoặc test HTTP) thì giữ".
 

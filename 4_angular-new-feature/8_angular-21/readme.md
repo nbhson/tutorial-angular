@@ -14,8 +14,8 @@ Angular 21 cải thiện lớn cho forms system và reactive programming:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Signal Forms](1_signal-forms/) | Forms API mới dựa trên Signals — **experimental** trong v21 (`@angular/forms/signals`), validation khai báo ngay cạnh model |
-| 2 | [SimpleChanges là Generic Type](4_simple-changes-generic/) | `SimpleChanges` có generic type — type-safe cho `@Input()` properties |
+| 1 | [Signal Forms](1_forms-reactivity/1_signal-forms/) | Forms API mới dựa trên Signals — **experimental** trong v21 (`@angular/forms/signals`), validation khai báo ngay cạnh model |
+| 2 | [SimpleChanges là Generic Type](1_forms-reactivity/4_simple-changes-generic/) | `SimpleChanges` có generic type — type-safe cho `@Input()` properties |
 
 > **Cách đọc bảng này:** cột `#` là số thứ tự trong nhóm, Feature là link tới thư mục tài liệu, Mô tả tóm tắt feature đó làm gì.
 
@@ -29,9 +29,9 @@ Cải thiện performance và thay đổi defaults để phù hợp hơn với h
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Zoneless là Default](2_zoneless-default/) | Zoneless change detection trở thành default cho ứng dụng mới |
-| 2 | [HttpClient Provided by Default](5_httpclient-default/) | Không cần gọi `provideHttpClient()` trong appConfig nữa |
-| 3 | [Vitest là Default Test Framework](10_vitest-default/) | Vitest là runner mặc định cho app mới — stable, Jasmine/Karma vẫn được hỗ trợ đầy đủ |
+| 1 | [Zoneless là Default](2_performance-defaults/2_zoneless-default/) | Zoneless change detection trở thành default cho ứng dụng mới |
+| 2 | [HttpClient Provided by Default](2_performance-defaults/5_httpclient-default/) | Không cần gọi `provideHttpClient()` trong appConfig nữa |
+| 3 | [Vitest là Default Test Framework](2_performance-defaults/10_vitest-default/) | Vitest là runner mặc định cho app mới — stable, Jasmine/Karma vẫn được hỗ trợ đầy đủ |
 
 > **Cách đọc bảng này:** mỗi dòng là một mặc định mới của v21; Feature trỏ tới thư mục tài liệu, Mô tả cho biết thay đổi mang lại gì.
 
@@ -45,7 +45,7 @@ Focus mạnh vào accessibility:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Angular Aria](3_angular-aria/) | Thư viện headless directives về accessibility — **developer preview** ở v21 (8 pattern: Accordion, Combobox, Grid, Listbox, Menu, Tabs, Toolbar, Tree), stable ở v22 |
+| 1 | [Angular Aria](3_aria-accessibility/3_angular-aria/) | Thư viện headless directives về accessibility — **developer preview** ở v21 (8 pattern: Accordion, Combobox, Grid, Listbox, Menu, Tabs, Toolbar, Tree), stable ở v22 |
 
 > **Tóm gọn 1 câu:** Angular Aria là bộ "đồ nội thất thông minh" — component UI có sẵn hành vi keyboard/screen-reader, bạn chỉ việc bày vào nhà.
 
@@ -57,8 +57,8 @@ Tự động migrate từ pattern cũ sang pattern được khuyến nghị (lư
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [NgClass to Class Binding](6_ngclass-to-class/) | Migration schematic: `[ngClass]` → `[class]` |
-| 2 | [NgStyle to Style Binding](7_ngstyle-to-style/) | Migration schematic: `[ngStyle]` → `[style]` |
+| 1 | [NgClass to Class Binding](4_migration-schematics/6_ngclass-to-class/) | Migration schematic: `[ngClass]` → `[class]` |
+| 2 | [NgStyle to Style Binding](4_migration-schematics/7_ngstyle-to-style/) | Migration schematic: `[ngStyle]` → `[style]` |
 
 > **Cách đọc bảng này:** hai dòng là hai lệnh migration song song — Feature là lệnh schematic, Mô tả cho biết nó chuyển cú pháp nào sang cú pháp nào.
 
@@ -72,8 +72,8 @@ Cải thiện nhỏ nhưng ý nghĩa cho daily coding:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [KeyValue Pipe — Optional Keys](8_keyvalue-optional-keys/) | `KeyValuePipe` thêm overload typing cho object có optional keys (`Partial<T>`) — chỉ đổi type, không đổi runtime |
-| 2 | [HTTP Response Type Safety](9_http-response-type/) | `HttpResponse`/`HttpErrorResponse` thêm `responseType` (`basic`/`cors`/`opaque`...) để debug CORS — chỉ có giá trị khi dùng FetchBackend (`withFetch()`) |
+| 1 | [KeyValue Pipe — Optional Keys](5_api-improvements/8_keyvalue-optional-keys/) | `KeyValuePipe` thêm overload typing cho object có optional keys (`Partial<T>`) — chỉ đổi type, không đổi runtime |
+| 2 | [HTTP Response Type Safety](5_api-improvements/9_http-response-type/) | `HttpResponse`/`HttpErrorResponse` thêm `responseType` (`basic`/`cors`/`opaque`...) để debug CORS — chỉ có giá trị khi dùng FetchBackend (`withFetch()`) |
 
 > **Cách đọc bảng này:** mỗi dòng là một cải tiến typing/debug; Feature trỏ tới thư mục tài liệu, Mô tả nêu API nào được bổ sung gì.
 
@@ -147,7 +147,7 @@ Mục này hướng dẫn thử nghiệm các feature. Vì các folder trong khu
 
 > 📄 **Code ví dụ:** [`examples/01-chay-thu-tao-app-moi-angular-21.sh`](examples/01-chay-thu-tao-app-moi-angular-21.sh)
 
-Signal Forms nằm sẵn trong package `@angular/forms` của project vừa tạo — cứ `import { form, required } from '@angular/forms/signals'` rồi áp code từ `1_signal-forms/examples/` vào component của bạn.
+Signal Forms nằm sẵn trong package `@angular/forms` của project vừa tạo — cứ `import { form, required } from '@angular/forms/signals'` rồi áp code từ `1_forms-reactivity/1_signal-forms/examples/` vào component của bạn.
 
 > **Tóm gọn 1 câu:** Không có project để `ng serve` sẵn trong các folder này — hãy `ng new` app Angular 21 rồi dán code từ `examples/` vào để thử.
 
