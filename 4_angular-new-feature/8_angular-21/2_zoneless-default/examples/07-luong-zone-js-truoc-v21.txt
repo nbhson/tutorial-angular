@@ -1,0 +1,9 @@
+README mục "Cách hoạt động chi tiết — Luồng Zone.js (trước v21)":
+trace đường đi của một event khi Zone.js còn đứng giữa (không phải code chạy được).
+
+User click / setTimeout fires / HTTP trả dữ liệu
+  → Zone.js đã monkey-patch addEventListener/setTimeout/fetch...
+  → mọi callback kết thúc đều làm microtask queue "rỗng" ⇒ NgZone.onMicrotaskEmpty
+  → Angular chạy change detection theo cây component
+  → UI cập nhật — KỂ CẢ những component chẳng liên quan gì tới event vừa rồi
+State đổi kiểu "ngầm" (mutation object thường, không signal) → vẫn ăn CD may mắn này.

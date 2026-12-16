@@ -43,17 +43,9 @@ Ví von dễ hiểu: `afterRender()` như máy bảo trì chạy quanh nhà sau 
 
 ## Flow so sánh
 
-```
-Click "Update signal":
-├── counter.signal++ → re-render
-├── afterRenderEffect: CHẠY (counter thay đổi) ✅
-└── afterRender: CHẠY ✅
+- Hai kịch bản click: "Update signal" → cả `afterRenderEffect` và `afterRender` đều chạy; "Update normal view" → `afterRenderEffect` KHÔNG chạy (không có dependency change) còn `afterRender` vẫn chạy — phần chạy thừa này là lý do `afterRenderEffect()` tối ưu hơn.
 
-Click "Update normal view":
-├── number++ → re-render (signal KHÔNG thay đổi)
-├── afterRenderEffect: KHÔNG chạy (no dependency change) ✅
-└── afterRender: CHẠY (luôn chạy) ❌ wasteful!
-```
+> 📄 **Sơ đồ:** [`examples/06-flow-so-sanh-afterrendereffect-voi-afterrender.txt`](examples/06-flow-so-sanh-afterrendereffect-voi-afterrender.txt)
 
 ## So sánh chi tiết
 

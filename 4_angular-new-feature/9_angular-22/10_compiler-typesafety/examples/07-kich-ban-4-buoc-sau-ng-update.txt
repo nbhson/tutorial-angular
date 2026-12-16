@@ -1,0 +1,23 @@
+# KỊCH BẢN — 4 bước từ lúc chạy ng update @angular/core@22 đến khi template được kiểm tra nghiêm ngặt toàn diện: migration "hạ tốc độ" (ghi false/suppress) → build thử lộ code dựa hành vi cũ → bật lại dần và sửa → mỗi diagnostic né được hôm nay là một bug runtime không có ngày mai.
+# (README mục "Flow — chuyện gì xảy ra khi upgrade", folder 10_compiler-typesafety)
+
+Bước 1 — Chạy ng update
+  Angular đọc project và tự áp các migration liên quan:
+  • strict-templates-default → ghi "strictTemplates": false vào tsconfig
+    nếu project chưa đặt (giữ nguyên hành vi cũ cho bạn)
+  • strict-safe-navigation-narrow → tắt tạm 2 extended diagnostics mới
+    để bạn không chìm trong error
+  • safe-optional-chaining → wrap các biểu thức `?.` nhạy cảm bằng
+    $safeNavigationMigration() để giá trị không đổi nghĩa (idempotent)
+
+Bước 2 — Build thử
+  Các lỗi còn lại là chỗ code thật sự phụ thuộc hành vi cũ
+  (=== null sau optional chain, data- binding, input trùng tên…)
+
+Bước 3 — Bật lại dần
+  Gõ tsconfig: xóa "strictTemplates": false → sửa lỗi
+  → bỏ suppress 2 diagnostics → sửa tiếp
+  Kết quả: template được kiểm tra nghiêm ngặt toàn diện
+
+Bước 4 — Về dài hạn
+  Mỗi diagnostic mới bạn né được hôm nay là một bug runtime không có ngày mai

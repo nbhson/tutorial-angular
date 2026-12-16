@@ -1,0 +1,7 @@
+README mục "Cách hoạt động chi tiết — Kịch bản 3: đọc trạng thái cả form để submit":
+trace luồng onSubmit đọc state tổng hợp (không phải code chạy được).
+Code liên quan: examples/17-3-programmatic-value-update.ts.
+
+onSubmit() → personForm().valid()   ← đọc state tổng hợp của form
+  true  → console.log(this.person()) — dùng thẳng model, không cần "commit" từ form
+  false → errors từng field đã hiển thị sẵn bên dưới mỗi input

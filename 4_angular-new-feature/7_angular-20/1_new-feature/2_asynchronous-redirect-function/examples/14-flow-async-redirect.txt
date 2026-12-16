@@ -1,0 +1,18 @@
+# Flow async redirect — README mục "Flow chi tiết"
+User truy cập /dashboard
+        │
+        ▼
+redirectTo function được gọi
+        │
+        ▼
+inject(Router) + inject(AuthService)
+        │
+        ▼
+authService.isAuthenticated$ Observable
+        │
+        ├── true  → router.createUrlTree(['/user'])
+        │
+        └── false → router.createUrlTree(['/login'])
+        │
+        ▼
+Router navigate theo UrlTree

@@ -1,0 +1,12 @@
+README mục "Cách hoạt động chi tiết — Flow biên dịch (nơi thay đổi thật sự nằm)":
+trace 3 bước compile-time, chỗ overload #48814 tham gia (không phải code chạy được).
+
+Bước 1 — Compiler gặp `user() | keyvalue` với user: Signal<Partial<User>>
+  → resolve generic: T = Partial<User> (object) → chọn overload #48814
+  → kiểu kết quả: Array<KeyValue<'name' | 'age', string | number | undefined>>
+
+Bước 2 — strictTemplates check từng binding trong *ngFor
+  → item.key chấp nhận 'name'/'age' — autocomplete liệt kê đúng 2 khóa
+  → item.value có | undefined — ép bạn xử lý (optional chaining/loại trừ) ở chỗ cần
+
+Bước 3 — Không truyền object (vd. bind null): overload trả `null` — khớp khai báo

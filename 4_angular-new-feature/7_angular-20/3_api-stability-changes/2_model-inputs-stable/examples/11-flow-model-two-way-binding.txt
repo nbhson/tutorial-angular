@@ -1,0 +1,20 @@
+# Flow model() two-way binding — README mục "Flow chi tiết"
+Parent: [(count)]="parentCount"
+        │
+        ▼
+Child: count = model<number>(0)
+        │
+        ▼
+User click increment
+        │
+        ▼
+child.count.update(c => c + 1)
+        │
+        ▼
+Angular emit countChange event
+        │
+        ▼
+Parent: parentCount.set(newValue)
+        │
+        ▼
+Both parent and child synchronized

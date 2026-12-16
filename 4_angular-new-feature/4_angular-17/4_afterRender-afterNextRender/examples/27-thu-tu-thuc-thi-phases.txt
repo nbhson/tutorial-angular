@@ -1,0 +1,4 @@
+# Ghi chú thứ tự thực thi của 4 phase after render — README mục "Render Cycle"
+
+Thứ tự thực thi: earlyRead → write → mixedReadWrite → read
+(Callbacks trong cùng phase chạy theo thứ tự đăng ký)

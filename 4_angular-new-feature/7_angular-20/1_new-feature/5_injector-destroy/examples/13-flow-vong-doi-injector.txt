@@ -1,0 +1,19 @@
+# Flow vòng đời Injector.destroy — README mục "Flow chi tiết"
+Injector.create({ providers: [...] })
+        │
+        ▼
+Tạo dependency graph
+        │
+        ▼
+injector.get(ServiceA) → Khởi tạo ServiceA
+injector.get(ServiceB) → Khởi tạo ServiceB
+        │
+        ▼
+injector.destroy()
+        │
+        ▼
+ServiceB.ngOnDestroy() → Cleanup resources
+ServiceA.ngOnDestroy() → Cleanup resources
+        │
+        ▼
+Injector bị dispose, không thể reuse

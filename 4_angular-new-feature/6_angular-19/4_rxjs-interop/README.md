@@ -28,16 +28,9 @@ Mục này cho thấy tại sao mặc định của `toSignal()` gây render th�
 
 ## Flow diagram
 
-```
-Observable emission: [1, 2, 3]
-        │
-        ▼
-Custom equality function
-  equal([1,2,3], [1,2,3]) → true
-        │
-        ├── true  → KHÔNG update signal (skip render)
-        └── false → UPDATE signal → re-render
-```
+- Mỗi lần Observable phát giá trị, custom equality quyết định: `true` (giống lần trước) → không update signal, bỏ qua render; `false` → update signal rồi re-render.
+
+> 📄 **Sơ đồ:** [`examples/06-flow-toSignal-custom-equality.txt`](examples/06-flow-toSignal-custom-equality.txt)
 
 ## So sánh before/after
 

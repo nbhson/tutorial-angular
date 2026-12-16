@@ -1,0 +1,15 @@
+# Flow diagram — đường đi của data: user chọn allegiance (Jedi/Sith) → `fighterIds` computed signal cập nhật → bind `[routerOutletData]="fighterIds()"` → token `ROUTER_OUTLET_DATA` có giá trị → child component `inject()` nhận Signal data — README mục "Flow diagram"
+
+User chọn allegiance (Jedi/Sith)
+        │
+        ▼
+fighterIds computed signal cập nhật
+        │
+        ▼
+[routerOutletData]="fighterIds()"
+        │
+        ▼
+ROUTER_OUTLET_DATA token available
+        │
+        ▼
+Child component inject() → nhận Signal data

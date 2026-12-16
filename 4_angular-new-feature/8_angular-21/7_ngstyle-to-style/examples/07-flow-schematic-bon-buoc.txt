@@ -1,0 +1,10 @@
+README mục "Cách hoạt động chi tiết — Flow schematic":
+4 bước của ngstyle-to-style kèm 3 luật biến đổi expression (không phải code chạy được).
+
+Bước 1 — Quét template tìm [ngStyle]
+Bước 2 — Đọc expression:
+   object literal 1 key   → rewrite [style.<prop>]="<value>"
+   object literal n key   → rewrite [style]="{...nguyên object...}"
+   biến/expr trả object   → MẶC ĐỊNH BỎ QUA (--best-effort-mode mới đụng tới)
+Bước 3 — Xóa import NgStyle khỏi metadata nếu không còn dùng
+Bước 4 — Kết quả nằm trong git diff — review bắt buộc

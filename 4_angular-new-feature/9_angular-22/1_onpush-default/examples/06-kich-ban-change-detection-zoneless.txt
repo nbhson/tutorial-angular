@@ -1,0 +1,10 @@
+# KỊCH BẢN — change detection sau khi OnPush là mặc định: signal write chỉ đánh dấu view ĐỌC signal đó; không có gì đổi thì không view nào bị check.
+# (README mục "Flow hoạt động từng bước" — Bước 2 "Quan sát hành vi runtime", folder 1_onpush-default)
+
+State đổi (count.set(5))
+  → signal write → Angular đánh dấu view nào ĐỌC signal đó là dirty
+  → change detection chỉ chạy trên các view bị đánh dấu (OnPush + zoneless)
+  → UI cập nhật
+
+Không có signal/input nào đổi
+  → không view nào bị check → không tốn CPU

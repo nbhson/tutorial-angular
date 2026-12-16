@@ -1,0 +1,13 @@
+# Timeline subscription vs fetch request — README mục "Flow timeline"
+Timeline:
+─────────────────────────────────────────────
+
+Component A:     |============| onDestroy
+Subscription:    |============| CLEANED UP ← subscription kết thúc ở đây
+Fetch Request:   |==========================================| Response arrives
+                                                  ↑
+                                        Server processing completes
+
+                                        Response arrives nhưng
+                                        không có subscriber nào
+                                        → Result discarded by Angular

@@ -1,0 +1,6 @@
+README mục "Cách hoạt động chi tiết — Trong test component":
+đối chiếu ngắn pattern spec trước (zone) và sau (zoneless) — không phải code chạy được.
+
+Trước (zone):   fixture.detectChanges() → assert
+Sau (zoneless): fixture.detectChanges(); await fixture.whenStable();  → assert
+                (schematic của CLI tự thêm whenStable vào spec của app zoneless)

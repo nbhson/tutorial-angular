@@ -1,0 +1,13 @@
+README mục "Cách hoạt động chi tiết — Luồng Zoneless (v21 mặc định)":
+trace tín hiệu đổi UI khi không còn Zone.js, gồm cả điểm gãy kinh điển
+(không phải code chạy được).
+
+State đổi qua signal: users.set(data)
+  → signal notify Angular: consumer nào đang đọc signal này?
+  → các component liên quan bị đánh dấu dirty (markForCheck tự động với signal-based state)
+  → Angular scheduler gom batch → change detection đúng nhánh cây có component dirty
+  → UI vẽ lại targeted
+
+Event binding "(click)=", output(), async pipe... → Angular tự notify, KHÔNG cần zone.
+Timeout/fetch gọi tay ngoài bindings và KHÔNG đụng signal/markForCheck
+  → Angular KHÔNG biết gì → UI đứng yên  ← điểm gãy kinh điển khi migrate

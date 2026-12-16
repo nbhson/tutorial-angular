@@ -1,0 +1,17 @@
+# KỊCH BẢN — số phận chunk của service lazy dùng injectAsync: boot không chạy loader → prefetch lúc idle tải trước → lần gọi đầu chờ nếu chưa prefetch → các lần sau trả singleton.
+# (README mục "Flow hoạt động từng bước", folder 5_service-injectAsync)
+
+Bước 1 — Boot app
+  injectAsync(loader) CHƯA chạy loader. Bundler (esbuild/Vite) đã tách
+  ./chart-engine thành chunk riêng. UI render nhẹ.
+
+Bước 2 — Trigger prefetch (nếu có { prefetch: onIdle })
+  Browser rảnh → loader chạy sớm: tải chunk + resolve service qua DI
+  → về bản chất vẫn là inject() bình thường, singleton, phụ thuộc được các injectable khác
+
+Bước 3 — Lần gọi đầu tiên: await this.chartEngine()
+  - Nếu prefetch đã xong → trả instance ngay
+  - Nếu chưa → loader chạy lúc này, chờ chunk tải về
+
+Bước 4 — Các lần gọi sau
+  Trả cùng một instance (singleton trong injector gốc), không tải lại.

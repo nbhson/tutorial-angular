@@ -1,0 +1,12 @@
+// README mục "Diagnostics mới — van an toàn khi nhiễu" (folder 10_compiler-typesafety)
+// Van an toàn khi 2 extended diagnostics mới của Angular v22 bắn hàng loạt trên project cũ:
+// thêm đúng khối "extendedDiagnostics" dưới đây vào "angularCompilerOptions" của tsconfig.json.
+// Đây là liều giảm đau TẠM THỜI — mục tiêu vẫn là sửa code rồi bỏ suppress (xem README mục Flow, Bước 3).
+{
+  "angularCompilerOptions": {
+    "extendedDiagnostics": {
+      "nullishCoalescingNotNullable": "suppress",
+      "optionalChainNotNullable": "suppress"
+    }
+  }
+}

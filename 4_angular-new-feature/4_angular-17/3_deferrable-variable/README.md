@@ -10,32 +10,9 @@
 
 ## Cấu trúc files
 
-```
-3_deferrable-variable/
-├── src/
-│   ├── app/
-│   │   ├── app.component.html        # Template demo @defer với custom triggers
-│   │   ├── app.component.ts          # Component logic với custom trigger conditions
-│   │   ├── app.component.scss        # Styles
-│   │   ├── components/
-│   │   │   ├── large/
-│   │   │   │   ├── large.component.html    # Large component template
-│   │   │   │   ├── large.component.ts      # Standalone component
-│   │   │   │   └── large.component.scss    # Styles
-│   │   │   └── large-2/
-│   │   │       ├── large-2.component.html  # Large component 2 template
-│   │   │       ├── large-2.component.ts    # Standalone component
-│   │   │       └── large-2.component.scss  # Styles
-│   │   ├── config/
-│   │   │   └── app.config.ts         # App configuration
-│   │   └── routes/
-│   │       └── app.routes.ts         # Routes
-│   ├── main.ts
-│   ├── styles.scss
-│   └── index.html
-├── angular.json
-└── package.json
-```
+Project gồm app component demo `@defer` cùng hai component lazy (`large`, `large-2`) và các file bootstrap chuẩn:
+
+> 📄 **Sơ đồ:** [`examples/16-cau-truc-files.txt`](examples/16-cau-truc-files.txt)
 
 ## Chi tiết từng file
 

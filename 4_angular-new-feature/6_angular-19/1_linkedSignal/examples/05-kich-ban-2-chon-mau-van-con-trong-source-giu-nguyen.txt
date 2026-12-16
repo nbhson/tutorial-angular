@@ -1,0 +1,6 @@
+# Kịch bản 2 — chọn màu vẫn còn trong source sau khi đổi → giữ nguyên lựa chọn (ASCII từng bước, đối lập kịch bản 1) — README mục "Cách hoạt động chi tiết"
+
+User bấm "Red" (id 1)        → set(1) → UI: "Selected: 1"
+User bấm "Change Options"    → source đổi → computation chạy:
+  previous.value = 1, mảng mới VẪN còn id 1  → giữ 1
+UI: "Selected: 1"            ← lựa chọn hợp lệ được giữ nguyên

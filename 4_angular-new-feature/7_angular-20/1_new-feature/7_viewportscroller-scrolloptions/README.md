@@ -39,6 +39,8 @@ Angular 20 giải quyết tất cả bằng `ScrollOptions`. Ví von: giống nh
 
 ## Ví dụ thực tế
 
+Mục này gom các snippet dùng đúng API — setup, routes có anchor, template, scroll thủ công. Đọc để thấy `ScrollOptions` nối vào đâu.
+
 ### 1. Basic Setup (`app.config.ts`) — đúng
 
 > 📄 **Code ví dụ:** [`examples/02-1-basic-setup-app-config-ts-ung.ts`](examples/02-1-basic-setup-app-config-ts-ung.ts)
@@ -57,46 +59,23 @@ Angular 20 giải quyết tất cả bằng `ScrollOptions`. Ví von: giống nh
 
 ## Flow chi tiết
 
+Mục này vẽ hai timeline: restore position và anchor scrolling. Đọc để hiểu khi nào Angular lưu/nhớ vị trí scroll.
+
 ### Scroll Position Restoration
 
-```
-User tại trang /home (scroll position: 500px)
-        │
-        ▼
-User click link → /features
-        │
-        ▼
-Scroll position được LƯU (500px)
-        │
-        ▼
-/features render (scroll position: 0px)
-        │
-        ▼
-User click Back → /home
-        │
-        ▼
-Scroll position được RESTORE (500px) ✅
-```
+- Sơ đồ ASCII: Angular lưu scroll position khi rời trang và restore khi user bấm Back.
+
+> 📄 **Sơ đồ:** [`examples/14-flow-scroll-position-restoration.txt`](examples/14-flow-scroll-position-restoration.txt)
 
 ### Anchor Scrolling
 
-```
-User tại trang /home (scroll position: 0px)
-        │
-        ▼
-User click link "Pricing" → /home#pricing
-        │
-        ▼
-Scroll position: 0px
-        │
-        ▼
-Angular tìm element #pricing
-        │
-        ▼
-Scroll đến #pricing (0px - 80px header offset = section top)
-```
+- Sơ đồ ASCII: click `/home#pricing` — Angular tìm element và scroll tới anchor.
+
+> 📄 **Sơ đồ:** [`examples/15-flow-anchor-scrolling.txt`](examples/15-flow-anchor-scrolling.txt)
 
 ## So sánh trước và sau Angular 20
+
+Mục này đặt code `withInMemoryScrolling` cũ cạnh cách gọi `ScrollOptions` mới. Đọc để thấy phần thêm nằm ở chỗ gọi method, không phải provider.
 
 ### Trước (đã có `withInMemoryScrolling`)
 
@@ -115,9 +94,15 @@ Scroll đến #pricing (0px - 80px header offset = section top)
 
 ## Scroll Options đúng (`ScrollBehavior`)
 
+Mục này chốt các giá trị `behavior` hợp lệ khi gọi scroll. Đọc để chọn đúng 'smooth'/'instant'/'auto'.
+
 > 📄 **Code ví dụ:** [`examples/08-scroll-options-ung-scrollbehavior.ts`](examples/08-scroll-options-ung-scrollbehavior.ts)
 
+> **Tóm gọn 1 câu:** `ScrollOptions` nhận `behavior` chuẩn DOM (`smooth` | `instant` | `auto`) — cùng kiểu với `window.scrollTo`.
+
 ## Use cases phổ biến
+
+Mục này điểm các trang hợp dùng scroll mượt — landing, docs, e-commerce, dashboard. Đọc để cân nhắc apply.
 
 ### 1. Landing Page (đúng API)
 
@@ -145,8 +130,19 @@ Scroll đến #pricing (0px - 80px header offset = section top)
 
 ## Chạy thử
 
-Mục này hướng dẫn chạy demo để xem scroll position restoration hoạt động.
+Mục này hướng dẫn xem scroll position restoration hoạt động. **Lưu ý:** folder này chỉ chứa `examples/` (snippet), **không có `package.json`** — hãy chép code vào một project Angular 20 (bật `withInMemoryScrolling`) rồi chạy.
 
-> 📄 **Code ví dụ:** [`examples/13-chay-thu.sh`](examples/13-chay-thu.sh)
+> 📄 **Script tham khảo (chỉ đúng khi đã có project):** [`examples/13-chay-thu.sh`](examples/13-chay-thu.sh)
 
-Mở `http://localhost:4200`, scroll và navigate để xem scroll position restoration hoạt động.
+- Lệnh chạy: tạo project Angular 20 (bật `withInMemoryScrolling`), chép snippet từ `examples/` vào rồi `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/16-chay-thu.sh`](examples/16-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** Folder chỉ có `examples/` để đọc-chép — đưa code vào project Angular 20 (kèm `withInMemoryScrolling`) mới thấy scroll restoration chạy.
+
+## Reference URL chính thức
+
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [ScrollOptions for ViewportScroller PR #61002](https://github.com/angular/angular/pull/61002)
+- [`ViewportScroller` — Angular API](https://angular.dev/api/common/ViewportScroller)
+- [`withInMemoryScrolling` — Angular API](https://angular.dev/api/router/withInMemoryScrolling)

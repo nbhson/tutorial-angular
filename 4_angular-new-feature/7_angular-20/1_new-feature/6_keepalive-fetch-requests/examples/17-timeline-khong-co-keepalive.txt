@@ -1,0 +1,11 @@
+# Timeline upload bị cancel khi không có keepalive — README mục "Flow chi tiết"
+User click Upload
+        │
+        ▼
+POST /api/upload (fetch request)
+        │
+        ▼
+User click Navigate to /other-page
+        │
+        ▼
+❌ Request bị CANCEL

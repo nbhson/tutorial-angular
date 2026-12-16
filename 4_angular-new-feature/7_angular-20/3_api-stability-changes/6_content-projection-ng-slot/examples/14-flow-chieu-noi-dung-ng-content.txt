@@ -1,0 +1,16 @@
+# Flow chiếu nội dung với ng-content — README mục "Cách đúng (vẫn ng-content)"
+Parent: <app-card>
+          <div header>Custom Header</div>
+          <p>Body content</p>
+          <div footer>Custom Footer</div>
+        </app-card>
+        │
+        ▼
+Child template có 3 ổ ng-content:
+  • select="[header]" → nhận <div header>  ("Custom Header")
+  • (default)         → nhận <p>            ("Body content")
+  • select="[footer]" → nhận <div footer>   ("Custom Footer")
+        │
+        ▼
+Mỗi ổ: có node khớp? → render node thật
+        không có?      → render fallback bên trong thẻ

@@ -1,6 +1,6 @@
 # Angular 20 New Features (20.0.0 — 28/05/2025)
 
-Tổng hợp các feature mới trong Angular 20. Mỗi folder chứa một demo project minh họa cho feature cụ thể.
+Tổng hợp các feature xoay quanh Angular 20. Mỗi folder chứa demo minh họa cho một feature — **3 folder là project Angular hoàn chỉnh chạy được, phần còn lại chỉ có thư mục `examples/`** (snippet để chép vào project).
 
 > Nguồn chính: https://blog.angular.dev/announcing-angular-v20-b5c9c06cf301,
 > https://github.com/angular/angular/releases/tag/20.0.0
@@ -13,8 +13,9 @@ Tổng hợp các feature mới trong Angular 20. Mỗi folder chứa một demo
 >   (stable từ v22 — xem https://angular.dev/api/common/http/httpResource).
 > - `Signal Forms` là v21, `Selectorless` là v21 (không phải v20). Không liệt kê ở đây.
 > - Không có `ng-slot`. Docs chính thức vẫn là `ng-content` + fallback.
-> - `ViewEncapsulation.None/Emulated/ShadowDom` có từ lâu. Mới quanh v20 là
->   `IsolatedShadowDom` (experimental). `encapsulation: 'none'` KHÔNG phải native CSS mới.
+> - `ViewEncapsulation.None/Emulated/ShadowDom` có từ lâu. **Trong v20 không thêm option mới**;
+>   option cách ly hoàn toàn `ExperimentalIsolatedShadowDom` chỉ xuất hiện ở **v21** (experimental).
+>   `encapsulation: 'none'` KHÔNG phải native CSS mới.
 
 ## Tổng quan theo nhóm
 
@@ -46,7 +47,7 @@ Cải thiện lớn cho developer workflow và debugging:
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Zoneless Change Detection](2_developer-experience/1_zoneless-change-detection/) | `provideZonelessChangeDetection()` — v20 là **Developer Preview** (+`provideBrowserGlobalErrorListeners` #60704); stable 20.2, default 21 |
+| 1 | [Zoneless Change Detection](2_developer-experience/1_zoneless-change-detection-FULL-VERSION/) | `provideZonelessChangeDetection()` — v20 là **Developer Preview** (+`provideBrowserGlobalErrorListeners` #60704); stable 20.2, default 21 |
 | 2 | [Signal Diagnostics](2_developer-experience/2_signal-diagnostics/) | KHÔNG có `.debug` public API — feature thật là DevTools signals + `provideCheckNoChangesConfig()` (#60906) |
 | 3 | [Template Type Checking](2_developer-experience/3_template-type-checking/) | `strictTemplates` có từ **v9** — mới trong v20 chỉ là host-bindings polish (#60267) + extended diagnostics (#60495/#60279/#59443) |
 | 4 | [angular.dev](2_developer-experience/4_angular-dev/) | Launch từ **v17–v18**, KHÔNG phải v20 — chỉ nhắc lại |
@@ -73,7 +74,7 @@ Batch **stable trong v20** là `effect`, `linkedSignal` (#60741/#60865),
 | 4 | [Resource API](3_api-stability-changes/4_resource-api/) | `resource()` **experimental trong v20** (stable v22) — `params` + `loader`, không phải `request/query` |
 | 5 | [HttpResource](3_api-stability-changes/5_http-resource/) | `httpResource()` **experimental trong v20** — `request` bắt buộc là reactive function, `parse` (không phải `map`) |
 | 6 | [Content Projection với ng-slot](3_api-stability-changes/6_content-projection-ng-slot/) | ⚠️ **INVENTED — KHÔNG tồn tại**: không có `ng-slot`. Docs chính thức vẫn là `ng-content` + fallback |
-| 7 | [CSS Native Encapsulation](3_api-stability-changes/7_css-native-encapsulation/) | Mới quanh v20 là `IsolatedShadowDom` (experimental). `ViewEncapsulation.None/Emulated/ShadowDom` có từ lâu |
+| 7 | [CSS Native Encapsulation](3_api-stability-changes/7_css-native-encapsulation/) | ⚠️ v20 **KHÔNG** thêm option encapsulation nào. `ViewEncapsulation.None/Emulated/ShadowDom` có từ lâu; option mới `ExperimentalIsolatedShadowDom` chỉ xuất hiện ở **v21** (experimental) |
 
 > **Cách đọc bảng này:** đọc theo cột Mô tả để biết từng API đã stable từ khi nào — chìa khóa phân biệt "stable trong v20" (dùng được ngay) và "stable trước v20" (nhắc lại) hay "experimental" (chờ v22).
 
@@ -86,23 +87,24 @@ Mục này là phần "lượm phần còn lại" của release notes v20 — nh
 - **Incremental hydration + route-level render mode stable** (SSR).
 - **Breaking:** `afterRender` → `afterEveryRender` (đổi tên).
 - `provideBrowserGlobalErrorListeners()` (#60704, đi cùng zoneless preview).
-- Template: **untagged literals**, `in` operator polish.
-- **Template HMR default**, schematic `--zoneless`.
+- Template: **tagged template literals** (#59947) — lưu ý **untagged** (`` `Hello ${x}` ``) đã có từ **v19.2** (#59230), không phải v20.
+  Thêm `in` operator (#58432), `void` & `**` (#59894).
+- **Template HMR**: mặc định đã bật từ **v19.1**, **graduated sang stable trong v20**; schematic `--zoneless`.
 - **Breaking yêu cầu môi trường:** Node `>=20.11.1` (drop Node 18), TypeScript, `TestBed` (xem release notes), xóa `ng-reflect` khỏi DOM test.
 
 > **Tóm gọn 1 câu:** Phần còn lại của v20 gồm SSR ổn định hơn, một vài breaking changes môi trường (Node 20.11.1+, ng-reflect) — nhớ kiểm tra trước khi nâng cấp.
 
-## VI. ĐÁNH GIÁ TỔNG QUAN
+## V. ĐÁNH GIÁ TỔNG QUAN
 
 Mục này chốt lại v20 đáng giá ở đâu và cần cẩn trọng gì. Đọc trước khi quyết định upgrade.
 
 ### Điểm mạnh:
 
-1. **Template compiler mạnh hơn nhiều** – Template literals, `in`, `void`, `**` đưa template gần hơn với TypeScript
+1. **Template compiler mạnh hơn nhiều** – tagged template literals, `in`, `void`, `**` đưa template gần hơn với JavaScript
 2. **Signal APIs finally stable** – Đủ tự tin để dùng production
 3. **Zoneless đang tiến gần** – Developer preview là bước quan trọng
 4. **Diagnostics thông minh hơn** – Giúp bắt lỗi sớm, đặc biệt khi migrate
-5. **Dynamic components dễ dùng hơn** – NgComponentOutlet mới giảm boilerplate đáng kể
+5. **Dynamic components gọn hơn** – `ngComponentOutlet` có từ trước, v20 thêm polish (input/two-way/outputs binding) giảm boilerplate
 
 > **Tóm gọn 1 câu:** Điểm mạnh của v20 xoay quanh một ý: template mạnh hơn, signals chín muồi hơn — nền tảng hướng Signal ngày càng vững.
 
@@ -134,7 +136,17 @@ Mục này nói về điều kiện tối thiểu để chạy demo. Lưu ý v20
 
 ## Chạy thử
 
-```bash
-cd 1_new-feature/1_new-feature-in-template  # Hoặc project khác
-npm install
-ng serve
+Mục này hướng dẫn chạy demo. Lưu ý: chỉ **3 folder là project Angular hoàn chỉnh** chạy được bằng `ng serve` — `1_new-feature/1_new-feature-in-template`, `1_new-feature/2_asynchronous-redirect-function`, và `1_new-feature/4_ng-component-outlet-DYNAMIC-COMPONENT`. Các folder còn lại chỉ chứa thư mục `examples/` (snippet minh họa), không có `package.json` — hãy chép code vào một project Angular 20 để chạy.
+
+- Lệnh chạy demo áp dụng cho 3 folder là project Angular hoàn chỉnh (`npm install` + `ng serve`).
+
+> 📄 **Code ví dụ:** [`examples/01-chay-thu.sh`](examples/01-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** Muốn chạy thật, chọn một trong 3 folder có `package.json`; phần lớn folder khác chỉ có `examples/` để đọc-chép, không `ng serve` trực tiếp được.
+
+## Reference URL chính thức
+- [Announcing Angular v20 — blog chính thức](https://blog.angular.dev/announcing-angular-v20-b5c9c06cf301)
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [Angular Update Guide v19.0 → v20.0](https://angular.dev/update-guide?v=19.0-20.0)
+- [ViewEncapsulation — Angular API](https://angular.dev/api/core/ViewEncapsulation)
+- [Expression Syntax — Angular Guide](https://angular.dev/guide/templates/expression-syntax)

@@ -1,0 +1,5 @@
+# Ví dụ URL với `queryParamsHandling: 'preserve'` — từ `/products?page=1&sort=asc` navigate đến `/details` kèm `queryParams: { page: 2 }`: kết quả `/details?page=1&sort=asc` (toàn bộ params cũ giữ nguyên, params mới bị bỏ qua) — README mục "Query Params Handling Options" / tiểu mục "queryParamsHandling: 'preserve'"
+
+URL hiện tại:  /products?page=1&sort=asc
+Navigate đến:  /details (preserve + queryParams: { page: 2 })
+Kết quả URL:   /details?page=1&sort=asc  ✅ giữ nguyên, page=2 mới bị bỏ qua

@@ -1,0 +1,11 @@
+# Timeline beacon sống nhờ keepalive — README mục "Flow chi tiết"
+User click beacon/sync nhỏ
+        │
+        ▼
+POST /api/beacon { keepalive: true }
+        │
+        ▼
+User click Navigate to /other-page
+        │
+        ▼
+✅ Request TIẾP TỤC (native fetch keepalive)

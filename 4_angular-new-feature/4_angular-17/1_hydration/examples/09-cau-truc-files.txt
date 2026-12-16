@@ -1,0 +1,15 @@
+# Sơ đồ cây cấu trúc files của demo hydration — README mục "Cấu trúc files"
+
+1_hydration/
+├── src/
+│   ├── app/
+│   │   ├── app.component.ts          # Root component
+│   │   ├── app.component.html        # Root template
+│   │   ├── app.config.ts             # Client config - cung cấp provideClientHydration
+│   │   ├── app.config.server.ts      # Server config - cung cấp provideServerRendering
+│   │   └── app.routes.ts             # Routes
+│   ├── main.ts                       # Client bootstrap
+│   ├── main.server.ts                # Server bootstrap
+│   └── server.ts                     # Express server
+├── angular.json
+└── package.json

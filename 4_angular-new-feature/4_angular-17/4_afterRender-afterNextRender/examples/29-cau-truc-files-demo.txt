@@ -1,0 +1,18 @@
+# Sơ đồ cây cấu trúc files thật của demo "đoán secret word" — README mục "Demo trong folder này"
+
+4_afterRender-afterNextRender/
+├── src/
+│   ├── app/
+│   │   ├── app.component.html    # Template demo — input đoán từ khóa
+│   │   ├── app.component.ts      # Component dùng afterRender với phases (v17 style)
+│   │   ├── app.component.scss    # Styles (.word-block nền đỏ, input focus glow)
+│   │   ├── app.config.ts         # App configuration
+│   │   └── app.routes.ts         # Routes
+│   ├── main.ts
+│   ├── styles.scss
+│   └── index.html
+├── examples/                     # 21 file code trích từ README (01→21)
+├── public/favicon.ico
+├── angular.json
+├── package.json                  # ⚠️ đang khai báo Angular ^19.1.0
+└── image*.png                    # Screenshots demo

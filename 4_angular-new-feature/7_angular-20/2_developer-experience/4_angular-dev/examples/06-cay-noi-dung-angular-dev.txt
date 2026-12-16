@@ -1,0 +1,8 @@
+# Cây nội dung angular.dev (sau) — README mục "So sánh trước và sau"
+angular.dev
+├── Guide docs (interactive)
+├── Tutorials (with playground)
+├── API reference (rich examples)
+├── Code playground
+├── Full-text search + AI
+└── Modern design + dark mode

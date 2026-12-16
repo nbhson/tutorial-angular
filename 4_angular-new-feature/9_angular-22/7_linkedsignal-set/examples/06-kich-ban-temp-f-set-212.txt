@@ -1,0 +1,19 @@
+# KỊCH BẢN — linkedSignal có option set: tempF.set(212) → Angular gọi set(212, rawSet) → quy đổi ngược ghi tempC = 100 → computation chạy lại → hai bên khớp; kèm nhánh hành vi cũ (chỉ local override) và nhánh rawSet.
+# (README mục "Flow hoạt động từng bước", folder 7_linkedsignal-set)
+
+Khởi đầu: tempC = 0 → computation chạy → tempF = 32
+
+User ghi: tempF.set(212)
+  Bước 1 — Thay vì ghi thẳng vào signal, Angular gọi set(212, rawSet)
+  Bước 2 — set() tính ngược: (212 − 32) × 5/9 = 100 → tempC.set(100)
+  Bước 3 — source (tempC) ĐỔI → computation chạy lại: 100×9/5+32 = 212
+  Bước 4 — tempF() = 212, tempC() = 100 — hai bên khớp nhau
+
+Không có option set (hành vi cũ):
+  tempF.set(212) → chỉ local override; tempC vẫn 0
+  → lần sau source đổi, giá trị 212 biến mất — "bản nháp" mồ côi
+
+Dùng rawSet(valF):
+  write-back vẫn chạy (tempC = 100) VÀ giá trị được ghi trực tiếp
+  → nếu computation đắt, có thể cân nhắc; chú ý nhất quán giữa
+    "computation suy ra" vs "giá trị gán thô" (vd. sai số làm tròn)

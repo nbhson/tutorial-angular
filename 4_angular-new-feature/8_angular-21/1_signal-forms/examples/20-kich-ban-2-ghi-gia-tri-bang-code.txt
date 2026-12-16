@@ -1,0 +1,8 @@
+README mục "Cách hoạt động chi tiết — Kịch bản 2: ghi giá trị bằng code (two-way sync)":
+trace lan ngược từ field value vào model signal (không phải code chạy được).
+Code thật của thao tác: examples/10-5-two-way-binding-voi-signal-model.ts.
+
+this.personForm.name().value.set('John')
+  → field value change lan NGƯỢC vào model
+  → this.person() đọc ra { name: 'John', surname: '', telephoneNumber: null }  ← TỰ ĐỘNG
+  → validation của name chạy lại: required pass, minLength(3) pass → errors = []

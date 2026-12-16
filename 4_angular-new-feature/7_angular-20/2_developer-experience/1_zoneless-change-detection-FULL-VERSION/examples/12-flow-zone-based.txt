@@ -1,0 +1,17 @@
+# Flow zone-based change detection — README mục "Flow chi tiết"
+User click button
+        │
+        ▼
+Zone.js patch event handler
+        │
+        ▼
+Zone.js detect async operation
+        │
+        ▼
+Zone.js trigger change detection
+        │
+        ▼
+Angular check ALL components
+        │
+        ▼
+Re-render changed components

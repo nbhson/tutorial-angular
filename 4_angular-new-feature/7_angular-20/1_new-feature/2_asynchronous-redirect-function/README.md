@@ -15,6 +15,8 @@ Ví von: trước đây biển chỉ đường chỉ có thể in sẵn từ đ�
 
 ## API mới
 
+Mục này đưa ra khuôn API của async redirect kèm ghi chú bối cảnh injection. Đọc để thấy chữ ký trước khi hiểu vì sao cần nó.
+
 > 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts)
 
 > 📄 **Code ví dụ:** [`examples/02-api-moi.ts`](examples/02-api-moi.ts)
@@ -35,6 +37,8 @@ Ví von: trước đây biển chỉ đường chỉ có thể in sẵn từ đ�
 
 ## Tại sao cần feature này?
 
+Mục này nêu các "đường vòng" phải đi trước v20 khi muốn redirect động. Đọc để thấy async redirect cắt giảm bao nhiêu boilerplate.
+
 Trước v20, `redirectTo` đã nhận **string cố định + sync function**. Nếu bạn muốn redirect động dựa trên auth state hoặc API response, bạn phải:
 
 1. Tạo **Guard** với `canActivate` → phức tạp, nhiều boilerplate
@@ -43,6 +47,8 @@ Trước v20, `redirectTo` đã nhận **string cố định + sync function**. 
 Angular 20 giải quyết vấn đề này bằng cách cho phép `redirectTo` là một **async function** inject dependencies và trả về Observable.
 
 ## Ví dụ thực tế
+
+Mục này trình bày cấu hình thật của demo (route + service + guard) để thấy async redirect ghép vào đâu. Đọc cùng mục Flow bên dưới.
 
 ### 1. Route Config (`app.routes.ts`)
 
@@ -58,25 +64,11 @@ Angular 20 giải quyết vấn đề này bằng cách cho phép `redirectTo` l
 
 ## Flow chi tiết
 
-```
-User truy cập /dashboard
-        │
-        ▼
-redirectTo function được gọi
-        │
-        ▼
-inject(Router) + inject(AuthService)
-        │
-        ▼
-authService.isAuthenticated$ Observable
-        │
-        ├── true  → router.createUrlTree(['/user'])
-        │
-        └── false → router.createUrlTree(['/login'])
-        │
-        ▼
-Router navigate theo UrlTree
-```
+Mục này lần theo từng bước một navigation bị redirect động xử lý — từ lúc user mở URL tới lúc Router điều hướng. Đọc để nắm thứ tự gọi.
+
+- Sơ đồ ASCII các bước async redirect: từ user mở /dashboard tới lúc Router navigate theo UrlTree.
+
+> 📄 **Sơ đồ:** [`examples/14-flow-async-redirect.txt`](examples/14-flow-async-redirect.txt)
 
 ## So sánh trước và sau Angular 20
 
@@ -144,3 +136,12 @@ Mục này hướng dẫn chạy demo để xem redirect async hoạt động th
 > 📄 **Code ví dụ:** [`examples/13-chay-thu.sh`](examples/13-chay-thu.sh)
 
 Mở `http://localhost:4200/dashboard` để xem redirect logic hoạt động.
+
+> **Tóm gọn 1 câu:** Đây là project Angular hoàn chỉnh — `npm install && ng serve` rồi mở `/dashboard`, Router sẽ gọi async redirect để quyết định đưa bạn về `/login` hay `/user`.
+
+## Reference URL chính thức
+
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [Async redirect PR #60863](https://github.com/angular/angular/pull/60863)
+- [`Routes` / `redirectTo` — Angular API](https://angular.dev/api/router/Routes)
+- [Configuring the router — Angular guide](https://angular.dev/guide/routing/common-router-tasks)

@@ -1,0 +1,9 @@
+README mục "Cách hoạt động chi tiết — Flow runtime (không đổi bản chất)":
+trace signal → CD → renderer sau migration; trước migration cùng flow, chỉ khác tầng differ
+(không phải code chạy được).
+
+signal isNew().set(true)
+  → CD tới component → đọc binding [class]="{'isNew': isNew()}"
+  → renderer add/remove class trên DOM element
+  (Trước migration, cùng flow — chỉ khác chỗ engine đi qua directive NgClass
+   +KeyValueDiffer thay vì class binding instruction dựng sẵn)

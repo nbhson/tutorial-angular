@@ -1,0 +1,6 @@
+README mục "Cách hoạt động chi tiết — Bẫy zoneless trong spec (giao điểm folder 2)":
+kịch bản flaky hay gặp khi migrate spec sang Vitest cho app zoneless.
+
+App zoneless: await fixture.whenStable() trước assert
+  → CLI tự thêm khi scaffold spec cho app zoneless (fix #9dab5780a)
+  → khi migrate project cũ sang Vitest, nhớ thêm tay chỗ còn thiếu

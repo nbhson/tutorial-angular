@@ -16,26 +16,15 @@ Mục này giải thích chi tiết cơ chế "tái sử dụng DOM" — trái t
 
 ### Ví dụ: Danh sách Ninja
 
-Giả sử server render trang HTML này:
+Giả sử server render trang HTML này — một danh sách 3 phần tử đã có sẵn trong DOM:
 
-```html
-<div id="ninja-list">
-  <div class="ninja">🥷 Naruto</div>
-  <div class="ninja">🥷 Sasuke</div>
-  <div class="ninja">🥷 Sakura</div>
-</div>
-```
+> 📄 **Code ví dụ:** [`examples/06-ninja-list-server-render.html`](examples/06-ninja-list-server-render.html)
 
 #### ❌ Không có Hydration — "Đập đi xây lại"
 
-```mermaid
-flowchart TD
-    A[Server render HTML] --> B[Gửi HTML về client]
-    B --> C[Client xóa toàn bộ DOM cũ]
-    C --> D[Client render lại từ đầu]
-    D --> E[Client gắn lại event listeners]
-    E --> F[⚠️ Flickering + lãng phí]
-```
+Sơ đồ từng bước: client xóa toàn bộ DOM server vừa gửi về, render lại từ đầu rồi gắn lại listeners — kết quả là flickering và lãng phí:
+
+> 📄 **Sơ đồ:** [`examples/07-so-do-khong-co-hydration.txt`](examples/07-so-do-khong-co-hydration.txt)
 
 **Chi tiết từng bước:**
 1. Server đã render xong HTML → gửi về client
@@ -47,15 +36,9 @@ flowchart TD
 
 #### ✅ Có Hydration — "Dùng nhà có sẵn"
 
-```mermaid
-flowchart TD
-    A[Server render HTML] --> B[Gửi HTML về client]
-    B --> C[Client giữ nguyên DOM cũ]
-    C --> D[Client so sánh DOM server vs client]
-    D --> E[Chỉ patch phần khác biệt]
-    E --> F[Gắn event listeners vào DOM có sẵn]
-    F --> G[✅ Không flickering + tiết kiệm]
-```
+Sơ đồ ngược lại: client giữ nguyên DOM cũ, so sánh và chỉ patch phần khác biệt trước khi gắn listeners — không flickering, tiết kiệm:
+
+> 📄 **Sơ đồ:** [`examples/08-so-do-co-hydration.txt`](examples/08-so-do-co-hydration.txt)
 
 **Chi tiết từng bước:**
 1. Server đã render xong HTML → gửi về client
@@ -85,21 +68,9 @@ Angular 17 dùng **non-destructive hydration** — không xóa DOM server, mà s
 
 Mục này nói về tổ chức thư mục của demo. Đọc để biết file nào giữ vai trò gì trước khi đi vào chi tiết.
 
-```
-1_hydration/
-├── src/
-│   ├── app/
-│   │   ├── app.component.ts          # Root component
-│   │   ├── app.component.html        # Root template
-│   │   ├── app.config.ts             # Client config - cung cấp provideClientHydration
-│   │   ├── app.config.server.ts      # Server config - cung cấp provideServerRendering
-│   │   └── app.routes.ts             # Routes
-│   ├── main.ts                       # Client bootstrap
-│   ├── main.server.ts                # Server bootstrap
-│   └── server.ts                     # Express server
-├── angular.json
-└── package.json
-```
+Demo gồm các file: `app.component.ts`/`.html` (root), `app.config.ts` (client), `app.config.server.ts` (server), `app.routes.ts`, `main.ts`, `main.server.ts`, `server.ts` kèm `angular.json`/`package.json`:
+
+> 📄 **Sơ đồ:** [`examples/09-cau-truc-files.txt`](examples/09-cau-truc-files.txt)
 
 ## Chi tiết từng file
 

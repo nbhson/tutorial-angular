@@ -73,27 +73,9 @@ Bốn ví dụ dưới đây minh họa từ two-way binding cơ bản tới for
 
 Mục này theo dõi vòng đời một cú click: từ child update qua signal tới parent sync — đọc để hiểu hai bên "bắt tay" tự động thế nào.
 
-```
-Parent: [(count)]="parentCount"
-        │
-        ▼
-Child: count = model<number>(0)
-        │
-        ▼
-User click increment
-        │
-        ▼
-child.count.update(c => c + 1)
-        │
-        ▼
-Angular emit countChange event
-        │
-        ▼
-Parent: parentCount.set(newValue)
-        │
-        ▼
-Both parent and child synchronized
-```
+- Sơ đồ ASCII vòng two-way binding: click ở child → signal update → emit → parent sync.
+
+> 📄 **Sơ đồ:** [`examples/11-flow-model-two-way-binding.txt`](examples/11-flow-model-two-way-binding.txt)
 
 > **Tóm gọn 1 câu:** Một cú click chạy cả vòng tròn: child đổi signal → event tự bay về parent → hai bên cùng đồng bộ, không cần bạn nối dây.
 
@@ -130,7 +112,15 @@ Mục này là 5 quy tắc để dùng `model()` đúng chỗ — từ naming co
 
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/3_api-stability-changes/2_model-inputs-stable
-npm install
-ng serve
+Mục này hướng dẫn kiểm chứng `model()`. **Lưu ý:** folder chỉ chứa `examples/` (snippet), **không có `package.json`** — hãy chép code vào một project Angular 20 để chạy.
+
+- Lệnh chạy: tạo project Angular 20, chép snippet từ `examples/` vào rồi `npm install` + `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/12-chay-thu.sh`](examples/12-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** `model()` đã stable từ trước v20 — folder chỉ có `examples/` để chép vào project, không chạy `ng serve` trực tiếp.
+
+## Reference URL chính thức
+
+- [`model()` — Angular API](https://angular.dev/api/core/model) · [Signal inputs guide](https://angular.dev/guide/signals)
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)

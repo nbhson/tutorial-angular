@@ -1,6 +1,6 @@
 # WebMCP — MCP Chạy Trong Trình Duyệt
 
-## Tổng quan
+## WebMCP là gì?
 
 Mục này giải thích WebMCP là gì và vì sao nó đáng chú ý dù vẫn experimental. Đọc để nắm được ý tưởng "đưa tay cho AI dùng ngay trong trình duyệt" trước khi xem API.
 
@@ -10,7 +10,7 @@ Thay vì để AI agent lái một UI phức tạp qua các tương tác DOM (đ
 
 > ⚠️ **Lưu ý**: Tính năng này ở tài liệu chính thức là **experimental** — API có thể thay đổi ngoài major versions. Không nên dùng cho production mà chưa nắm rõ ràng buộc.
 
-## WebMCP dùng để làm gì trong Angular web?
+## Vấn đề giải quyết — WebMCP dùng để làm gì trong Angular web?
 
 Mục này giải thích phần "Web" trong WebMCP khác gì MCP server quen thuộc, kèm 4 ứng dụng thực tế trong app Angular. Đọc để biết WebMCP giải được bài toán nào mà backend làm không được.
 
@@ -81,7 +81,7 @@ Cái mà Angular mang lại so với MCP server thông thường: **DI + signals
 
 > **Tóm gọn 1 câu:** WebMCP cho phép AI agent "mượn tay" app Angular của bạn — đọc signal, điền form, gọi service trực tiếp — thay vì giả làm người dùng click từng nút.
 
-## API Chính (đều experimental)
+## Cú pháp — API Chính (đều experimental)
 
 Mục này liệt kê 4 API experimental để đăng ký tool ở các phạm vi khác nhau (app, service, form, route). Đọc để biết chức nào dùng ở đâu, chi tiết ví dụ nằm ở mục sau.
 
@@ -90,9 +90,11 @@ Mục này liệt kê 4 API experimental để đăng ký tool ở các phạm v
 | `provideExperimentalWebMcpTools(tools)` | `@angular/core` | Đăng ký tools cho toàn bộ vòng đời app (đăng ký khi init, gỡ khi destroy). Dùng được ở root app providers hoặc route providers |
 | `declareExperimentalWebMcpTool(tool)` | `@angular/core` | Đăng ký một tool trong bất kỳ injection context nào (ví dụ trong constructor của service), tự động gỡ khi context bị destroy |
 | `provideExperimentalWebMcpForms()` | `@angular/forms/signals` | Root provider bật tính năng implicit Signal Forms tools |
-| `withExperimentalAutoCleanupInjectors()` | `@angular/router` | Router feature cho route-scoped tools: tự động gỡ tools khi người dùng điều hướng khỏi route |
+| `withExperimentalAutoCleanupInjectors()` | `@angular/router` | Router feature cho route-scoped tools: tự động gỡ tools khi người dùng điều hướng khỏi route. **Cập nhật v22.2**: router đã stabilize auto-cleanup injectors (`stabilize auto cleanup injectors feature`) — tồn tại song song biến thể không `Experimental` trong tên |
 
 > **Cách đọc bảng này:** chọn API theo phạm vi sống của tool — toàn app thì `provideExperimentalWebMcpTools`, theo service thì `declareExperimentalWebMcpTool`, implicit form thì `provideExperimentalWebMcpForms`, gắn route thì `withExperimentalAutoCleanupInjectors()`.
+
+> **Tóm gọn 1 câu:** Bốn cửa đăng ký tool — app, service, form, route — tất cả đều mang prefix `Experimental` trong tên API, dấu hiệu chính thức rằng chưa phải stable.
 
 ### Cấu trúc của một tool
 
@@ -154,6 +156,30 @@ Khi bật implicit tool này, Angular sẽ:
 
 > **Tóm gọn 1 câu:** Implicit tool biến form Signal Forms thành một tool AI gọi được — schema tự sinh từ giá trị khởi tạo, validation và submission cũng kết nối sẵn để AI tự sửa lỗi.
 
+## Flow hoạt động từng bước
+
+Mục này mô tả vòng đời của một tool WebMCP — từ lúc đăng ký tới lúc bị gỡ.
+
+- Vòng đời 5 bước: boot/navigate đăng ký tool vào `navigator.modelContext` → agent đọc name/description/inputSchema → `execute` chạy trong injection context, thao tác thật vào signal/service/form → kết quả quay lại agent → auto-cleanup gỡ tool khi phạm vi chết.
+
+> 📄 **Kịch bản:** [`examples/14-kich-ban-vong-doi-tool-webmcp.txt`](examples/14-kich-ban-vong-doi-tool-webmcp.txt)
+
+> **Tóm gọn 1 câu:** Vòng đời tool: đăng ký theo phạm vi → agent thấy schema → execute chạy trong DI context → result quay về agent → auto-cleanup gỡ khi phạm vi chết.
+
+## Khi nào dùng / chưa nên dùng
+
+**Thử ngay khi:**
+- Bạn muốn assistant trong app đọc state thật, điền form Signal Forms, hoặc thao tác tác vụ có cấu trúc
+- Prototype tính năng "AI điều khiển UI" không muốn dựng MCP server riêng
+
+**Chưa nên dùng cho production khi:**
+- Bạn chưa đọc kỹ ràng buộc experimental (API đổi tên/chữ ký giữa chừng, tên hiện tại đều chứa `Experimental`)
+- Tool có tác vụ nhạy cảm mà bạn chưa tự validate input runtime (Angular không validate giúp)
+
+> Lưu ý version: tính năng vào changelog **v22.0.0** (`add provideWebMcpTools`, `export experimental declareWebMcpTool support`); **v22.2.0** bổ sung `support annotations in WebMCP tool declarations` và hard-code `readOnlyHint`/`untrustedContentHint` cho implicit signal-form tools; router auto-cleanup đi kèm được stabilize ở cùng bản 22.2.
+
+> **Tóm gọn 1 câu:** WebMCP là "sân chơi nghiêm túc" cho Angular 22 — đáng thử, nhưng production thì chờ nó hết prefix Experimental.
+
 ## Lưu Ý Quan Trọng (Best Practices)
 
 Mục này gom 3 quy tắc tránh "sập hầm" khi dùng WebMCP: trùng tên tool, quên validate, và cách test. Đọc kỹ trước khi thử lên app thật.
@@ -185,16 +211,9 @@ App demo "Smart Thermostat" gồm:
 
 **Cấu trúc file:**
 
-```text
-src/
-├── main.ts                         # provideExperimentalWebMcpTools (app level)
-├── app/
-│   ├── app.config.ts               # provideRouter + withExperimentalAutoCleanupInjectors + provideExperimentalWebMcpForms
-│   ├── app.routes.ts               # route-scoped provideExperimentalWebMcpTools cho /dashboard
-│   ├── thermostat.service.ts       # declareExperimentalWebMcpTool (get/set_temperature)
-│   ├── home/home.component.ts      # Signal Forms + experimentalWebMcpTool (registerUser)
-│   └── dashboard/dashboard.component.ts
-```
+- Sáu file `src/`: `main.ts` (tool app-level), `app.config.ts` (router + auto-cleanup + forms), `app.routes.ts` (tool cho `/dashboard`), `thermostat.service.ts`, `home/home.component.ts` (Signal Forms), `dashboard/dashboard.component.ts` — project Angular thật nằm ngay trong thư mục này, không copy vào `examples/`.
+
+> 📄 **Sơ đồ:** [`examples/15-so-do-cay-thu-muc-src-demo.txt`](examples/15-so-do-cay-thu-muc-src-demo.txt)
 
 **Test với mock WebMCP client**: Trình duyệt thường chưa có `navigator.modelContext`, nên tools sẽ không đăng ký trong dev. Để kiểm chứng vòng đời tool (register → auto-cleanup), inject một mock vào `navigator.modelContext` trước khi app boot:
 
@@ -206,3 +225,5 @@ Rồi mở `http://localhost:4200/` — console sẽ liệt kê `greet`, `get_te
 
 ## Tham khảo
 - [Angular WebMCP — Official Docs](https://angular.dev/ai/webmcp)
+- [Angular v22.0.0 changelog — WebMCP](https://github.com/angular/angular/releases/tag/v22.0.0) · [v22.2.0 changelog](https://github.com/angular/angular/releases/tag/v22.2.0)
+- [Angular v22 Release — angular.dev/events/v22](https://angular.dev/events/v22)

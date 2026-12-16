@@ -1,0 +1,26 @@
+# Sơ đồ cây cấu trúc files của demo deferrable views — README mục "Cấu trúc files"
+
+3_deferrable-variable/
+├── src/
+│   ├── app/
+│   │   ├── app.component.html        # Template demo @defer với custom triggers
+│   │   ├── app.component.ts          # Component logic với custom trigger conditions
+│   │   ├── app.component.scss        # Styles
+│   │   ├── components/
+│   │   │   ├── large/
+│   │   │   │   ├── large.component.html    # Large component template
+│   │   │   │   ├── large.component.ts      # Standalone component
+│   │   │   │   └── large.component.scss    # Styles
+│   │   │   └── large-2/
+│   │   │       ├── large-2.component.html  # Large component 2 template
+│   │   │       ├── large-2.component.ts    # Standalone component
+│   │   │       └── large-2.component.scss  # Styles
+│   │   ├── config/
+│   │   │   └── app.config.ts         # App configuration
+│   │   └── routes/
+│   │       └── app.routes.ts         # Routes
+│   ├── main.ts
+│   ├── styles.scss
+│   └── index.html
+├── angular.json
+└── package.json

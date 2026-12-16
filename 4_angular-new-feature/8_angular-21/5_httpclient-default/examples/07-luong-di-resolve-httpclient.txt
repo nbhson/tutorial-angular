@@ -1,0 +1,16 @@
+README mục "Cách hoạt động chi tiết": trace DI resolve HttpClient qua các injector
+trước (≤ v20) và sau (v21) — ai cung cấp token, state thay đổi ra sao
+(không phải code chạy được).
+
+Luồng cũ (≤ v20):
+  inject(HttpClient)
+    → component/module injector: không có provider
+    → root injector: chỉ có provider NẾU appConfig gọi provideHttpClient()
+    → chưa provide 5x → NullInjectorError: No provider for HttpClient ✗
+
+Luồng mới (v21):
+  inject(HttpClient)
+    → root injector: @angular/common/http tự đăng ký providers mặc định từ #56212
+    → nhận ngay HttpClient backed bởi HttpXhrBackend + pipeline "trần" ✓
+  Nếu appConfig VẪN khai provideHttpClient(...):
+    → provider tường minh của app thay thế mặc định, kèm interceptors/options đã cấu hình

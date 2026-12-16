@@ -1,57 +1,131 @@
-# 9. HttpResponse / HttpErrorResponse thêm `responseType` (Angular 21)
+# 9. HTTP Response Type — Debug CORS bằng `responseType` (Angular 21)
 
-## Tổng quan
+## Mục này về cái gì?
 
-> ⚠️ Đính chính: generic `http.get<T>()` **đã có từ lâu** (không phải feature v21). Feature thật của Angular 21 là `HttpResponse` và `HttpErrorResponse` được bổ sung thuộc tính **`responseType`**, giúp **debug CORS / opaque responses** dễ hơn.
+Mục này trả lời: `HttpResponse`/`HttpErrorResponse` được thêm field gì, và **điều kiện để field đó có giá trị**. Ví von: trước đây khi request chết, Angular đưa bạn tờ biên bản chỉ ghi "sự cố, không rõ loại"; v21 in thêm dòng "thuộc tính phản hồi: basic/cors/opaque/..." — nhưng máy in đó gắn ở trạm Fetch, ai đi trạm XHR (mặc định) thì biên bản vẫn trắng ô này.
 
-Khi browser chặn response do CORS (opaque response), trước đây developer chỉ thấy status `0` và body `null` mà không biết vì sao. Từ Angular 21, `responseType` cho biết response thuộc loại nào: `basic` | `cors` | `opaque` | `opaqueredirect` | `error` (theo Fetch spec).
+Commit gốc trong changelog v21.0.0 (mục http): **"Add reponseType property to HttpResponse and HttpErrorResponse" (#63043)** (changelog typo "reponseType", field thật là `responseType`).
 
-Ví von: trước đây bưu điện trả về kiện hàng rỗng kèm dòng chữ "không giao được" — bạn không biết tại sao; giờ kiện hàng có tem lý do rõ ràng: "bị hải quan chặn (opaque)", "giao chéo bưu cục (cors)", hay "đường sập (error)".
+API: `HttpResponseBase` được thêm `responseType?: ResponseType` — `'basic' | 'cors' | 'opaque' | 'opaqueredirect' | 'error'`; chỉ có giá trị khi dùng Fetch backend (`withFetch()`), với XHR backend (mặc định ở v21) → `undefined`.
 
-> **Tóm gọn 1 câu:** `responseType` là cái tem lý do trên kiện hàng bị trả về — nhìn phát biết response bị chặn vì CORS hay do lỗi mạng, khỏi đoán mò.
+> 📄 **Code ví dụ:** [`examples/04-api-responsetype-trong-source.ts`](examples/04-api-responsetype-trong-source.ts) (trích shape thật trong `@angular/common/http`, kèm ghi chú chống nhầm lẫn)
 
-## Tại sao cần thay đổi?
+Giá trị đúng 5 nhãn `ResponseType` của Fetch API — không phải kiểu body (`json`/`text`) như tên dễ nhầm.
 
-Mục này cho thấy sự mù mờ trước đây qua code: cùng một lỗi CORS nhưng giờ có dữ liệu để chẩn đoán.
+> **Tóm gọn 1 câu:** v21 thêm `response.responseType` (`basic`/`cors`/`opaque`/`opaqueredirect`/`error`) để phân biệt "status 0 do đâu", nhưng **chỉ populate khi HttpClient chạy Fetch backend qua `withFetch()`** — XHR mặc định cho ra `undefined`.
+
+## Vấn đề giải quyết
+
+Mục này nêu "nỗi đau" CORS/status-0 mà demo của folder minh họa.
+
+Request xuyên CORS chết thường về `status: 0` — và nguyên nhân thì có mấy loại khác hẳn nhau:
+
+| Hiện tượng status 0 | Nguyên nhân thật |
+|---|---|
+| Browser block CORS | Server thiếu `Access-Control-Allow-Origin` |
+| Opaque response (no-cors mode) | Chủ đích fetch chế độ hạn chế, không đọc được body |
+| Redirect bị chặn | opaque-redirect |
+| Mạng đứt / server sập | network error thuần |
+
+Với XHR backend, bốn trường hợp này **thông tin giống hệt nhau** — dev đoán mò mất cả buổi:
+
+- Trước v21: trong `error` handler chỉ đọc được `err.status` = 0 — opaque, network down hay CORS, không phân biệt được.
 
 > 📄 **Code ví dụ:** [`examples/01-tai-sao-can-thay-oi.ts`](examples/01-tai-sao-can-thay-oi.ts)
 
+Cùng lúc đó v21 cũng **deprecated `HttpResponseBase.statusText`** (#64176 — mục Deprecations duy nhất của v21.0.0): `statusText` vốn không đáng tin (rỗng khi CORS/network error, khác nhau giữa browser) — `responseType` là người kế thừa đúng việc "gắn nhãn cho loại phản hồi".
+
+> **Tóm gọn 1 câu:** Field mới biến "status 0 + cầu nguyện" thành đọc được nguyên nhân phản hồi — đồng thời Angular đánh dấu `statusText` (công cụ đoán già cũ) là deprecated.
+
+## Cú pháp
+
+Mục này dùng code demo folder — debug CORS thật trong component.
+
+### Có thêm một dòng đọc field
+
+- Sau v21: thêm một dòng `console.log(err.responseType)` — đọc được `'opaque' | 'cors' | 'basic' | 'error'`, biết ngay do CORS.
+
 > 📄 **Code ví dụ:** [`examples/02-tai-sao-can-thay-oi.ts`](examples/02-tai-sao-can-thay-oi.ts)
 
-## Ví dụ chi tiết
-
-Mục này gồm code debug CORS và bảng giải nghĩa từng giá trị `responseType`.
-
-### Component — Debug CORS bằng responseType
+### Component chẩn đoán CORS hoàn chỉnh (demo)
 
 > 📄 **Code ví dụ:** [`examples/03-component-debug-cors-bang-responsetype.ts`](examples/03-component-debug-cors-bang-responsetype.ts)
 
-### Các giá trị responseType (theo Fetch spec)
+- `inject(HttpClient)` + `get('/api/users', { observe: 'response' })`: nhánh `next` log `res.responseType` ('basic' | 'cors' — response hợp lệ); nhánh `error` gặp `'opaque'`/`'opaqueredirect'` → set message CORS ("kiểm tra Access-Control-Allow-Origin ở server"), còn lại dùng `err.message`. File example còn kèm cả template `@if (loading())` / `@for (user of users())` / `@if (error())` hoàn chỉnh.
 
-| Giá trị | Ý nghĩa |
-|---------|---------|
-| `basic` | Cùng origin — response đầy đủ |
-| `cors` | Cross-origin hợp lệ (server có ACAO header) |
-| `opaque` | Bị chặn — browser giấu body/status vì thiếu CORS header |
-| `opaqueredirect` | Redirect tới opaque response |
-| `error` | Lỗi mạng (network error) |
+### Điều kiện tiên quyết — bật Fetch backend
 
-> **Cách đọc bảng này:** đây là "từ điển 5 loại tem" — khi debug, đọc giá trị `responseType` của response rồi tra ý nghĩa tại đây; quan trọng nhất là phân biệt `opaque` (bị chặn CORS) với `error` (lỗi mạng thật sự).
+- Thêm `provideHttpClient(withFetch())` vào `app.config.ts` — không có dòng này thì field luôn là `undefined`.
 
-> **Tóm gọn 1 câu:** Nắm 5 giá trị `responseType` là đủ chẩn đoán: `opaque` = bị CORS chặn, `error` = mạng hỏng, còn lại là các dạng giao hàng bình thường.
+> 📄 **Code ví dụ:** [`examples/05-app-config-phai-bat-with-fetch.ts`](examples/05-app-config-phai-bat-with-fetch.ts)
 
-## Best Practices
+Demo folder không kèm file config này — đây là **lỗ hổng mà tài liệu cũ của folder bỏ sót**: code `examples/02`/`03` chỉ chạy đúng như comment ghi trên dự án Angular v21 **mặc định XHR**; phải thêm `withFetch()` (hoặc chờ v22 — fetch là default).
 
-Mục này là 3 quy tắc debug CORS với `responseType` — nhớ bật `observe: 'response'` thì mới đọc được nó.
+> **Tóm gọn 1 câu:** Cú pháp chỉ là đọc `res.responseType`, nhưng nhớ chân tường: app v21 chưa `withFetch()` thì field này là `undefined`, mọi nhánh if đều rơi vào else.
 
-1. **Dùng `observe: 'response'`** khi cần debug CORS — mới đọc được `responseType`
-2. **Phân biệt `opaque` vs network error** trước khi báo lỗi cho user
-3. **`get<T>` generic vẫn dùng như cũ** — không có gì thay đổi ở v21
+## Cách hoạt động chi tiết
 
-> **Tóm gọn 1 câu:** Debug CORS: bật `observe: 'response'` để đọc `responseType`, phân biệt `opaque` với lỗi mạng, còn `get<T>` dùng y như cũ.
+Mục này lần theo đường đi của giá trị `responseType` từ browser tới object error.
 
-## Tham khảo
+### Luồng FetchBackend (`withFetch()`)
 
-- [Angular 21 — What's New — angular.love](https://angular.love/angular-21-whats-new)
-- [Angular 21 Announcement — blog.angular.dev](https://blog.angular.dev/announcing-angular-v21-57946c34f14b)
-- [Angular HttpClient Guide](https://angular.dev/guide/http/making-requests)
+- Fetch API trả `Response.type` sẵn 5 nhãn; FetchBackend (#63043) copy `response.type` → `res.responseType`; CORS block cho ra 'opaque', network failure thuần là 'error', redirect ngoài same-origin bị opaque hóa thành 'opaqueredirect' — error handler nhờ đó đưa đúng thông điệp.
+
+> 📄 **Sơ đồ:** [`examples/06-luong-fetchbackend-voi-fetch.txt`](examples/06-luong-fetchbackend-voi-fetch.txt)
+
+### Luồng XHRBackend (mặc định v21)
+
+- XMLHttpRequest không có khái niệm `response.type` → không tồn tại mapping nào để copy; `res.responseType === undefined`, code demo rơi vào nhánh else (`err.message`).
+
+> 📄 **Sơ đồ:** [`examples/07-luong-xhrbackend-mac-dinh.txt`](examples/07-luong-xhrbackend-mac-dinh.txt)
+
+Điểm dễ nhầm thứ hai: `responseType` **không liên quan** request option `responseType: 'json' | 'text' | ...` (kiểu body). Một bên là *nguồn gốc phản hồi theo Fetch spec*, một bên là *định dạng body you asked for* — cùng tên, khác tầng.
+
+> **Tóm gọn 1 câu:** Giá trị được "nhặt" nguyên xi từ `Response.type` của fetch — backend nào không mô hình Fetch (XHR) thì không có gì để nhặt.
+
+## So sánh công cụ chẩn đoán HTTP
+
+| Tín hiệu | Có từ | Giá trị | Vấn đề |
+|---|---|---|---|
+| `status: 0` | luôn | biết "có gì đó sai" | 4+ nguyên nhân gộp một nhãn |
+| `statusText` | ≤v20 | từng được dùng đoán | rỗng khi lỗi mạng/CORS, khác browser → **deprecated v21** |
+| `err.message` | luôn | text do Angular dựng | chung chung, không phân biệt opaque/CORS |
+| `responseType` | v21 + `withFetch()` | 5 nhãn Fetch spec | **undefined với XHR backend** |
+
+> **Cách đọc bảng này:** cột "Vấn đề" giải thích vì sao cả một mục Deprecations của v21 chỉ có đúng một dòng — và vì sao bản vá (responseType) đi kèm điều kiện sử dụng của nó.
+
+> **Tóm gọn 1 câu:** `responseType` là câu trả lời Angular cho chính sự thiếu tin cậy của `statusText` — nhưng chỉ phát huy trên đường ray Fetch.
+
+## Khi nào dùng?
+
+**Dùng (và nên bật `withFetch()`) khi:**
+
+- App của bạn hay gọi cross-origin và dev phải debug CORS — phân nhánh message theo `responseType` như demo
+- Chuẩn bị đường nâng cấp lên v22 (Fetch là default từ v22 — bật sớm để test hành vi, bao gồm cả progress events: upload progress **không hoạt động** với FetchBackend, cần `withXhr()` — xem docs making-requests)
+
+**Không mong chờ gì khi:**
+
+- App giữ XHR mặc định v21 — field tồn tại nhưng `undefined`; nếu cần debug CORS trên XHR, vẫn phải dựa Network panel của DevTools
+- Bạn định dùng nó làm "kiểm tra kiểu body" — nhầm chức năng, xem mục flow
+
+> **Tóm gọn 1 câu:** Đây là tính năng của dân debug CORS-on-Fetch; ai ở lại XHR thì coi như chưa có, và ai bật Fetch phải nhớ chuyện upload progress.
+
+## Lưu ý khi dùng (pitfalls + version note)
+
+1. **Version note:** vào v21.0.0 (19/11/2025), feat #63043; cùng release có deprecation `HttpResponseBase.statusText` (refactor #64176) — mục Deprecations DUY NHẤT của v21.
+2. **Điều kiện populate (đính chính lớn nhất cho folder này):** tài liệu cũ của folder viết như thể `responseType` luôn sẵn — thực tế API docs ghi rõ chỉ có giá trị khi dùng FetchBackend (`withFetch()`); XHR default → `undefined`. Mọi ví dụ chạy thật phải thêm provider đó.
+3. **Đừng nhầm với request option `responseType`** (`'json' | 'text' | 'blob'...`) — cùng tên, khác vật.
+4. **Type là optional (`?:`)** — strict code phải xử lý nhánh `undefined`; đừng switch exhaustive 5 nhãn mà thiếu default.
+5. **v22 đảo mặc định backend sang Fetch** (kèm `withFetch()` bị deprecate vì thừa) — nếu repo này có folder `9_angular-22`, đọc tiếp ở đó; còn ở v21, `withFetch()` vẫn là công tắc bật.
+6. **Deprecate `statusText` không có nghĩa field biến mất** — nó vẫn tồn tại tới khi major sau gỡ; code cũ đọc `statusText` sẽ warning, cân nhắc chuyển sang `responseType` (kèm `withFetch()`) hoặc message parsing.
+
+> **Tóm gọn 1 câu:** Ba câu thần chú: `withFetch()` trước đã, đừng nhầm hai `responseType`, và `statusText` đang trên đường ra cổng — `responseType` là người thế chỗ.
+
+## Reference
+
+- [Release notes 21.0.0 — GitHub](https://github.com/angular/angular/releases/tag/21.0.0)
+- [PR #63043 — Add responseType property to HttpResponse and HttpErrorResponse](https://github.com/angular/angular/pull/63043)
+- [HttpResponse API — angular.dev](https://angular.dev/api/common/http/HttpResponse)
+- [Making requests — angular.dev](https://angular.dev/guide/http/making-requests)
+- [Announcing Angular v21 — blog.angular.dev](https://blog.angular.dev/announcing-angular-v21-57946c34f14b)
+- [Angular 21 – what's new — angular.love](https://angular.love/angular-21-whats-new)

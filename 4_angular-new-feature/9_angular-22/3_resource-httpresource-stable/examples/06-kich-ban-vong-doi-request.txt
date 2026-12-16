@@ -1,0 +1,23 @@
+# KỊCH BẢN — vòng đời request của resource: params → loading → resolved → params đổi thì request cũ bị hủy và loader chạy lại → lỗi thì error() có giá trị; loader nhận abortSignal để hủy request HTTP thật.
+# (README mục "Flow hoạt động từng bước", folder 3_resource-httpresource-stable; nút reload() xem examples/04)
+
+Bước 1 — Khởi tạo
+  params chạy lần đầu → loader chạy với params hiện tại
+  status: loading → UI hiện isLoading() = true
+
+Bước 2 — Response về
+  status: resolved, value() có dữ liệu → UI re-render đúng view đọc nó
+
+Bước 3 — Params đổi (userId.set(2))
+  request CŨ (nếu còn treo) bị hủy
+  loader chạy lại với params mới → loading → resolved
+
+Bước 4 — Lỗi
+  loader reject/throw → error() có Error, isLoading() = false
+  → template hiện thông báo + nút reload():
+
+  <button (click)="data.reload()">Thử lại</button>   ← examples/04
+
+Bước 5 — Hủy chủ động trong loader
+  loader nhận abortSignal: fetch(url, { signal: abortSignal })
+  → request HTTP thật cũng bị hủy theo khi params đổi

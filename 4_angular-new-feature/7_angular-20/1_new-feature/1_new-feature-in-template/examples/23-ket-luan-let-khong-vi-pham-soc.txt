@@ -1,0 +1,16 @@
+# Kết luận @let không vi phạm SoC — README mục "Kết luận"
+@let KHÔNG vi phạm nguyên tắc SoC vì:
+
+1. Presentation logic THUỘC VỀ view
+   → @let chỉ xử lý presentation logic (computed display values)
+
+2. @let CẢI THIỆN SoC
+   → Giữ presentation logic trong template thay vì pollute component class
+   → Component class chỉ chứa business logic thực sự
+
+3. Angular template ĐÃ LUÔN chứa logic:
+   @if, @for, pipes, ternary operators, method calls...
+   @let chỉ là cách hợp lệ để xử lý presentation logic
+
+4. @let KHÔNG THỂ replace business logic
+   → Template system đã giới hạn: không side-effect, không state mutation

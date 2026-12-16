@@ -1,0 +1,10 @@
+# Phân biệt subscription và fetch request — README mục "Phân biệt Observable Subscription và Fetch Request"
+Component A subscribes → http.post('/api/beacon', data, { keepalive: true })
+         │
+         │  keepalive per-request + withFetch()
+         ▼
+Component A navigate away
+         │
+         ├──→ [Observable Subscription] → CLEANED UP (ngOnDestroy / takeUntilDestroyed) ✅
+         │
+         └──→ [Fetch Request (HTTP)] → CONTINUES (thanks to native keepalive flag) 🔄

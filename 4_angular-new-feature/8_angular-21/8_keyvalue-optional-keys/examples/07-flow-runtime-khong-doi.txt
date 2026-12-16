@@ -1,0 +1,9 @@
+README mục "Cách hoạt động chi tiết — Flow runtime (không đổi)":
+trace dựng–sắp–render của pipe khi chạy — y hệt v20, overload không sinh code runtime
+(không phải code chạy được).
+
+user().set({...}) → CD tới component → pipe transform chạy:
+  1. Object.keys(value) dựng mảng [{key, value}]
+  2. Sắp xếp: không có compareFn → defaultComparator (so sánh string/number/null)
+  3. Trả IterableDiffers đã sort → *ngFor cập nhật DOM
+(mọi bước này y hệt v20 — overload không sinh code runtime khác)

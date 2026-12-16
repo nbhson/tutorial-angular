@@ -1,0 +1,5 @@
+# Kết quả console của ví dụ @let — README mục "Ví dụ thực tế"
+Dealt 10 points of magic damage.
+Dealt 10 points of physical damage.
+Dealt 10 points of magic damage.
+Dealt 10 points of physical damage.

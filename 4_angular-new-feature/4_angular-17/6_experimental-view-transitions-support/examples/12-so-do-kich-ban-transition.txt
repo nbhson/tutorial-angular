@@ -1,0 +1,9 @@
+# Sơ đồ kịch bản từng bước khi view transition diễn ra — README mục "Cách View Transitions hoạt động"
+
+1. User click link trong Photo List
+2. Angular navigates sang Photo Detail route
+3. Browser detect viewTransitionName conflict
+4. Browser tự động animate:
+   - Thumbnail image (300x200) → Full-size image (600x400)
+   - Smooth scaling + positioning transition
+5. Transition hoàn tất

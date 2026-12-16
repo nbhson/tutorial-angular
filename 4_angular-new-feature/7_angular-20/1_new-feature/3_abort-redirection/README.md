@@ -17,7 +17,11 @@ Ví von: giống như hủy đơn hàng trên app ngay khi vừa bấm nhầm �
 
 ## API đúng
 
+Mục này chỉ ra API thật của abort navigation (và cái bẫy `.aborted` không tồn tại). Đọc trước khi xem vì sao cần nó.
+
 > 📄 **Code ví dụ:** [`examples/01-api-ung.ts`](examples/01-api-ung.ts)
+
+> **Tóm gọn 1 câu:** Chỉ có `Navigation.abort()`; muốn biết có bị hủy hay không thì bắt sự kiện `NavigationCancel`, đừng tìm `.aborted`.
 
 ## Tại sao cần feature này?
 
@@ -33,24 +37,11 @@ Khi user click vào một link → route bắt đầu load → nhưng user **tha
 
 ## Flow chi tiết
 
-```
-User click Link A
-        │
-        ▼
-Navigation A bắt đầu (đang load lazy module)
-        │
-        ▼
-User click Link B (thay đổi ý)
-        │
-        ▼
-Navigation A.abort() → Hủy bỏ navigation A
-        │
-        ▼
-Navigation B bắt đầu → Load route B
-        │
-        ▼
-UI hiển thị route B (không có race condition)
-```
+Mục này lần theo trình tự hai navigation chồng nhau và cách `abort()` cắt cái cũ. Đọc để hình dung timing.
+
+- Sơ đồ ASCII: user click Link B giữa chừng khiến Navigation A bị `abort()`.
+
+> 📄 **Sơ đồ:** [`examples/09-flow-abort-redirection.txt`](examples/09-flow-abort-redirection.txt)
 
 ## Use cases (đúng API)
 
@@ -110,8 +101,21 @@ Mục này tổng hợp các quy tắc dùng `abort()` an toàn — đặc biệ
 
 ## Chạy thử
 
-Mục này hướng dẫn chạy demo để xem abort navigation hoạt động.
+Mục này hướng dẫn xem abort navigation hoạt động. **Lưu ý:** folder này chỉ chứa thư mục `examples/` (snippet), **không có `package.json`** nên không `ng serve` trực tiếp được — hãy chép code trong `examples/` vào một project Angular 20 rồi chạy.
 
-> 📄 **Code ví dụ:** [`examples/08-chay-thu.sh`](examples/08-chay-thu.sh)
+> 📄 **Script tham khảo (chỉ đúng khi đã có project):** [`examples/08-chay-thu.sh`](examples/08-chay-thu.sh)
 
-Thử click nhanh giữa các route để xem abort navigation hoạt động.
+- Lệnh chạy: tạo project Angular 20, chép snippet từ `examples/` vào rồi `npm install` + `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/10-chay-thu.sh`](examples/10-chay-thu.sh)
+
+Thử click nhanh giữa các route để xem navigation cũ bị hủy, không còn race condition.
+
+> **Tóm gọn 1 câu:** Folder chỉ có `examples/` để đọc-chép — muốn chạy thật thì đưa code vào một project Angular 20 rồi `ng serve`.
+
+## Reference URL chính thức
+
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [Abort navigation PR #60380](https://github.com/angular/angular/pull/60380)
+- [`Navigation` / `Router` — Angular API](https://angular.dev/api/router/Navigation)
+- [Angular 20.2 — `Router.currentNavigation` signal](https://angular.dev/api/router/Router)

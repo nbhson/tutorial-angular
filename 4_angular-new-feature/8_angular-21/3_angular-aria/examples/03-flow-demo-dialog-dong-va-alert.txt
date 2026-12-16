@@ -1,0 +1,15 @@
+README mục "Cách hoạt động chi tiết — Flow demo (dialog đóng + alert)":
+trace 3 bước từ initial render tới screen-reader đọc live region (không phải code chạy được).
+Code demo: examples/02-vi-du-dung-uoc-ngay-khong-phu-thuoc.ts.
+
+Bước 1 — Initial render
+  notification = signal('') → @if false → div[role=alert] rỗng, im lặng
+
+Bước 2 — User bấm nút ×  (cả chuột lẫn Enter/Space từ bàn phím đều tới qua button native)
+  (click) → close() → notification.set('Đã đóng')
+  → signal change → template re-render (app zoneless cũng chạy được vì là signal)
+  → div[role=alert] có nội dung mới
+
+Bước 3 — Screen-reader
+  aria-live="polite" khiến AT đọc nội dung mới mà KHÔNG cắt lời user đang nghe
+  aria-label="Đóng dialog" cho nút × phát âm nghĩa thay vì "nút không tên"

@@ -1,0 +1,10 @@
+# Sơ đồ flow không có hydration — client xóa DOM server rồi render lại từ đầu (gây flickering) — README mục "❌ Không có Hydration — "Đập đi xây lại""
+
+```mermaid
+flowchart TD
+    A[Server render HTML] --> B[Gửi HTML về client]
+    B --> C[Client xóa toàn bộ DOM cũ]
+    C --> D[Client render lại từ đầu]
+    D --> E[Client gắn lại event listeners]
+    E --> F[⚠️ Flickering + lãng phí]
+```

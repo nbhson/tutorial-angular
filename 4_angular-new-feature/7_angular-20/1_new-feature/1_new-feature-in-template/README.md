@@ -15,13 +15,19 @@ Mục này giới thiệu `@let` — biến cục bộ khai báo ngay trong temp
 
 ## API mới
 
-```
-@let <tên> = <biểu thức>;
-```
+Mục này trình bày cú pháp khai báo của `@let`. Đọc để nắm khuôn hình thức trước khi xem vì sao nó hữu ích.
+
+- Khuôn cú pháp một dòng của `@let`.
+
+> 📄 **Code ví dụ:** [`examples/21-cuc-phap-khai-bao-let.txt`](examples/21-cuc-phap-khai-bao-let.txt)
 
 `@let` khai báo một biến cục bộ trong template, giá trị được tính toán và **tự động cập nhật** khi binding thay đổi. Biến chỉ có hiệu lực trong phạm vi block mà nó được khai báo (`@if`, `@for`, `@switch`, hoặc root template).
 
+> **Tóm gọn 1 câu:** Cú pháp chỉ một dòng — `@let tên = biểu thức;` — và biến sống đúng trong block khai báo nó.
+
 ## Tại sao cần `@let`?
+
+Mục này giải thích bài toán mà `@let` sinh ra để giải quyết. Đọc để hiểu khoảng trống trước v18.1.
 
 Trước Angular 20, nếu bạn muốn tái sử dụng một giá trị computed trong template, bạn có hai lựa chọn đều có nhược điểm:
 
@@ -36,6 +42,8 @@ Trước Angular 20, nếu bạn muốn tái sử dụng một giá trị comput
 
 ## Ví dụ thực tế
 
+Mục này mở đầu bộ ví dụ chạy thật (component + template + output) để bạn thấy `@let` in ra gì trước khi phân tích từng dòng.
+
 ### Component (`app.ts`)
 
 > 📄 **Code ví dụ:** [`examples/01-component-app-ts.ts`](examples/01-component-app-ts.ts)
@@ -46,14 +54,13 @@ Trước Angular 20, nếu bạn muốn tái sử dụng một giá trị comput
 
 ### Kết quả xuất ra
 
-```
-Dealt 10 points of magic damage.
-Dealt 10 points of physical damage.
-Dealt 10 points of magic damage.
-Dealt 10 points of physical damage.
-```
+- Bốn dòng kết quả in ra console từ demo `@let` ở trên.
+
+> 📄 **Code ví dụ:** [`examples/22-ket-qua-xuat-ra.txt`](examples/22-ket-qua-xuat-ra.txt)
 
 ## Phân tích chi tiết
+
+Mục này mổ xẻ từng mảnh của ví dụ ở trên — khai báo, phối hợp `@if`, và pattern kiểm tra key. Đọc tuần tự để hiểu flow.
 
 ### 1. `@let` khai báo biến cục bộ
 
@@ -78,6 +85,8 @@ Dealt 10 points of physical damage.
 
 ## So sánh trước và sau v18.1
 
+Mục này đặt cạnh nhau code cùng một việc, trước và sau khi có `@let`, để thấy mức gọn gàng. Đọc để so số dòng và độ sạch của component class.
+
 ### Trước v18.1
 
 > 📄 **Code ví dụ:** [`examples/06-truoc-v18-1.ts`](examples/06-truoc-v18-1.ts)
@@ -91,6 +100,8 @@ Dealt 10 points of physical damage.
 > 📄 **Code ví dụ:** [`examples/09-sau-v18-1-voi-let.html`](examples/09-sau-v18-1-voi-let.html)
 
 ## Các use case phổ biến
+
+Mục này liệt kê những tình huống hay gặp nhất mà `@let` phát huy giá trị. Đọc để nhận ra khi nào nên dùng.
 
 ### 1. Tái sử dụng giá trị computed
 
@@ -110,11 +121,15 @@ Dealt 10 points of physical damage.
 
 ## Scope rules
 
+Mục này chốt các quy tắc phạm vi hoạt động của biến `@let` — phần dễ sai nhất khi mới dùng.
+
 - `@let` chỉ có hiệu lực trong **block** mà nó được khai báo
 - Không thể truy cập `@let` ở **ngoài block** khai báo nó
 - Tên biến phải **duy nhất** trong scope
 
 > 📄 **Code ví dụ:** [`examples/14-scope-rules.html`](examples/14-scope-rules.html)
+
+> **Tóm gọn 1 câu:** Biến `@let` nằm trong block nào thì chỉ dùng được trong block đó — coi nó như biến local của một cặp `{ }`.
 
 ## `@let` có vi phạm nguyên tắc "HTML chỉ view, logic nằm trong TS" không?
 
@@ -165,23 +180,9 @@ Nguyên tắc gốc: **View chỉ render, logic nằm trong TypeScript**. Đây 
 
 ### Kết luận
 
-```
-@let KHÔNG vi phạm nguyên tắc SoC vì:
+- Block kết luận 4 ý: `@let` thuộc presentation logic nên không vi phạm Separation of Concerns.
 
-1. Presentation logic THUỘC VỀ view
-   → @let chỉ xử lý presentation logic (computed display values)
-
-2. @let CẢI THIỆN SoC
-   → Giữ presentation logic trong template thay vì pollute component class
-   → Component class chỉ chứa business logic thực sự
-
-3. Angular template ĐÃ LUÔN chứa logic:
-   @if, @for, pipes, ternary operators, method calls...
-   @let chỉ là cách hợp lệ để xử lý presentation logic
-
-4. @let KHÔNG THỂ replace business logic
-   → Template system đã giới hạn: không side-effect, không state mutation
-```
+> 📄 **Code ví dụ:** [`examples/23-ket-luan-let-khong-vi-pham-soc.txt`](examples/23-ket-luan-let-khong-vi-pham-soc.txt)
 
 > **Quy tắc thực tế**: Nếu logic đó **chỉ phục vụ việc hiển thị** và **không có side-effect**, nó **thuộc về view** — dù bạn đặt trong `@let`, binding expression, hay template method.
 
@@ -194,3 +195,10 @@ Mục này hướng dẫn chạy demo để thấy `@let` hoạt động thực 
 > 📄 **Code ví dụ:** [`examples/20-chay-thu.sh`](examples/20-chay-thu.sh)
 
 Mở `http://localhost:4200` để xem kết quả.
+
+> **Tóm gọn 1 câu:** Đây là project Angular hoàn chỉnh (có `package.json`) — `npm install && ng serve` là xem được `@let` chạy thật.
+
+## Reference URL chính thức
+- [`@let` template variables — Angular guide](https://angular.dev/guide/templates/variables) · [Control flow syntax guide](https://angular.dev/guide/templates/control-flow)
+- [Angular v18.1 (nơi `@let` ra mắt) — Release Notes](https://github.com/angular/angular/releases/tag/18.1.0)
+- [Announcing Angular v20 — blog chính thức](https://blog.angular.dev/announcing-angular-v20-b5c9c06cf301)

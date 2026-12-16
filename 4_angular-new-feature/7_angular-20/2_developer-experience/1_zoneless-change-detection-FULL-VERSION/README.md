@@ -37,6 +37,8 @@ Signals thay thế Zone.js bằng cách:
 
 ## Ví dụ thực tế
 
+Mục này gom các snippet zoneless thật — setup `main.ts`, component signals, effects, HTTP `resource()`. Đọc để thấy app zoneless cần gì.
+
 ### 1. Basic Setup (`main.ts`) — đúng
 
 > 📄 **Code ví dụ:** [`examples/02-1-basic-setup-main-ts-ung.ts`](examples/02-1-basic-setup-main-ts-ung.ts)
@@ -54,6 +56,8 @@ Signals thay thế Zone.js bằng cách:
 > 📄 **Code ví dụ:** [`examples/05-4-http-data-fetching-resource-van-experimental-trong.ts`](examples/05-4-http-data-fetching-resource-van-experimental-trong.ts)
 
 ## Trạng thái version
+
+Mục này đóng "tem trạng thái" cho zoneless theo mốc phát hành. Đọc nhanh để biết version của bạn ở giai đoạn nào.
 
 | v20 | 20.2 | 21 |
 |---|---|---|
@@ -82,43 +86,23 @@ Mục này đối chiếu flow change detection kiểu Zone (quét toàn bộ) v
 
 ## Flow chi tiết
 
+Mục này vẽ lại hai luồng change detection — Zone quét toàn cây vs Zoneless quét đúng nhánh bị ảnh hưởng. Đọc để thấy vì sao zoneless rẻ hơn.
+
 ### Zone-based (trước)
 
-```
-User click button
-        │
-        ▼
-Zone.js patch event handler
-        │
-        ▼
-Zone.js detect async operation
-        │
-        ▼
-Zone.js trigger change detection
-        │
-        ▼
-Angular check ALL components
-        │
-        ▼
-Re-render changed components
-```
+- Sơ đồ ASCII: Zone.js patch event handler rồi trigger change detection quét toàn bộ components.
+
+> 📄 **Sơ đồ:** [`examples/12-flow-zone-based.txt`](examples/12-flow-zone-based.txt)
 
 ### Zoneless (sau)
 
-```
-User click button
-        │
-        ▼
-Signal.update() called
-        │
-        ▼
-Angular check ONLY affected components
-        │
-        ▼
-Re-render specific components
-```
+- Sơ đồ ASCII: `signal.update()` → Angular chỉ check các components bị ảnh hưởng.
+
+> 📄 **Sơ đồ:** [`examples/13-flow-zoneless.txt`](examples/13-flow-zoneless.txt)
 
 ## Signal API Reference
+
+Mục này liệt kê nhanh các signal primitive cần thành thạo khi chạy zoneless. Đọc như tra cứu, ví dụ nằm trong `examples/`.
 
 ### `signal()`
 
@@ -148,9 +132,17 @@ Re-render specific components
 
 ## Chạy thử
 
-Mục này hướng dẫn chạy demo zoneless.
+Mục này hướng dẫn xem zoneless hoạt động. **Lưu ý:** dù tên là `...-FULL-VERSION`, folder này **chỉ chứa `examples/` + `README.md`, không có `package.json`** — không `ng serve` trực tiếp được. Hãy chép code trong `examples/` vào một project Angular 20, gọi `provideZonelessChangeDetection()` lúc bootstrap và bỏ `zone.js` khỏi polyfills để chạy zoneless.
 
-```bash
-cd 4_angular-new-feature/7_angular-20/2_developer-experience/1_zoneless-change-detection
-npm install
-ng serve
+- Lệnh chạy: tạo project Angular 20, chép snippet từ `examples/` vào (bật `provideZonelessChangeDetection()`, gỡ `zone.js`) rồi `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/14-chay-thu.sh`](examples/14-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** "FULL-VERSION" chỉ nghĩa là bộ examples đầy đủ, không phải project chạy được — folder không có `package.json`, phải chép code vào project Angular 20 rồi bật `provideZonelessChangeDetection()` và gỡ `zone.js`.
+
+## Reference URL chính thức
+
+- [Announcing Angular v20 — blog chính thức](https://blog.angular.dev/announcing-angular-v20-b5c9c06cf301)
+- [Zoneless change detection — Angular guide](https://angular.dev/guide/zoneless)
+- [`provideZonelessChangeDetection` — Angular API](https://angular.dev/api/core/provideZonelessChangeDetection)
+- [`provideBrowserGlobalErrorListeners` PR #60704](https://github.com/angular/angular/pull/60704)

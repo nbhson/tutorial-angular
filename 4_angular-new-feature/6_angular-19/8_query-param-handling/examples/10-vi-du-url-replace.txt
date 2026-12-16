@@ -1,0 +1,5 @@
+# Ví dụ URL với `queryParamsHandling: 'replace'` (mặc định) — từ `/products?page=1&sort=asc` navigate đến `/details` kèm `queryParams: { page: 2 }`: kết quả `/details?page=2`, param `sort` cũ bị mất — README mục "Query Params Handling Options" / tiểu mục "queryParamsHandling: 'replace' (default)"
+
+URL hiện tại:  /products?page=1&sort=asc
+Navigate đến:  /details (replace + queryParams: { page: 2 })
+Kết quả URL:   /details?page=2  ❌ sort bị mất!

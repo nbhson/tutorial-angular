@@ -1,0 +1,11 @@
+# Sơ đồ luồng dữ liệu của `favoriteColorId` — hai đường ghi: user click → `.set(id)` (hiển thị ngay) và source đổi → `computation(source, previous)` (giữ hay reset) — README mục "Cách hoạt động chi tiết" / tiểu mục "Quy tắc chung"
+
+             ┌────────────────────────────┐
+User click → │ favoriteColorId.set(id)    │ ──→ giá trị mới, hiển thị ngay
+             └────────────────────────────┘
+                        ▲
+             ┌──────────┴─────────────────────┐
+source đổi → │ computation(source, previous)  │ ──→ chỉ chạy KHI source đổi:
+(colorOptions│   giá trị cũ còn hợp lệ → giữ  │     giá trị mới = kết quả
+ .set(...))  │   giá trị cũ mất chỗ → null    │
+             └────────────────────────────────┘

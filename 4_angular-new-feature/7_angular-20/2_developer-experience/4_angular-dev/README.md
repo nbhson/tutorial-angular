@@ -52,29 +52,19 @@ Mục này giới thiệu 4 tính năng nổi bật của angular.dev — mỗi 
 
 ## So sánh trước và sau
 
+Mục này liệt kê cây nội dung của site cũ và mới để thấy độ đầy đủ. Đọc để biết angular.dev có gì mà angular.io thiếu.
+
 ### Trước: angular.io
 
-```
-angular.io
-├── Guide docs (text-heavy)
-├── Tutorial docs (static)
-├── API reference (basic)
-├── No code playground
-├── No search
-└── Old design
-```
+- Cây nội dung site cũ angular.io: text-heavy, static, không playground, không search.
+
+> 📄 **Sơ đồ:** [`examples/05-cay-noi-dung-angular-io.txt`](examples/05-cay-noi-dung-angular-io.txt)
 
 ### Sau: angular.dev
 
-```
-angular.dev
-├── Guide docs (interactive)
-├── Tutorials (with playground)
-├── API reference (rich examples)
-├── Code playground
-├── Full-text search + AI
-└── Modern design + dark mode
-```
+- Cây nội dung site mới angular.dev: interactive, playground, search + AI, dark mode.
+
+> 📄 **Sơ đồ:** [`examples/06-cay-noi-dung-angular-dev.txt`](examples/06-cay-noi-dung-angular-dev.txt)
 
 **Lợi ích:**
 - ✅ Learning curve giảm đáng kể
@@ -98,3 +88,11 @@ angular.dev
 Mục này là bước cuối: mở địa chỉ và bắt đầu dùng.
 
 Mở `https://angular.dev` để bắt đầu.
+
+> **Tóm gọn 1 câu:** Không có gì để `ng serve` — đây là website tài liệu, chỉ cần mở `https://angular.dev` (và `https://angular.dev/playground` để chạy code thử).
+
+## Reference URL chính thức
+
+- [angular.dev — trang docs chính thức](https://angular.dev/)
+- [angular.dev/tutorials](https://angular.dev/tutorials) · [angular.dev/playground](https://angular.dev/playground)
+- [Announcing Angular v18 (thời điểm angular.dev ra mắt) — blog](https://blog.angular.dev/announcing-angular-v18-a7ebb4a4a303)

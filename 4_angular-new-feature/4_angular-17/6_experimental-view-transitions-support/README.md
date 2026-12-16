@@ -12,32 +12,9 @@ View Transitions API là một Web Platform API mới, cho phép developers tạ
 
 ## Cấu trúc files
 
-```
-6_experimental-view-transitions-support/
-├── src/
-│   ├── app/
-│   │   ├── app.component.html        # Root template
-│   │   ├── app.component.ts          # Root component
-│   │   ├── app.component.scss        # Styles
-│   │   ├── app.config.ts             # App config — withViewTransitions()
-│   │   ├── app.routes.ts             # Routes — PhotoList, PhotoDetail
-│   │   ├── components/
-│   │   │   ├── photolist/
-│   │   │   │   ├── photolist.component.html    # Photo list template
-│   │   │   │   ├── photolist.component.ts      # Photo list logic
-│   │   │   │   └── photolist.component.scss    # Styles
-│   │   │   └── photodetail/
-│   │   │       ├── photodetail.component.html  # Photo detail template
-│   │   │       ├── photodetail.component.ts    # Photo detail logic
-│   │   │       └── photodetail.component.scss  # Styles
-│   │   └── constant/
-│   │       └── photo.constant.ts     # Photo data constant
-│   ├── main.ts
-│   ├── styles.scss
-│   └── index.html
-├── angular.json
-└── package.json
-```
+Demo là app PhotoList → PhotoDetail, đánh dấu element transition qua `[style.viewTransitionName]`:
+
+> 📄 **Sơ đồ:** [`examples/11-cau-truc-files.txt`](examples/11-cau-truc-files.txt)
 
 ## Chi tiết từng file
 
@@ -95,15 +72,9 @@ Component hiển thị chi tiết ảnh, sử dụng cùng `viewTransitionName` 
 
 Mục này nói về trình tự diễn ra khi bạn click link giữa hai trang — đọc để hiểu browser "nhìn" gì mà biết phải animate cái nào.
 
-```
-1. User click link trong Photo List
-2. Angular navigates sang Photo Detail route
-3. Browser detect viewTransitionName conflict
-4. Browser tự động animate:
-   - Thumbnail image (300x200) → Full-size image (600x400)
-   - Smooth scaling + positioning transition
-5. Transition hoàn tất
-```
+Kịch bản 5 bước từ lúc click link đến lúc transition hoàn tất — browser tự animate thumbnail thành ảnh full-size:
+
+> 📄 **Sơ đồ:** [`examples/12-so-do-kich-ban-transition.txt`](examples/12-so-do-kich-ban-transition.txt)
 
 Ví von: `viewTransitionName` giống như thẻ tên đeo trên người — hai diễn viên ở hai cảnh khác nhau cùng đeo một thẻ tên, browser sẽ quay cận cảnh chuyển động của họ giữa hai cảnh.
 

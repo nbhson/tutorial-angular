@@ -1,0 +1,12 @@
+# Sơ đồ ASCII so sánh thời điểm chạy `effect()`: trước Angular 19 đi qua microtask queue (chạy quá sớm/quá muộn) — Angular 19: component effects chạy ĐỒNG BỘ trong change detection cycle, root effects vẫn qua microtask — README mục "Vấn đề giải quyết" / tiểu mục "2. Thay đổi thời gian thực thi"
+
+Trước Angular 19:                    Angular 19:
+┌─────────────────────┐             ┌─────────────────────────────────┐
+│ Change Detection     │             │ Component effects: chạy ĐỒNG BỘ │
+│       ↓              │             │ trong change detection cycle    │
+│ Microtask Queue      │             │ (cùng cycle, DOM đã update)     │
+│       ↓              │             ├─────────────────────────────────┤
+│ Effect executes      │             │ Root effects (tạo ngoài CD,     │
+│ (có thể quá sớm /   │             │ vd. ở root injector): vẫn chạy  │
+│  quá muộn)           │             │ qua microtask như cũ            │
+└─────────────────────┘             └─────────────────────────────────┘

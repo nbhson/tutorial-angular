@@ -12,28 +12,9 @@ Trước đây, nếu component có `@Input() expanded: boolean`, việc sử d�
 
 ## Cấu trúc files
 
-```
-7_input-value-transforms/
-├── src/
-│   ├── app/
-│   │   ├── app.component.html          # Root template — sử dụng boolean attribute
-│   │   ├── app.component.ts            # Root component
-│   │   ├── app.component.scss          # Styles
-│   │   ├── components/
-│   │   │   └── child/
-│   │   │       ├── child.component.html    # Child template — hiển thị expanded value
-│   │   │       ├── child.component.ts      # Child component — @Input với transform
-│   │   │       └── child.component.scss    # Styles
-│   │   ├── config/
-│   │   │   └── app.config.ts           # App configuration
-│   │   └── routes/
-│   │       └── app.routes.ts           # Routes
-│   ├── main.ts
-│   ├── styles.scss
-│   └── index.html
-├── angular.json
-└── package.json
-```
+Demo gồm root template dùng boolean attribute và child component khai báo `@Input` có transform:
+
+> 📄 **Sơ đồ:** [`examples/12-cau-truc-files.txt`](examples/12-cau-truc-files.txt)
 
 ## Chi tiết từng file
 
@@ -67,15 +48,9 @@ Sử dụng boolean attribute syntax — giờ đã hoạt động đúng:
 
 Mục này nói về cơ chế chuyển đổi bên dưới — đọc để hiểu vì sao attribute giờ không còn gây lỗi.
 
-```
-Cũ syntax:
-  <app-child expanded/>  →  expanded = "expanded" (string)  →  LỖI type mismatch
+Sơ đồ cho thấy cùng một cú pháp attribute nhưng giá trị vào component khác nhau thế nào giữa cú pháp cũ (string gây lỗi) và cú pháp có transform (boolean đúng):
 
-New syntax với transform:
-  <app-child expanded/>  →  expanded = true (boolean)  →  Hoạt động đúng!
-  <app-child/>           →  expanded = false (boolean) →  Mặc định
-  <app-child [expanded]="true"/> → expanded = true       →  Vẫn OK
-```
+> 📄 **Sơ đồ:** [`examples/13-so-do-cach-noi-transform-hoat-dong.txt`](examples/13-so-do-cach-noi-transform-hoat-dong.txt)
 
 > **Tóm gọn 1 câu:** Transform đứng giữa template và component như phiên dịch: string `"expanded"` được dịch ra boolean `true` trước khi vào component.
 

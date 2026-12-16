@@ -1,44 +1,62 @@
 # 1. Signal Forms (Angular 21 — Experimental)
 
-## Tổng quan
+## Signal Forms là gì?
 
-Mục này trả lời: Signal Forms là gì và nó đáng chú ý ở đâu? Hãy hình dung reactive forms cũ như bộ hồ sơ giấy cần nhiều con dấu (FormBuilder, OnInit, directives); Signal Forms như một biểu mẫu điện tử — điền xong tự động lưu, tự động kiểm tra, không cần cầm thủ công từng tờ.
+Mục này trả lời: Signal Forms là gì và nó đáng chú ý ở đâu? Hãy hình dung reactive forms cũ như bộ hồ sơ giấy cần nhiều con dấu (`FormBuilder`, `OnInit`, `formControlName`); Signal Forms như một biểu mẫu điện tử — model "sống" bằng signal, điền vào ô nào tự lưu ô đó, sai chỗ nào tự sáng chỗ đó, không phải cầm thủ công từng tờ.
 
-Angular 21 giới thiệu **Signal Forms** — một cách mới để xây dựng reactive forms sử dụng Signals thay vì `FormBuilder` truyền thống. Đây là API experimental, cho phép forms tương tác trực tiếp với Signal system, giúp forms tự động reactive mà không cần `OnInit` hay `FormBuilder`.
+Angular 21 ra mắt **Signal Forms** — cách xây dựng form dựa hoàn toàn trên Signal system: model form là một `signal()`, `form()` bọc model bằng schema validation, và directive `[field]` nối từng field vào UI. API này **experimental** ở v21 (package `@angular/forms/signals`).
 
-> ⚠️ **Lưu ý**: Signal Forms vẫn đang ở giai đoạn experimental. API và behavior có thể thay đổi trước khi release stable.
+> **Định nghĩa ngắn gọn:** Signal Forms = `signal()` làm model + `form()` gắn validation + `[field]` bind vào template — form và model **tự sync hai chiều**, không cần `FormBuilder`/`OnInit`.
 
-> **Tóm gọn 1 câu:** Signal Forms thay bộ hồ sơ giấy FormBuilder bằng biểu mẫu điện tử dựa trên signals — tự reactive, ít boilerplate, nhưng vẫn experimental nên chờ stable rồi dùng production.
+Demo trong folder này lấy đúng ví dụ kinh điển: form `name / surname / telephoneNumber` viết theo hai phong cách — trước và sau v21.
 
-## API mới
+> **Tóm gọn 1 câu:** Signal Forms thay bộ hồ sơ giấy FormBuilder bằng biểu mẫu điện tử dựa trên signals — tự reactive, ít boilerplate, nhưng còn experimental ở v21.
 
-Mục này giới thiệu bộ ba cốt lõi: `signal()` làm model, `form()` với schema validation, và `[field]` directive trong template.
+## Vấn đề giải quyết
+
+Mục này nói về "nỗi đau" của reactive forms truyền thống mà Signal Forms nhắm tới.
+
+Trước Angular 21, mỗi form reactive đều phải trả các "phí thủ tục" sau:
+
+| Cách làm (trước v21) | Cái giá phải trả |
+|---|---|
+| `FormBuilder.group()` | Phải inject `FormBuilder`, khai báo form trong `ngOnInit` |
+| `formControlName` | Template nối chặt vào control; muốn đọc giá trị phải đi qua `.value` của FormGroup |
+| `Validators.*` gắn từng control | Validation logic nằm xa model; muốn đọc trạng thái field phải nhớ chuỗi `form.controls.x.invalid` |
+| Custom input | Thường cần viết `ControlValueAccessor` để nói chuyện với form |
+
+Hậu quả: state của form nằm ngoài hệ thống signals — muốn "reactive" phải subscribe, pipe `async`, hoặc auto-sync thủ công giữa form và model.
+
+Signal Forms giải quyết bằng cách đặt form **ngay trong Signal system**: model là `signal()`, giá trị/validation là signal-derived, UI đọc ghi trực tiếp — và model tự cập nhật khi form đổi (không cần code trung gian).
+
+> **Tóm gọn 1 câu:** Form cũ mỗi bước một thủ tục và đứng ngoài thế giới signals; Signal Forms kéo form vào thẳng signal system — đọc bằng signal, ghi bằng signal, sync tự động.
+
+## Cú pháp
+
+Mục này giới thiệu bộ ba cốt lõi: `signal()` làm model, `form()` với schema callback, và `[field]` trong template.
 
 > 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts)
 
-## Tại sao cần Signal Forms?
+- Hai bước đầu: (1) model là một signal thuần — `signal<PersonForm>({ name: '', surname: '', telephoneNumber: null })`; (2) `form(person, (path) => { ... })` với validation khai báo ngay cạnh từng field — `required(path.name)`, `required(path.surname)`, `minLength(path.name, 3)`, `maxLength(path.surname, 40)`.
 
-Mục này kể "nỗi đau" của reactive forms truyền thống — mỗi cách làm đều có một chi phí kèm theo.
+- Bước 3-4: `[field]` nối field vào UI (`<input [field]="personForm.name">`), đọc trạng thái bằng signal call — `@for` trên `personForm.name().errors()` so `err.kind`, nút submit khóa bằng `[disabled]="personForm().invalid()"`.
 
-Trước Angular 21, reactive forms yêu cầu `FormBuilder`, `OnInit`, và boilerplate khá nhiều:
+> 📄 **Code ví dụ:** [`examples/18-3-4-field-binding-va-doc-trang-thai.html`](examples/18-3-4-field-binding-va-doc-trang-thai.html) (bản tách rời: [`examples/08-3-field-directive-binding-trong-template.html`](examples/08-3-field-directive-binding-trong-template.html), [`examples/09-4-error-handling-moi.html`](examples/09-4-error-handling-moi.html); bản form đầy đủ: [`examples/05-template-sau-angular-21-signal-forms.html`](examples/05-template-sau-angular-21-signal-forms.html))
 
-| Cách làm | Nhược điểm |
-|---|---|
-| `FormBuilder.group()` | Phải inject `FormBuilder`, implement `OnInit` |
-| `formControlName` directive | Template coupling, không typesafe cho validation |
-| Validation với `Validators.*` | Validation logic tách rời khỏi model definition |
+Điểm cú pháp cần nhớ:
 
-> **Cách đọc bảng này:** cột Cách làm là phương án truyền thống, cột Nhược điểm chỉ ra cái giá phải trả — cả ba đều bị Signal Forms "gỡ gạc" bằng cách gắn form vào signal system.
+- `form()` **không bắt buộc** schema callback — `form(user)` cho form không validation (xem [`examples/15-1-form-on-gian-khong-validation.ts`](examples/15-1-form-on-gian-khong-validation.ts)).
+- `path` trong schema callback là "bản đồ" trỏ tới từng field — dùng được cả cho nested object/array.
+- Mỗi field là một signal getter: `personForm.name()` trả về field state với `.value()`, `.errors()`, `.dirty()`, `.touched()`...; `personForm()` trả state của cả form (`.valid()`, `.invalid()`, `.value()`).
+- Ở v21, để dùng `[field]` với custom control bạn **không cần viết `ControlValueAccessor`** nữa — đây là một trong những lý do Angular sinh ra API này (custom control chỉ cần khai báo input/output theo khuôn `FormField`).
 
-Signal Forms giải quyết bằng cách kết hợp forms với Signal system — form state tự động reactive.
+> **Tóm gọn 1 câu:** Ba dòng là xong một form: `signal()` làm model, `form(model, schema)` gắn luật, `[field]` cắm vào input — trạng thái đọc bằng signal call.
 
-> **Tóm gọn 1 câu:** Cách cũ mỗi bước một thủ tục; Signal Forms gộp tất cả vào model signal — validation viết cạnh model, form tự reactive.
+## Ví dụ đối chiếu (code từ demo)
 
-## Ví dụ thực tế
+Bốn file dưới đây là cùng một form viết theo hai thời kỳ — mở từng file để so.
 
-Bốn khối dưới đây so sánh trước/sau Angular 21 — cùng một form, viết theo hai phong cách.
-
-### Component Class — Trước Angular 21
+### Component class — Trước Angular 21
 
 > 📄 **Code ví dụ:** [`examples/02-component-class-truoc-angular-21.ts`](examples/02-component-class-truoc-angular-21.ts)
 
@@ -46,7 +64,7 @@ Bốn khối dưới đây so sánh trước/sau Angular 21 — cùng một form
 
 > 📄 **Code ví dụ:** [`examples/03-template-truoc-angular-21.html`](examples/03-template-truoc-angular-21.html)
 
-### Component Class — Sau Angular 21 (Signal Forms)
+### Component class — Sau Angular 21 (Signal Forms)
 
 > 📄 **Code ví dụ:** [`examples/04-component-class-sau-angular-21-signal-forms.ts`](examples/04-component-class-sau-angular-21-signal-forms.ts)
 
@@ -54,115 +72,85 @@ Bốn khối dưới đây so sánh trước/sau Angular 21 — cùng một form
 
 > 📄 **Code ví dụ:** [`examples/05-template-sau-angular-21-signal-forms.html`](examples/05-template-sau-angular-21-signal-forms.html)
 
-## Phân tích chi tiết
+> **Tóm gọn 1 câu:** Bản "sau" ngắn hơn hẳn: hết `OnInit`, hết `FormBuilder`, lỗi hiển thị bằng `@for` trên mảng `errors()`.
 
-Mục này mổ xẻ 5 mảnh ghép của Signal Forms: từ tạo model, tạo form, binding template, xử lý lỗi, tới two-way sync. Đọc theo thứ tự sẽ lắp được bức tranh trọn vẹn.
+## Cách hoạt động chi tiết
 
-### 1. `signal()` — Tạo Form Model
+Mục này mô tả luồng dữ liệu từng bước của demo — đọc để thấy **ai ghi, ai tính lại, UI đổi lúc nào**.
 
-Mục này nói về bước đầu tiên: thay cả `FormBuilder.group()` bằng một `signal()` thuần.
+### Kịch bản 1: user gõ vào ô Name
 
-> 📄 **Code ví dụ:** [`examples/06-1-signal-tao-form-model.ts`](examples/06-1-signal-tao-form-model.ts)
+- Ba bước: input event → FormField đẩy giá trị vào model signal (form không giữ bản sao dữ liệu); schema chạy lại validation — với "Ng" thì `minLength(3)` FAIL; template re-render targeted, Submit vẫn xám vì form chưa hợp lệ.
 
-- Thay thế `FormBuilder.group()` bằng một `signal()` đơn giản
-- Model là một signal reactive — thay đổi tự động trigger update
-- Không cần `OnInit` để init form
+> 📄 **Kịch bản:** [`examples/19-kich-ban-1-user-go-vao-o-name.txt`](examples/19-kich-ban-1-user-go-vao-o-name.txt)
 
-> **Tóm gọn 1 câu:** Model của form giờ chỉ là một `signal()` — dữ liệu form "sống" ngay từ khi khai báo, không cần lễ ra mắt `OnInit`.
-
-### 2. `form()` — Tạo Signal Form
-
-Mục này nói về bước "đội mũ validation": `form()` nhận model signal và schema callback, gắn luật kiểm tra ngay cạnh từng field.
-
-> 📄 **Code ví dụ:** [`examples/07-2-form-tao-signal-form.ts`](examples/07-2-form-tao-signal-form.ts)
-
-- `form()` nhận signal model và schema callback làm tham số
-- Schema callback receives `path` object — đại diện cho từng field
-- Validation functions (`required`, `minLength`, `maxLength`) nhận path để bind validation rules
-- Kết quả: form object có method `.value()`, `.invalid()`, `.errors()` cho từng field
-
-> **Tóm gọn 1 câu:** `form()` giống người kiểm hồ sơ: nhận model signal, gắn schema validation vào từng field, và luôn sẵn sàng trả lời "value gì, invalid chưa, lỗi đâu".
-
-### 3. `[field]` Directive — Binding trong Template
-
-Mục này nói về cách nối form vào UI: `[field]` thay thế `formControlName` quen thuộc.
-
-> 📄 **Code ví dụ:** [`examples/08-3-field-directive-binding-trong-template.html`](examples/08-3-field-directive-binding-trong-template.html)
-
-- Thay thế `formControlName` bằng `[field]` directive
-- `[field]` chịu trách nhiệm bind form field đến UI component
-- Cần import `field` directive trước khi sử dụng
-
-> **Tóm gọn 1 câu:** `[field]` là cây cầu nối giữa form signal và ô input trên màn hình — một attribute thay cho cả cú pháp `formControlName`.
-
-### 4. Error Handling Mới
-
-Mục này nói về cách lỗi validation được trình bày: dạng array với thuộc tính `kind` thay vì object lộn xộn.
-
-> 📄 **Code ví dụ:** [`examples/09-4-error-handling-moi.html`](examples/09-4-error-handling-moi.html)
-
-- Validation errors được trả về dưới dạng array
-- Mỗi error object có property `kind` (ví dụ: `'required'`, `'minLength'`)
-- Dễ iterate và hiển thị lỗi cụ thể cho từng field
-
-> **Tóm gọn 1 câu:** Lỗi giờ là một danh sách gọn gàng với nhãn `kind` rõ ràng — như phiếu kiểm tra chất lượng từng mục, dễ loop hiển thị cho user.
-
-### 5. Two-Way Binding với Signal Model
-
-Mục này nói về ưu điểm đắt giá nhất: form và model tự sync hai chiều như hai chiều gương soi.
+### Kịch bản 2: ghi giá trị bằng code — two-way sync
 
 > 📄 **Code ví dụ:** [`examples/10-5-two-way-binding-voi-signal-model.ts`](examples/10-5-two-way-binding-voi-signal-model.ts)
+> 📄 **Kịch bản:** [`examples/20-kich-ban-2-ghi-gia-tri-bang-code.txt`](examples/20-kich-ban-2-ghi-gia-tri-bang-code.txt)
 
-- Khi update giá trị qua `personForm`, model `person` **tự động sync** ngược lại
-- Đây là ưu điểm lớn — không cần thủ công sync giữa form và model
+- `this.personForm.name().value.set('John')` lan NGƯỢC vào model — `this.person()` tự đọc ra `{ name: 'John', ... }`, validation chạy lại và pass, không có dòng sync thủ công nào.
 
-> **Tóm gọn 1 câu:** Form đổi thì model đổi, model đổi thì form đổi — hai chiều soi gương tự động, không cần bạn làm trung gian.
+Đây là điểm demo muốn nhấn: **không có dòng sync thủ công nào** — form đổi thì model đổi, model đổi (ví dụ nhận data từ server `.set()` cả object) thì form và UI đổi theo.
 
-## So sánh trước và sau Angular 21
-
-Bốn file code dưới đây là bộ so sánh trọn vẹn: class + template của cả hai thời kỳ.
-
-### Trước Angular 21
-
-> 📄 **Code ví dụ:** [`examples/11-truoc-angular-21.ts`](examples/11-truoc-angular-21.ts)
-
-> 📄 **Code ví dụ:** [`examples/12-truoc-angular-21.html`](examples/12-truoc-angular-21.html)
-
-### Sau Angular 21 (Signal Forms)
-
-> 📄 **Code ví dụ:** [`examples/13-sau-angular-21-signal-forms.ts`](examples/13-sau-angular-21-signal-forms.ts)
-
-> 📄 **Code ví dụ:** [`examples/14-sau-angular-21-signal-forms.html`](examples/14-sau-angular-21-signal-forms.html)
-
-## Các use case phổ biến
-
-Ba tình huống dưới đây che phủ từ form đơn giản nhất tới form nhiều validation và update giá trị bằng code.
-
-### 1. Form Đơn Giản Không Validation
-
-> 📄 **Code ví dụ:** [`examples/15-1-form-on-gian-khong-validation.ts`](examples/15-1-form-on-gian-khong-validation.ts)
-
-### 2. Form Với Nhiều Validation Rules
-
-> 📄 **Code ví dụ:** [`examples/16-2-form-voi-nhieu-validation-rules.ts`](examples/16-2-form-voi-nhieu-validation-rules.ts)
-
-### 3. Programmatic Value Update
+### Kịch bản 3: đọc trạng thái cả form để submit
 
 > 📄 **Code ví dụ:** [`examples/17-3-programmatic-value-update.ts`](examples/17-3-programmatic-value-update.ts)
+> 📄 **Kịch bản:** [`examples/21-kich-ban-3-doc-state-ca-form-de-submit.txt`](examples/21-kich-ban-3-doc-state-ca-form-de-submit.txt)
 
-## Best Practices
+- `onSubmit()` đọc `personForm().valid()`: true thì log thẳng `this.person()` (không cần "commit" từ form), false thì errors từng field đã hiển thị sẵn bên dưới mỗi input.
 
-Mục này là 4 quy tắc vàng khi làm việc với Signal Forms — dòng cuối quan trọng nhất vì API còn experimental.
+> **Tóm gọn 1 câu:** Mọi thao tác đều đi-về đúng một `signal()` model: input ghi vào model, schema tự chạy lại validation, UI đọc signal state — không có tầng FormGroup trung gian.
 
-1. **Hiểu rõ Signals trước khi dùng Signal Forms** — Signal Forms dựa hoàn toàn trên Signal system
-2. **Schema validation nên được define ở component class** — Giữ template sạch, validation logic tập trung ở class
-3. **Dùng `@for` với `errors()` để display errors** — Cleaner so với `@if` conditions
-4. **Đợi stable release trước khi dùng production** — API hiện tại là experimental
+## So sánh với các API forms khác
 
-> **Tóm gọn 1 câu:** Nắm vững signals trước, giữ validation ở class, hiển thị lỗi bằng `@for` — và kiên nhẫn đợi stable trước khi đưa lên production.
+| Tiêu chí | Template-driven | Reactive Forms | Signal Forms (v21) |
+|---|---|---|---|
+| Nơi khai báo validation | Attribute (`required`) | Từng `FormControl` | Schema callback của `form()` |
+| Model data | Không có model tường minh | `FormGroup` (đứng ngoài signals) | `signal()` thuần — chính là model |
+| Đọc giá trị | `ngForm.value` | `formGroup.value` | `personForm().value()` (signal) |
+| Sync form ↔ model | — | Phải tự subscribe | Tự động hai chiều |
+| Custom control | `ngModel` + name | `ControlValueAccessor` | Không cần CVA |
+| Type-safety | Kém | Ổn (typed forms) | Tốt nhất — suy type từ model signal |
+| Trạng thái ở v21 | Stable | Stable | **Experimental** |
 
-## Tham khảo
+> **Cách đọc bảng này:** quét cột Signal Forms — mọi ô "Tự động/Không cần/Tốt nhất" chính là danh sách thủ tục mà hai hệ form cũ bắt bạn làm tay; ô cuối cột nhắc đây chưa phải đồ production.
 
-- [Angular Signals — angular.love](https://angular.love/angular-signals-a-new-feature-in-angular-16)
+> **Tóm gọn 1 câu:** Signal Forms giữ sự gọn của template-driven và sự chặt của Reactive Forms, nhưng đổi toàn bộ tầng FormGroup lấy một `signal()` — với điều kiện API còn experimental.
+
+## Khi nào dùng?
+
+Mục này nói về các tình huống nên/không nên nhảy vào Signal Forms ngay ở v21.
+
+**Nên thử khi:**
+
+- Form mới, scope vừa phải — muốn cắt boilerplate `FormBuilder`/`OnInit`
+- App đã theo signal-based architecture (model vốn đã là signals)
+- Custom control ngại viết `ControlValueAccessor`
+
+**Chưa nên dùng khi:**
+
+- Form phức tạp, nhiều dynamic control đã "bất động" trên Reactive Forms — ở v21 hai hệ **có thể nằm chung project** (import `form` từ `@angular/forms/signals` song song `FormGroup`), nên cứ form nào mới thì thử, form cũ giữ nguyên
+- Production cần API đóng băng — experimental có thể breaking-change mà không cần migration
+
+> **Tóm gọn 1 câu:** Form mới + app signals-heavy thì thử ngay; form cũ phức tạp hoặc production khắt khe thì chờ stable.
+
+## Lưu ý khi dùng (pitfalls + version note)
+
+1. **Version note:** Signal Forms vào v21.0.0 dưới nhãn **experimental** (`@angular/forms/signals`, commit "add experimental signal-based forms" #63408); docs v21 đánh dấu `form`/`FormField` là *experimental since v21.0*. API **lên stable ở Angular v22** — cân nhắc chờ stable nếu cần hợp đồng API bền.
+2. **Khai báo validation trong class, đừng rải trong template** — schema callback của `form()` là nơi tập trung luật; template chỉ việc `@for` qua `errors()`.
+3. **Mảng `errors()` là nguồn sự thật** — mỗi error có nhãn `kind` (`'required'`, `'minLength'`...), đừng so sánh chuỗi tự chế.
+4. **`[field]` phải bind field, không phải tên field** — `personForm.name` (không ngoặc); muốn đọc state mới gọi `personForm.name()`.
+5. **Đổi model là đổi form** — vì cùng một nguồn dữ liệu, mọi `.set()` trên model (fetch data về, reset...) đều kéo UI chạy theo; tận dụng nhưng phải kiểm soát.
+
+> **Tóm gọn 1 câu:** Hãy nhớ hai chữ "experimental": validation nằm ở schema, lỗi đọc theo `kind`, model-signal là nguồn duy nhất — và tốt nhất chờ stable ở v22 cho production.
+
+## Reference
+
+- [Announcing Angular v21 — blog.angular.dev](https://blog.angular.dev/announcing-angular-v21-57946c34f14b)
+- [Signal Forms guide — angular.dev](https://angular.dev/guide/forms/signals/overview)
+- [form() API — angular.dev](https://angular.dev/api/forms/signals/form)
+- [Release notes 21.0.0 — GitHub](https://github.com/angular/angular/releases/tag/21.0.0)
+- [Angular 21 – what's new — angular.love](https://angular.love/angular-21-whats-new)
+- [Angular Signals (nền tảng cần nắm trước) — angular.love](https://angular.love/angular-signals-a-new-feature-in-angular-16)
 - [Angular Typed Forms — angular.love](https://angular.love/typed-forms-2)
-- [Angular 21 Announcement — blog.angular.dev](https://blog.angular.dev/announcing-angular-v21-57946c34f14b)

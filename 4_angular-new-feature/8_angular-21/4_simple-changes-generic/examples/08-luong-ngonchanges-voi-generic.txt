@@ -1,0 +1,17 @@
+README mục "Cách hoạt động chi tiết": trace luồng ngOnChanges với generic —
+framework tạo object changes lúc nào, bên trong chứa gì, lỗi kiểu bị bắt ở đâu
+(không phải code chạy được). Code thật: examples/04-component-class.ts.
+
+Bước 1 — Parent render lần đầu với <app-user-info [userName]="'A'" [age]="20">
+  change detection phát hiện cả 2 input đổi từ "chưa có giá trị"
+  → framework dựng object changes: { userName: SimpleChange(undefined→'A', firstChange:true),
+                                    age:     SimpleChange(undefined→20, firstChange:true) }
+  → kiểu object này theo generic: userName: number/string tương ứng, không còn any
+
+Bước 2 — Parent đổi [age]="21" (userName giữ nguyên)
+  changes chỉ chứa key `age` — key `userName` VẮNG MẶT (không phải undefined cũ)
+  → guard `if (changes.age)` chạy vào; `if (changes.userName)` bỏ qua
+  → changes.age.previousValue = 20, currentValue = 21 — cả hai là number theo type
+
+Bước 3 — Bạn đọc sai kiểu (cố tình)
+  const s: string = changes.age.currentValue;  → compile ERROR, không tới runtime

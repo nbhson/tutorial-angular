@@ -1,0 +1,26 @@
+# KỊCH BẢN — vòng đời một tool WebMCP từ lúc đăng ký tới lúc bị gỡ: boot/navigate đăng ký vào navigator.modelContext → agent đọc schema → execute chạy trong injection context → kết quả quay lại agent → auto-cleanup gỡ khi phạm vi chết.
+# (README mục "Flow hoạt động từng bước", folder 4_webmcp)
+
+Bước 1 — Boot/navigate
+  App gọi provideExperimentalWebMcpTools(...) hoặc service constructor
+  chạy declareExperimentalWebMcpTool(...) — tool được đăng ký vào
+  navigator.modelContext (nếu trình duyệt/polyfill hỗ trợ)
+
+Bước 2 — Agent khám phá
+  AI agent trong trình duyệt đọc danh sách tool: name, description,
+  inputSchema (JSON Schema) — Angular đã suy luận kiểu TypeScript
+  cho execute từ schema này
+
+Bước 3 — Agent gọi tool
+  execute(args) chạy TRONG injection context của injector gắn với
+  phạm vi đăng ký → được gọi inject(...) thoải mái
+  → thao tác thật vào signal/service/form của app
+
+Bước 4 — Kết quả quay lại agent
+  Giá trị trả về (hoặc lỗi validation/submission với implicit form
+  tools) — agent tự sửa tham số và gọi lại nếu cần
+
+Bước 5 — Dọn dẹp
+  App destroy / route rời đi (với withExperimentalAutoCleanupInjectors)
+  → tool tự gỡ; agent không còn thấy và không gọi được nữa
+  (chính là những gì demo console ở mục "Chạy Demo Project" hiển thị)

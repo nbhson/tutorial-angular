@@ -49,14 +49,7 @@ Mục này nói về cách khai báo `linkedSignal`.
 
 Dùng khi computation cần biết **giá trị cũ** để quyết định giữ hay reset:
 
-```ts
-linkedSignal<S, D>({
-  source: () => S,                        // signal nguồn — đổi là computation chạy lại
-  computation: (source, previous) => D,   // cách tính giá trị mới
-  equal?: ValueEqualityFn<D>,             // tùy chọn: tự so sánh giá trị mới vs cũ
-  debugName?: string,                     // tùy chọn: tên hiển thị trong DevTools
-}): WritableSignal<D>
-```
+- `linkedSignal<S, D>({ source: () => S, computation: (source, previous) => D })` → trả về `WritableSignal<D>`; full signature kèm 2 tùy chọn `equal`/`debugName` đã chú thích trong file ví dụ.
 
 Trong đó `computation` nhận 2 tham số:
 
@@ -67,9 +60,7 @@ Trong đó `computation` nhận 2 tham số:
 
 Không cần source tách riêng — tự động track mọi signal được đọc bên trong computation:
 
-```ts
-linkedSignal<D>(() => D): WritableSignal<D>
-```
+- `linkedSignal<D>(() => D)` → trả về `WritableSignal<D>` (computation trực tiếp, không có `previous`).
 
 Ví dụ: `greeting = linkedSignal(() => \`Hello ${this.colorOptions().length} colors\`)`.
 
@@ -104,35 +95,15 @@ Mục này mô tả kịch bản demo từng bước — đọc để thấy ch�
 
 ### Kịch bản 1: chọn màu rồi đổi source → auto reset
 
-```
-Bước 1 — Khởi tạo
-  favoriteColorId chạy computation lần đầu, previous = undefined (chưa có giá trị cũ)
-  → trả về null
-  UI: "Selected: "        ← null render thành chuỗi rỗng trong template
+- Ba bước: khởi tạo → computation trả `null`; bấm "Green" → `.set(2)` ghi trực tiếp, computation không chạy; bấm "Change Options" → source đổi, id 2 không còn trong mảng mới → computation trả `null` (auto reset).
 
-Bước 2 — User bấm nút "Green"
-  onFavoriteColorChange(2) → favoriteColorId.set(2)
-  → .set() ghi TRỰC TIẾP vào signal, computation KHÔNG chạy
-  UI: "Selected: 2"       ← hiển thị ngay lập tức
-
-Bước 3 — User bấm "Change Options"
-  colorOptions.set([Red(1), Yellow(4), Orange(5)])     ← source đổi
-  → linkedSignal TỰ ĐỘNG chạy lại computation với:
-      source   = mảng màu MỚI
-      previous = { source: mảng CŨ, value: 2 }         ← giá trị user vừa set được mang vào đây
-  → kiểm tra: id 2 còn nằm trong mảng mới không? → KHÔNG (Green đã bị loại)
-  → trả về null                                        ← AUTO RESET
-  UI: "Selected: "
-```
+> 📄 **Sơ đồ:** [`examples/04-kich-ban-1-chon-mau-roi-doi-source-auto-reset.txt`](examples/04-kich-ban-1-chon-mau-roi-doi-source-auto-reset.txt)
 
 ### Kịch bản 2: chọn màu vẫn còn trong source → giữ nguyên
 
-```
-User bấm "Red" (id 1)        → set(1) → UI: "Selected: 1"
-User bấm "Change Options"    → source đổi → computation chạy:
-  previous.value = 1, mảng mới VẪN còn id 1  → giữ 1
-UI: "Selected: 1"            ← lựa chọn hợp lệ được giữ nguyên
-```
+- Bấm "Red" (id 1) → `set(1)`; bấm "Change Options" → source đổi nhưng mảng mới vẫn còn id 1 → computation giữ nguyên `1`.
+
+> 📄 **Sơ đồ:** [`examples/05-kich-ban-2-chon-mau-van-con-trong-source-giu-nguyen.txt`](examples/05-kich-ban-2-chon-mau-van-con-trong-source-giu-nguyen.txt)
 
 ### Quy tắc chung
 
@@ -141,17 +112,9 @@ UI: "Selected: 1"            ← lựa chọn hợp lệ được giữ nguyên
 
 Sơ đồ luồng dữ liệu:
 
-```
-             ┌────────────────────────────┐
-User click → │ favoriteColorId.set(id)    │ ──→ giá trị mới, hiển thị ngay
-             └────────────────────────────┘
-                        ▲
-             ┌──────────┴─────────────────────┐
-source đổi → │ computation(source, previous)  │ ──→ chỉ chạy KHI source đổi:
-(colorOptions│   giá trị cũ còn hợp lệ → giữ  │     giá trị mới = kết quả
- .set(...))  │   giá trị cũ mất chỗ → null    │
-             └────────────────────────────────┘
-```
+- Hai đường ghi vào `favoriteColorId`: user click → `.set(id)` (giá trị mới hiển thị ngay); source đổi → `computation(source, previous)` quyết định giữ giá trị cũ còn hợp lệ hay trả `null`.
+
+> 📄 **Sơ đồ:** [`examples/06-so-do-luong-du-lieu-hai-duong-ghi.txt`](examples/06-so-do-luong-du-lieu-hai-duong-ghi.txt)
 
 > **Tóm gọn 1 câu:** `.set()` ghi ngay lập tức; computation chỉ chạy lúc source đổi để quyết định giữ giá trị cũ còn hợp lệ hay reset.
 
@@ -191,9 +154,9 @@ Mục này nói về các tình huống thực tế nên chọn `linkedSignal`.
 
 1. **`previous` là object `{ source, value }`, không phải giá trị thô.** Luôn kiểm tra nó tồn tại trước khi đọc:
 
-   ```ts
-   if (previous && previous.value !== null) { ... }
-   ```
+   - `if (previous && previous.value !== null) { ... }` — đọc `previous.value` sau khi chắc chắn object `previous` tồn tại.
+
+   > 📄 **Code ví dụ:** [`examples/07-pitfalls-luon-kiem-tra-object-previous.ts`](examples/07-pitfalls-luon-kiem-tra-object-previous.ts)
 
 2. **So sánh tường minh, đừng dùng truthy-check.** Các giá trị như `0`, `''`, `false` là hợp lệ — viết `previous?.value || fallback` sẽ nuốt mất chúng.
 
@@ -207,3 +170,5 @@ Mục này nói về các tình huống thực tế nên chọn `linkedSignal`.
 - [What's New in Angular 19](https://angular.love/angular-19-whats-new)
 - [linkedSignal API Docs](https://angular.dev/api/core/linkedSignal)
 - [Dependent state with linkedSignal — Angular Guide](https://angular.dev/guide/signals/linked-signal)
+
+

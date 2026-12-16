@@ -1,0 +1,17 @@
+# Flow input từ parent tới child — README mục "Flow chi tiết"
+Parent: [name]="'John'"
+        │
+        ▼
+Child: name = input<string>()
+        │
+        ▼
+Angular set signal value: name.set('John')
+        │
+        ▼
+Template update: {{ name() }}
+        │
+        ▼
+Computed signals recalculate
+        │
+        ▼
+DOM update

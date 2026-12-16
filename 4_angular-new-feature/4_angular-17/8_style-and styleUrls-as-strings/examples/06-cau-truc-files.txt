@@ -1,0 +1,17 @@
+# Sơ đồ cây cấu trúc files của demo styleUrl/styles as strings — README mục "Cấu trúc files"
+
+8_style-and styleUrls-as-strings/
+├── src/
+│   ├── app/
+│   │   ├── app.component.html          # Root template
+│   │   ├── app.component.ts            # Root component — demo styleUrl & styles
+│   │   ├── app.component.scss          # External stylesheet
+│   │   ├── config/
+│   │   │   └── app.config.ts           # App configuration
+│   │   └── routes/
+│   │       └── app.routes.ts           # Routes
+│   ├── main.ts
+│   ├── styles.scss
+│   └── index.html
+├── angular.json
+└── package.json

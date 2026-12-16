@@ -1,0 +1,10 @@
+README mục "Cách hoạt động chi tiết — Flow schematic chạy migration":
+4 bước quét–phân loại–rewrite–dọn của ngclass-to-class (không phải code chạy được).
+
+Bước 1 — Quét: parse mọi template trong project, locate binding [ngClass]
+Bước 2 — Phân loại: usage nào "safe" (object literal/array/string tương thích
+         trực tiếp [class]) → migrate; usage risk (key dạng 'a b' nhiều class)
+         → GIỮ NGUYÊN, trừ khi chạy với --migrate-space-separated-key
+Bước 3 — Rewrite: đổi tên binding thành [class] (hoặc expand thành
+         [class.a]="cond" [class.b]="cond" nếu bật flag ở B2)
+Bước 4 — Dọn: xóa khỏi metadata imports nếu NgClass không còn được dùng

@@ -1,0 +1,10 @@
+# Flow diagram — emission của Observable đi qua custom equality của `toSignal()`: `equal([1,2,3], [1,2,3])` trả `true` → KHÔNG update signal (skip render), trả `false` → UPDATE signal → re-render — README mục "Flow diagram"
+
+Observable emission: [1, 2, 3]
+        │
+        ▼
+Custom equality function
+  equal([1,2,3], [1,2,3]) → true
+        │
+        ├── true  → KHÔNG update signal (skip render)
+        └── false → UPDATE signal → re-render

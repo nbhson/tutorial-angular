@@ -1,8 +1,8 @@
 # 5. CLI trong v20 (đã hiệu chỉnh — KHÔNG có `ng analyze` / `ng performance`)
 
 > Đính chính toàn file: **KHÔNG có `ng analyze` / `ng performance` / `generate --mock`**.
-> CLI thật trong v20: schematic **`--zoneless`**, **template HMR default**,
-> `ng update @angular/core @angular/cli`, `TestBed.tick()` cho zoneless tests.
+> CLI thật trong v20: schematic **`--zoneless`**, **template HMR mặc định (stable trong v20)**,
+> builder **esbuild** nhanh hơn, `ng update @angular/core @angular/cli`, và `TestBed.tick()` (#60993) cho test.
 
 ## Commands đúng (v20)
 
@@ -23,13 +23,14 @@ Mục này nói về các "nỗi đau" mà CLI sinh ra để chữa. Đọc đ�
 
 > **Cách đọc bảng này:** cột Vấn đề là nỗi đau khi làm tay, cột Giải thích nói rõ tại sao nó tốn thời gian — sau đó đoạn dưới cho biết CLI giải quyết thế nào.
 
-Angular Dev CLI giải quyết:
-- **Smart code generation** với templates
-- **Automated migration** scripts
-- **Bundle analysis** tools
-- **Performance optimization** suggestions
+Angular CLI v20 giải quyết phần lớn bằng **builder esbuild mặc định** (build nhanh hơn, cảnh báo vượt ngưỡng kích thước) cùng các lệnh thật:
 
-> **Tóm gọn 1 câu:** CLI giống trợ lý đắc lực: sinh code, migrate, phân tích bundle giúp bạn thay vì tự làm tay từng bước.
+- **`ng generate`** — sinh boilerplate component/service/directive…
+- **`ng update`** — migrate tự động giữa các version (+ `--dry-run`)
+- **Cảnh báo kích thước bundle** qua build output và `budgets` trong `angular.json` — **KHÔNG** có lệnh `ng analyze`; muốn xem sâu thì dùng `source-map-explorer` hoặc chính báo cáo build
+- **`TestBed.tick()`** (#60993) — đồng bộ model→UI trong test, hợp với zoneless
+
+> **Tóm gọn 1 câu:** CLI giúp bạn sinh code, migrate và build nhanh (esbuild + cảnh báo `budgets`) — chứ không có phép màu `ng analyze`; phân tích bundle là việc của báo cáo build / `source-map-explorer`.
 
 ## Ví dụ thực tế
 
@@ -39,15 +40,13 @@ Ba ví dụ dưới đây đi từ sinh component, migrate project, tới test z
 
 > 📄 **Code ví dụ:** [`examples/02-1-generate-component.sh`](examples/02-1-generate-component.sh)
 
-**Kết quả:**
-```
-src/app/features/admin/dashboard/
-├── dashboard.component.ts
-├── dashboard.component.html
-├── dashboard.component.scss
-├── dashboard.component.spec.ts
-└── dashboard.component.routes.ts
-```
+**Kết quả** (`ng generate component dashboard`):
+
+- Cây file kết quả của `ng generate component dashboard` — không có file route nào được sinh thêm.
+
+> 📄 **Sơ đồ:** [`examples/06-ket-qua-generate-dashboard.txt`](examples/06-ket-qua-generate-dashboard.txt)
+
+> ⚠️ **Đính chính:** `ng g component` **KHÔNG** tự sinh file `.routes.ts` và **KHÔNG** tự sửa `app.routes.ts`. Muốn route tự nối vào, phải tạo module với `ng g module <name> --route <path> --module app` (tùy chọn `--route` chỉ có trên schematic `module`, không có trên `component`).
 
 ### 2. Migrate lên v20 (thật)
 
@@ -59,28 +58,13 @@ src/app/features/admin/dashboard/
 
 ## Flow chi tiết
 
-Mục này mô tả hành trình một lệnh `ng generate` đi từ gõ phím tới sản phẩm — đọc để hiểu CLI đã làm hộ bạn những gì.
+Mục này mô tả hành trình một lệnh `ng generate component` đi từ gõ phím tới sản phẩm — đọc để hiểu CLI làm hộ bạn những gì (và KHÔNG làm gì).
 
-```
-ng generate component dashboard
-        │
-        ▼
-Angular CLI tạo files từ templates
-        │
-        ▼
-dashboard.component.ts
-dashboard.component.html
-dashboard.component.scss
-dashboard.component.spec.ts
-        │
-        ▼
-Auto-update app.routes.ts
-        │
-        ▼
-Component sẵn sàng sử dụng
-```
+- Sơ đồ ASCII hành trình `ng generate component`: CLI render template ra 4 file, routes KHÔNG tự sinh.
 
-> **Tóm gọn 1 câu:** Một dòng lệnh là CLI lo từ A–Z: sinh đủ 5 files, cập nhật routes, component sẵn sàng dùng ngay.
+> 📄 **Sơ đồ:** [`examples/07-flow-generate-component.txt`](examples/07-flow-generate-component.txt)
+
+> **Tóm gọn 1 câu:** `ng g component` sinh đủ bộ file component rồi dừng ở đó — nó không tự tạo route hay sửa `app.routes.ts`; muốn vậy phải tự thêm route hoặc dùng `ng g module --route`.
 
 ## Best practices
 
@@ -96,4 +80,19 @@ Mục này là 5 quy tắc ngắn để dùng CLI v20 đúng cách — lưu ý d
 
 ## Chạy thử
 
-> 📄 **Code ví dụ:** [`examples/05-chay-thu.sh`](examples/05-chay-thu.sh)
+Mục này hướng dẫn thử các lệnh CLI. Folder chỉ chứa `examples/` (snippet lệnh) — các lệnh `ng ...` chạy được ở **bất kỳ** project Angular 20 nào bạn tạo bằng `ng new`.
+
+> 📄 **Script tham khảo:** [`examples/05-chay-thu.sh`](examples/05-chay-thu.sh)
+
+- Chuỗi lệnh CLI thử tính năng v20: `ng new --zoneless`, `ng generate`, `ng update`.
+
+> 📄 **Code ví dụ:** [`examples/08-chay-thu-cli.sh`](examples/08-chay-thu-cli.sh)
+
+> **Tóm gọn 1 câu:** Đây là nhóm lệnh CLI — tạo project bằng `ng new` rồi chạy `ng generate`/`ng update` trực tiếp, không phụ thuộc folder examples có `package.json` hay không.
+
+## Reference URL chính thức
+
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [`ng generate component` — Angular CLI](https://angular.dev/cli/generate/component)
+- [`TestBed.tick()` PR #60993](https://github.com/angular/angular/pull/60993) · [`TestBed` — Angular API](https://angular.dev/api/core/testing/TestBed)
+- [Zoneless guide (`ng new --zoneless`)](https://angular.dev/guide/zoneless)

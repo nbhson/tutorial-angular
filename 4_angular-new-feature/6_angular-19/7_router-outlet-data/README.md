@@ -49,21 +49,9 @@ Trước Angular 19, truyền data từ parent → child qua router outlet rất
 
 ## Flow diagram
 
-```
-User chọn allegiance (Jedi/Sith)
-        │
-        ▼
-fighterIds computed signal cập nhật
-        │
-        ▼
-[routerOutletData]="fighterIds()"
-        │
-        ▼
-ROUTER_OUTLET_DATA token available
-        │
-        ▼
-Child component inject() → nhận Signal data
-```
+- Chain 5 bước: user chọn allegiance → `fighterIds` (computed) cập nhật → `[routerOutletData]="fighterIds()"` → token `ROUTER_OUTLET_DATA` sẵn có → child `inject()` nhận Signal data.
+
+> 📄 **Sơ đồ:** [`examples/09-flow-duy-truyen-data-qua-router-outlet.txt`](examples/09-flow-duy-truyen-data-qua-router-outlet.txt)
 
 ## Đặc điểm quan trọng
 

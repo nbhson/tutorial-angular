@@ -164,7 +164,7 @@ Mục này nói về hai hooks mới giúp bạn đụng vào DOM đúng thời 
 
 Hai lifecycle hooks mới giúp truy cập DOM sau khi render — thay thế `ngAfterViewInit` cho nhiều use cases. Ví von dễ hiểu: giống như dọn tiệc, phải chờ khách về hết mới dọn được; Angular cũng chờ render xong mới gọi callback của bạn.
 
-> Note version: trong v17 API chỉ là `afterRender(cb, {phase})` / `afterNextRender(cb)` — `cb` nhận `AfterRenderRef` để cleanup bằng `.destroy()`. Object spec `{write, read, mixedReadWrite, earlyRead}` là từ v18.1+. `viewChild.required()` là v17.2 preview / v18 stable. Từ v20 `afterRender` được rename thành `afterEveryRender` (giữ alias).
+> Note version: trong v17 API chỉ là `afterRender(cb, {phase})` / `afterNextRender(cb)` — `cb` nhận `AfterRenderRef` để cleanup bằng `.destroy()`. Object spec `{write, read, mixedReadWrite, earlyRead}` là từ v18.1+. `viewChild.required()` là v17.2 preview / v18 stable. Từ v20 `afterRender` được rename thành `afterEveryRender` — tên cũ **bị gỡ hẳn, không còn alias**, `ng update` không tự migrate (chi tiết: xem [4_afterRender-afterNextRender/README.md](4_afterRender-afterNextRender/README.md)).
 
 > 📄 **Code ví dụ:** [`examples/15-4-afterrender-afternextrender.ts`](examples/15-4-afterrender-afternextrender.ts)
 
@@ -315,7 +315,6 @@ Mục này nói về điều kiện tối thiểu để chạy demo. Bạn cần
 
 ## Chạy thử
 
-```bash
-cd 1_hydration  # Hoặc project khác
-npm install
-ng serve
+- Mỗi folder con là một demo project độc lập — vào folder, cài dependencies rồi serve là chạy được.
+
+> 📄 **Code ví dụ:** [`examples/23-chay-thu-demo.sh`](examples/23-chay-thu-demo.sh)

@@ -1,0 +1,16 @@
+# Flow diagram — vòng đời một lần fetch bằng `resource()`: `todoId` đổi → loader chạy (fetch API call) → `isLoading = true` → response về → gán `todo.value` và tắt `isLoading` — README mục "Flow diagram"
+
+todoId signal thay đổi
+        │
+        ▼
+   resource loader chạy
+   (fetch API call)
+        │
+        ▼
+   isLoading = true
+        │
+        ▼
+   Response về
+        │
+        ├──→ todo.value = data
+        └──→ isLoading = false

@@ -1,0 +1,23 @@
+# KỊCH BẢN — một navigation /users/42?tab=profile#frag được bind vào component có inputs userId/tab/debugFlag: gom nguồn theo ưu tiên → lọc theo queryParams → apply unmatchedInputBehavior cho input lạc → change detection qua signal input.
+# (README mục "Flow hoạt động từng bước", folder 13_router-input-binding-options)
+
+URL: /users/42?tab=profile#frag  → route khớp UserComponent,
+component có inputs: userId, tab, debugFlag
+
+Bước 1 — Gom nguồn theo thứ tự ưu tiên (thấp → cao):
+  query params (tab=profile) → path/matrix params (userId=42)
+  → static route data → resolver data
+
+Bước 2 — Lọc theo options:
+  queryParams: true  → tab được xét (nếu tắt thì bỏ qua mọi query)
+  matched: userId=42, tab='profile'
+
+Bước 3 — Apply unmatchedInputBehavior cho input còn lại:
+  debugFlag không khớp key nào:
+    'alwaysUndefined'   → debugFlag.set(undefined)  ← default
+    'undefinedIfStale'  → từng có trong router data chưa?
+                           chưa từng → ĐỂ YÊN giá trị local
+                           đã từng   → set undefined (tránh stale)
+
+Bước 4 — Change detection: input là signal input → OnPush mặc định
+  render đúng view đọc nó

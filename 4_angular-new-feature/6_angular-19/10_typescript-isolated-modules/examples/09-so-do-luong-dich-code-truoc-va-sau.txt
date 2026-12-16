@@ -1,0 +1,7 @@
+# Sơ đồ luồng dịch code — trước khi bật `isolatedModules` (TypeScript Compiler dịch) và sau khi bật (esbuild Bundler dịch, output optimized) — README mục "Cách hoạt động"
+
+Trước (isolatedModules: false):
+TypeScript Source → TypeScript Compiler → JS Output
+
+Sau (isolatedModules: true):
+TypeScript Source → esbuild Bundler → JS Output (optimized)

@@ -66,28 +66,9 @@ Bốn ví dụ dưới đây đi từ usage cơ bản tới các tình huống o
 
 Mục này chạy thử `linkedSignal()` từng bước trong đầu: tự cập nhật theo source, nhưng vẫn ghi đè được độc lập.
 
-```
-source = signal('hello')
-        │
-        ▼
-derived = linkedSignal(() => source().toUpperCase())
-        │
-        ▼
-derived() === "HELLO" ✅
-        │
-        ▼
-source.set('world')
-        │
-        ▼
-derived() === "WORLD" ✅ (auto-update)
-        │
-        ▼
-derived.set('CUSTOM')
-        │
-        ▼
-derived() === "CUSTOM" ✅ (override)
-source() === 'world' (không đổi)
-```
+- Sơ đồ ASCII: linkedSignal tự update theo source nhưng vẫn set() override được.
+
+> 📄 **Sơ đồ:** [`examples/06-flow-linked-signal.txt`](examples/06-flow-linked-signal.txt)
 
 > **Tóm gọn 1 câu:** `linkedSignal()` theo nguồn tự động như bóng đổ, nhưng khi bạn ghi đè thì giữ nguyên lựa chọn riêng cho tới khi nguồn đổi tiếp.
 
@@ -105,7 +86,15 @@ Mục này là 5 quy tắc chọn đúng loại signal và dùng linkedSignal an
 
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/3_api-stability-changes/3_linked-signals-stable
-npm install
-ng serve
+Mục này hướng dẫn kiểm chứng `linkedSignal()`. **Lưu ý:** folder chỉ chứa `examples/` (snippet), **không có `package.json`** — hãy chép code vào một project Angular 20 để chạy.
+
+- Lệnh chạy: tạo project Angular 20, chép snippet từ `examples/` vào rồi `npm install` + `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/07-chay-thu.sh`](examples/07-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** `linkedSignal()` lên stable ngay trong v20 — folder chỉ có `examples/` để chép vào project, không chạy `ng serve` trực tiếp.
+
+## Reference URL chính thức
+
+- [`linkedSignal()` — Angular API](https://angular.dev/api/core/linkedSignal) · [Derived state guide](https://angular.dev/guide/signals#linked-signals)
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)

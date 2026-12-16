@@ -1,0 +1,17 @@
+# KỊCH BẢN — vòng đời một field Signal Forms: gõ → ghi ngược vào model signal → validation chạy lại → field-state signals đổi → UI re-render; submit đọc form().valid() + model.
+# (README mục "Flow hoạt động từng bước", folder 2_signal-forms-stable)
+
+Bước 1 — Người dùng gõ vào <input [formField]="loginForm.email">
+  → FormField ghi giá trị mới NGƯỢC vào model signal (loginModel.email)
+
+Bước 2 — Model signal đổi
+  → validation rules trong schema (required, email…) chạy lại trên field đó
+  → errors của field được cập nhật
+
+Bước 3 — Đọc trạng thái
+  → loginForm.email().invalid(), .touched(), .errors() đều là signal
+  → template chỉ re-render phần phụ thuộc thật sự (OnPush mặc định + zoneless)
+
+Bước 4 — Submit
+  → loginForm().valid() kiểm tra toàn cục; nếu hợp lệ thì this.loginModel()
+    chứa giá trị sạch để gửi API

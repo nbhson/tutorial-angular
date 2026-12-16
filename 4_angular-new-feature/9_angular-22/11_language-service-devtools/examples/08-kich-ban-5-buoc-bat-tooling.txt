@@ -1,0 +1,21 @@
+# KỊCH BẢN — 5 bước bật toàn bộ tính năng Language Service/DevTools v22: nâng @angular/language-service → cài extension VS Code → tsconfig strict → mở template thấy inlay hints + outline → @defer dùng on idle(<ms>) hoặc IdleService tùy chỉnh.
+# (README mục "Flow hoạt động từng bước", folder 11_language-service-devtools; lệnh cài đặt xem examples/04, tsconfig xem examples/05)
+
+Bước 1 — Nâng @angular/language-service (thường đã theo package angular
+  trong project, LS phía editor đọc version này)
+Bước 2 — Cài extension VS Code:
+
+  code --install-extension Angular.ng-template     ← examples/04-thiet-lap.sh
+
+Bước 3 — (Khuyến nghị) tsconfig strict:
+
+  { "angularCompilerOptions": { "strictTemplates": true } }   ← examples/05
+
+  Lưu ý: v22 để strictTemplates mặc định true; migration khi ng update có thể
+  tự ghi "strictTemplates": false nếu project chưa đặt — kiểm tra lại.
+
+Bước 4 — Mở template: inlay hints hiện inline; Ctrl+Shift+O hiện outline;
+  hover/goto-def hoạt động cả trong block @if/@for.
+
+Bước 5 — @defer: nếu muốn chặn chờ vô hạn, viết on idle(<ms>) hoặc cung cấp
+  IdleService tùy chỉnh.

@@ -1,0 +1,11 @@
+# Flow so sánh hai cú click trong demo: bấm "Update signal" (cả hai hook đều chạy) vs bấm "Update normal view" (chỉ `afterRender()` chạy, `afterRenderEffect()` không chạy vì không có dependency change) — README mục "Flow so sánh"
+
+Click "Update signal":
+├── counter.signal++ → re-render
+├── afterRenderEffect: CHẠY (counter thay đổi) ✅
+└── afterRender: CHẠY ✅
+
+Click "Update normal view":
+├── number++ → re-render (signal KHÔNG thay đổi)
+├── afterRenderEffect: KHÔNG chạy (no dependency change) ✅
+└── afterRender: CHẠY (luôn chạy) ❌ wasteful!

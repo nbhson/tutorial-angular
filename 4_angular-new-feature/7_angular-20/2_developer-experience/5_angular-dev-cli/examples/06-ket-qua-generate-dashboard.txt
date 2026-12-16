@@ -1,0 +1,6 @@
+# Kết quả ng generate component dashboard — README mục "Ví dụ thực tế"
+src/app/dashboard/
+├── dashboard.ts
+├── dashboard.html
+├── dashboard.css
+└── dashboard.spec.ts

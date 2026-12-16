@@ -1,0 +1,7 @@
+# Kịch bản từng bước: callback afterRender/afterEveryRender chạy đúng sau khi DOM update — README mục "Điều gì xảy ra từng bước" (phần afterRender)
+
+1. User click → data thay đổi
+2. Angular chạy Change Detection
+3. Angular render template → DOM được update
+4. ✅ afterRender/afterEveryRender callback chạy ← bạn ở đây!
+5. Bạn thao tác DOM (scroll, animate, measure...)

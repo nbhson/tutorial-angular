@@ -54,3 +54,15 @@ Documentation site launch từ **v17–v18** (KHÔNG phải mới v20), thay th�
 KHÔNG có `ng analyze` / `ng performance` / `ng generate ... --mock`. CLI thật v20: schematic `--zoneless`, template HMR default, `ng update`, `TestBed.tick()`.
 
 > **Tóm gọn 1 câu:** CLI v20 không có `ng analyze`/`ng performance` như tin đồn — thật sự mới là schematic `--zoneless`, HMR default và `TestBed.tick()`.
+
+## Chạy thử
+
+Mục này hướng dẫn chạy demo. Trong 5 folder của nhóm này, **không folder nào có `package.json`** (folder 1 dù mang tên `-FULL-VERSION` cũng chỉ chứa `examples/`), nên hãy chép code trong `examples/` vào một project Angular 20 để chạy — riêng nhóm lệnh CLI (`5_angular-dev-cli`) thì chạy trực tiếp sau `ng new`.
+
+> **Tóm gọn 1 câu:** Nhóm DX chủ yếu là examples để đọc-chép vào project Angular 20; chỉ lệnh CLI là chạy được ngay trên project bạn tự tạo.
+
+## Reference URL chính thức
+
+- [Announcing Angular v20 — blog chính thức](https://blog.angular.dev/announcing-angular-v20-b5c9c06cf301)
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [Zoneless guide](https://angular.dev/guide/zoneless) · [Template type checking](https://angular.dev/tools/cli/template-typecheck) · [angular.dev](https://angular.dev/)

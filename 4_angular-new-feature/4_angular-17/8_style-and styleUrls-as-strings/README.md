@@ -10,23 +10,9 @@ Trước đây, dù chỉ dùng 1 file CSS, bạn vẫn phải khai báo trong a
 
 ## Cấu trúc files
 
-```
-8_style-and styleUrls-as-strings/
-├── src/
-│   ├── app/
-│   │   ├── app.component.html          # Root template
-│   │   ├── app.component.ts            # Root component — demo styleUrl & styles
-│   │   ├── app.component.scss          # External stylesheet
-│   │   ├── config/
-│   │   │   └── app.config.ts           # App configuration
-│   │   └── routes/
-│   │       └── app.routes.ts           # Routes
-│   ├── main.ts
-│   ├── styles.scss
-│   └── index.html
-├── angular.json
-└── package.json
-```
+Project chuẩn, điểm chính nằm ở `app.component.ts` demo khai báo style dạng string:
+
+> 📄 **Sơ đồ:** [`examples/06-cau-truc-files.txt`](examples/06-cau-truc-files.txt)
 
 ## Chi tiết từng file
 

@@ -1,0 +1,16 @@
+<!-- README mục "Idle timeout cho @defer" (folder 11_language-service-devtools) -->
+<!-- Cú pháp CHÍNH THỨC theo docs: on idle(<ms>) — số milliseconds truyền thẳng vào requestIdleCallback. -->
+<!-- File này đính chính examples/03 (demo cũ viết "on idle(timeout: 5s)" — sai cú pháp, không dùng được). -->
+<!-- timeout là trần chờ: "work will run no later than the specified timeout". -->
+
+<!-- @defer (on idle) — mặc định -->
+@defer {
+  <large-cmp />
+} @placeholder {
+  <div>Large component placeholder</div>
+}
+
+<!-- Với timeout 500ms -->
+@defer (on idle(500)) {
+  <large-cmp />
+}

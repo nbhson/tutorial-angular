@@ -1,0 +1,14 @@
+# Flow encapsulation None — README mục "Flow chi tiết"
+Component with encapsulation: None
+        │
+        ▼
+Angular không inject style scopes
+        │
+        ▼
+CSS classes applied globally
+        │
+        ▼
+Component styles affect entire app
+        │
+        ├── Advantages: Full CSS features
+        └── Disadvantages: Potential conflicts

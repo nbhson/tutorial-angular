@@ -1,0 +1,2 @@
+# Cú pháp khai báo @let — README mục "API mới"
+@let <tên> = <biểu thức>;

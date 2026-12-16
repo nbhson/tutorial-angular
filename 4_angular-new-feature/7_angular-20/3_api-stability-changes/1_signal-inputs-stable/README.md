@@ -66,24 +66,9 @@ Năm ví dụ dưới đây đi từ basic tới parent component, mỗi cái mi
 
 Mục này mô tả hành trình của dữ liệu từ parent tới DOM — đọc để hiểu tại sao mọi thứ tự cập nhật mà không cần code tay.
 
-```
-Parent: [name]="'John'"
-        │
-        ▼
-Child: name = input<string>()
-        │
-        ▼
-Angular set signal value: name.set('John')
-        │
-        ▼
-Template update: {{ name() }}
-        │
-        ▼
-Computed signals recalculate
-        │
-        ▼
-DOM update
-```
+- Sơ đồ ASCII: dữ liệu chảy từ binding của parent qua signal của child tới DOM, mọi bước tự kích hoạt.
+
+> 📄 **Sơ đồ:** [`examples/10-flow-input-parent-toi-child.txt`](examples/10-flow-input-parent-toi-child.txt)
 
 > **Tóm gọn 1 câu:** Dữ liệu chảy một đường thẳng từ binding parent qua signal tới DOM, mọi bước giữa tự kích hoạt như domino.
 
@@ -120,7 +105,15 @@ Mục này là 5 quy tắc để chuyển sang `input()` an toàn — đặc bi�
 
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/3_api-stability-changes/1_signal-inputs-stable
-npm install
-ng serve
+Mục này hướng dẫn kiểm chứng `input()`. **Lưu ý:** folder này chỉ chứa `examples/` (snippet), **không có `package.json`** — hãy chép code vào một project Angular 20 để chạy.
+
+- Lệnh chạy: tạo project Angular 20, chép snippet từ `examples/` vào rồi `npm install` + `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/11-chay-thu.sh`](examples/11-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** Đây là tính năng đã stable trước v20 — folder chỉ có `examples/` để chép vào project, không `ng serve` trực tiếp.
+
+## Reference URL chính thức
+
+- [`input()` — Angular API](https://angular.dev/api/core/input) · [Signal inputs guide](https://angular.dev/guide/signals)
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)

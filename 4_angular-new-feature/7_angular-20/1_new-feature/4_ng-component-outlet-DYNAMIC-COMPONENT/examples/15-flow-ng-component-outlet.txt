@@ -1,0 +1,23 @@
+# Flow ngComponentOutlet — README mục "Flow chi tiết"
+currentComponent = AdminPanelComponent
+        │
+        ▼
+[ngComponentOutlet]="currentComponent"
+        │
+        ▼
+Angular tạo AdminPanelComponent instance
+        │
+        ▼
+[ngComponentOutletInputs]="componentInputs"
+        │
+        ▼
+Inject inputs vào component instance
+        │
+        ▼
+[ngComponentOutletOutputs]="componentOutputs"
+        │
+        ▼
+Subscribe outputs từ component instance
+        │
+        ▼
+Component render trong DOM

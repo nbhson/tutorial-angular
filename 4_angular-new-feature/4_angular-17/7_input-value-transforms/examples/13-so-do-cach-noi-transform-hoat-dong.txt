@@ -1,0 +1,9 @@
+# Sơ đồ so sánh cơ chế gán giá trị input trước và sau khi có transform — README mục "How it works"
+
+Cũ syntax:
+  <app-child expanded/>  →  expanded = "expanded" (string)  →  LỖI type mismatch
+
+New syntax với transform:
+  <app-child expanded/>  →  expanded = true (boolean)  →  Hoạt động đúng!
+  <app-child/>           →  expanded = false (boolean) →  Mặc định
+  <app-child [expanded]="true"/> → expanded = true       →  Vẫn OK

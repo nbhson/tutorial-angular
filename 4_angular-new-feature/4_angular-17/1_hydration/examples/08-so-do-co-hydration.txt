@@ -1,0 +1,11 @@
+# Sơ đồ flow có hydration — client giữ nguyên DOM server, chỉ patch phần khác biệt — README mục "✅ Có Hydration — "Dùng nhà có sẵn""
+
+```mermaid
+flowchart TD
+    A[Server render HTML] --> B[Gửi HTML về client]
+    B --> C[Client giữ nguyên DOM cũ]
+    C --> D[Client so sánh DOM server vs client]
+    D --> E[Chỉ patch phần khác biệt]
+    E --> F[Gắn event listeners vào DOM có sẵn]
+    F --> G[✅ Không flickering + tiết kiệm]
+```

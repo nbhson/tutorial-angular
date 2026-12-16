@@ -1,0 +1,26 @@
+# Sơ đồ cây cấu trúc files của demo view transitions — README mục "Cấu trúc files"
+
+6_experimental-view-transitions-support/
+├── src/
+│   ├── app/
+│   │   ├── app.component.html        # Root template
+│   │   ├── app.component.ts          # Root component
+│   │   ├── app.component.scss        # Styles
+│   │   ├── app.config.ts             # App config — withViewTransitions()
+│   │   ├── app.routes.ts             # Routes — PhotoList, PhotoDetail
+│   │   ├── components/
+│   │   │   ├── photolist/
+│   │   │   │   ├── photolist.component.html    # Photo list template
+│   │   │   │   ├── photolist.component.ts      # Photo list logic
+│   │   │   │   └── photolist.component.scss    # Styles
+│   │   │   └── photodetail/
+│   │   │       ├── photodetail.component.html  # Photo detail template
+│   │   │       ├── photodetail.component.ts    # Photo detail logic
+│   │   │       └── photodetail.component.scss  # Styles
+│   │   └── constant/
+│   │       └── photo.constant.ts     # Photo data constant
+│   ├── main.ts
+│   ├── styles.scss
+│   └── index.html
+├── angular.json
+└── package.json

@@ -1,0 +1,8 @@
+# Cây nội dung angular.io (trước) — README mục "So sánh trước và sau"
+angular.io
+├── Guide docs (text-heavy)
+├── Tutorial docs (static)
+├── API reference (basic)
+├── No code playground
+├── No search
+└── Old design

@@ -1,0 +1,22 @@
+# Sơ đồ cây cấu trúc files của demo input value transforms — README mục "Cấu trúc files"
+
+7_input-value-transforms/
+├── src/
+│   ├── app/
+│   │   ├── app.component.html          # Root template — sử dụng boolean attribute
+│   │   ├── app.component.ts            # Root component
+│   │   ├── app.component.scss          # Styles
+│   │   ├── components/
+│   │   │   └── child/
+│   │   │       ├── child.component.html    # Child template — hiển thị expanded value
+│   │   │       ├── child.component.ts      # Child component — @Input với transform
+│   │   │       └── child.component.scss    # Styles
+│   │   ├── config/
+│   │   │   └── app.config.ts           # App configuration
+│   │   └── routes/
+│   │       └── app.routes.ts           # Routes
+│   ├── main.ts
+│   ├── styles.scss
+│   └── index.html
+├── angular.json
+└── package.json

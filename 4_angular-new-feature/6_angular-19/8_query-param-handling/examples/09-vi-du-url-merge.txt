@@ -1,0 +1,5 @@
+# Ví dụ URL với `queryParamsHandling: 'merge'` — từ `/products?page=1&sort=asc` navigate đến `/details` kèm `queryParams: { sort: 'desc' }`: kết quả `/details?page=1&sort=desc` (param trùng tên bị ghi đè, param khác giữ nguyên) — README mục "Query Params Handling Options" / tiểu mục "queryParamsHandling: 'merge'"
+
+URL hiện tại:  /products?page=1&sort=asc
+Navigate đến:  /details (merge + queryParams: { sort: 'desc' })
+Kết quả URL:   /details?page=1&sort=desc  ✅ sort ghi đè, page giữ nguyên

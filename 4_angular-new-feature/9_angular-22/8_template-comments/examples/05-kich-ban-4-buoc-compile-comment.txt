@@ -1,0 +1,17 @@
+# KỊCH BẢN — 4 bước compile xử lý comment kiểu JS (`//`, `/* */`) trong thẻ mở: parser tiêu thụ như whitespace → không sinh DOM node → language service coi là vùng vô hại → runtime không có gì chạy.
+# (README mục "Flow hoạt động từng bước", folder 8_template-comments)
+
+Bước 1 — Parse template
+  Tokenizer của Angular parser đọc thẻ mở; gặp `//` hoặc `/*` tại
+  vị trí chờ-attribute → tiêu thụ toàn bộ comment như whitespace
+
+Bước 2 — Không sinh node
+  Comment trong thẻ mở KHÔNG tạo DOM node, không vào embedded view —
+  output HTML/Hydration không dày lên
+
+Bước 3 — Type-check/IDE
+  Language service coi comment là vùng vô hại → không báo lỗi,
+  phím tắt comment của editor map đúng cú pháp
+
+Bước 4 — Runtime
+  Không có gì để chạy: comment tồn tại ở tầng compile-time/template text

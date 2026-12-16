@@ -1,4 +1,4 @@
-# 3. Updates to the effect() function
+﻿# 3. Updates to the effect() function
 
 ## Mô tả
 
@@ -24,18 +24,9 @@ Trước Angular 19, để ghi signal trong effect, bạn phải bật flag này
 
 Mục này so sánh thời điểm effect chạy trước và sau v19 — lý do chính khiến behavior dễ dự đoán hơn.
 
-```
-Trước Angular 19:                    Angular 19:
-┌─────────────────────┐             ┌─────────────────────────────────┐
-│ Change Detection     │             │ Component effects: chạy ĐỒNG BỘ │
-│       ↓              │             │ trong change detection cycle    │
-│ Microtask Queue      │             │ (cùng cycle, DOM đã update)     │
-│       ↓              │             ├─────────────────────────────────┤
-│ Effect executes      │             │ Root effects (tạo ngoài CD,     │
-│ (có thể quá sớm /   │             │ vd. ở root injector): vẫn chạy  │
-│  quá muộn)           │             │ qua microtask như cũ            │
-└─────────────────────┘             └─────────────────────────────────┘
-```
+- Timing chạy `effect()` trước và sau Angular 19 — microtask queue so với chạy đồng bộ trong change detection (root effects vẫn dùng microtask).
+
+> 📄 **Sơ đồ:** [`examples/07-so-do-timing-effect-truoc-va-sau-v19.txt`](examples/07-so-do-timing-effect-truoc-va-sau-v19.txt)
 
 > Phân biệt: **component effects** (tạo trong component/directive context) → chạy trong CD cycle; **root effects** (tạo ở application root, ngoài CD) → vẫn schedule qua microtask.
 

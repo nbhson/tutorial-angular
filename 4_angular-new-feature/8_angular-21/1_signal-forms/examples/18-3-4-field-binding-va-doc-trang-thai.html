@@ -1,0 +1,12 @@
+<!-- README mục "Cú pháp": bước 3-4 của API mới — [field] nối form field vào UI,
+     đọc trạng thái bằng signal call và khóa nút submit theo state cả form.
+     Bản tách nhỏ: examples/08 (input) + examples/09 (lỗi); bản form đầy đủ: examples/05. -->
+
+<!-- 3. [field] nối form field vào UI (directive FormField) -->
+<input [field]="personForm.name" type="text" />
+
+<!-- Đọc trạng thái: mọi thứ là signal call -->
+@for (err of personForm.name().errors(); track $index) {
+  @if (err.kind === 'required') { <p>Name is required</p> }
+}
+<button type="submit" [disabled]="personForm().invalid()">Submit</button>

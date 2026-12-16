@@ -1,0 +1,20 @@
+# KỊCH BẢN — điều Angular làm với app gọi HTTP sau upgrade v22: app cũ được migration `http-xhr-backend` tự thêm withXhr() giữ hành vi, bạn xóa withFetch() và soát reportProgress; app mới viết từ đầu chạy fetch mặc định, cần upload % thì chủ động withXhr().
+# (README mục "Flow hoạt động từng bước", folder 12_fetch-backend-default)
+
+App cũ (v21): provideHttpClient(withFetch())
+  → HttpBackend = FetchBackend (chọn bằng cờ)
+
+App cũ nâng lên v22 qua ng update:
+  Bước 1 — Migration tự động (migrations.json: `http-xhr-backend`)
+    Quét các chỗ dùng HttpXhrBackend/withXhr → tự thêm withXhr() vào
+    provideHttpClient để GIỮ nguyên hành vi XHR cho app cũ
+  Bước 2 — Bạn xóa các lời gọi withFetch() (deprecated, an toàn)
+  Bước 3 — Kiểm tra code dùng reportProgress trên POST/upload:
+    với FetchBackend, upload progress không bắn nữa
+    → đổi sang reportDownloadProgress nếu chỉ cần progress tải xuống,
+      hoặc quay về withXhr() nếu thật sự cần % upload
+
+App mới viết từ đầu trên v22:
+  provideHttpClient() → mọi request đi qua fetch
+  → interceptors tín hiệu hoạt động như cũ (tầng HttpRequest không đổi)
+  → cần upload progress %? chủ động provideHttpClient(withXhr())

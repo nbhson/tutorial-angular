@@ -1,0 +1,3 @@
+# Sơ đồ dòng chảy render — điểm mù "không biết DOM update xong lúc nào" mà afterRender giải quyết — README mục "Vấn đề nó giải quyết"
+
+Change Detection → Component render → DOM update → ???

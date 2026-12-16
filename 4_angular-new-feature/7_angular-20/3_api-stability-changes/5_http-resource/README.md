@@ -97,7 +97,16 @@ Mục này là 5 quy tắc dùng `httpResource()` — vẫn nhớ API còn exper
 
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/3_api-stability-changes/5_http-resource
-npm install
-ng serve
+Mục này hướng dẫn kiểm chứng `httpResource()`. **Lưu ý:** folder chỉ chứa `examples/` (snippet), **không có `package.json`** — hãy chép code vào một project Angular 20 để chạy (API còn experimental tới v22).
+
+- Lệnh chạy: tạo project Angular 20, chép snippet từ `examples/` vào rồi `npm install` + `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/09-chay-thu.sh`](examples/09-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** `httpResource()` vẫn experimental trong v20 — folder chỉ có `examples/` để chép vào project, không chạy `ng serve` trực tiếp.
+
+## Reference URL chính thức
+
+- [`httpResource()` — Angular API](https://angular.dev/api/common/http/httpResource)
+- [`resource()` — Angular API](https://angular.dev/api/core/resource)
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)

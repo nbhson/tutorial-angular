@@ -14,7 +14,7 @@ Tổng hợp trạng thái API **đúng với release v20**: batch stable trong 
 | 4 | [Resource API](4_resource-api/README.md) | `resource()` **experimental trong v20** (stable v22) |
 | 5 | [HttpResource](5_http-resource/README.md) | `httpResource()` **experimental trong v20** (stable v22) |
 | 6 | [Content Projection với ng-slot](6_content-projection-ng-slot/README.md) | ⚠️ **INVENTED**: không có `ng-slot`, docs vẫn `ng-content` + fallback |
-| 7 | [CSS Native Encapsulation](7_css-native-encapsulation/README.md) | Mới quanh v20 là `IsolatedShadowDom` (experimental), không phải `encapsulation: 'none'` |
+| 7 | [View Encapsulation](7_css-native-encapsulation/README.md) | ⚠️ **Đính chính**: v20 **không** thêm option encapsulation nào; `ExperimentalIsolatedShadowDom` là của **v21** (experimental) |
 
 > **Cách đọc bảng này:** cột Mô tả chính là "tem trạng thái" của từng API — phân biệt 3 mức: stable trước v20 (nhắc lại), stable trong v20 (mới chín), experimental (chưa nên dùng production), và 2 dòng cuối là các đính chính về nội dung sai.
 
@@ -46,8 +46,8 @@ Mục này gom 3 bảng trạng thái theo nhóm: signal APIs, experimental APIs
 
 | API | Trạng thái thật |
 |---|---|
-| `ng-slot` | ⚠️ KHÔNG tồn tại — vẫn dùng `ng-content` + fallback |
-| `encapsulation: 'none'` | Có từ lâu — mới quanh v20 là `IsolatedShadowDom` (experimental) |
+| `ng-slot` | ⛔ KHÔNG tồn tại — vẫn dùng `ng-content` + fallback |
+| `encapsulation: 'none'` | Có từ lâu — **v20 không đổi gì**; option cách ly mới `ExperimentalIsolatedShadowDom` thuộc **v21** |
 
 > **Cách đọc bảng này:** đây là bảng "bắt lỗi": cột trái là những gì nghe đồn, cột phải là sự thật theo docs chính thức.
 
@@ -69,6 +69,8 @@ Việc chuyển từ **Developer Preview** sang **Stable** có nghĩa là:
 
 ## Yêu cầu
 
+Mục này nêu điều kiện tối thiểu để chạy các demo.
+
 - Angular 20+
 - Node.js >=20.11.1 (drop Node 18)
 
@@ -76,7 +78,17 @@ Việc chuyển từ **Developer Preview** sang **Stable** có nghĩa là:
 
 ## Chạy thử
 
-```bash
-cd 1_signal-inputs-stable  # Hoặc project khác
-npm install
-ng serve
+Mục này hướng dẫn chạy demo. **Lưu ý:** cả 7 folder trong nhóm này **chỉ chứa `examples/` (snippet), không có `package.json`** — không `ng serve` trực tiếp được. Hãy chép code vào một project Angular 20 để chạy.
+
+- Lệnh chạy: tự tạo project Angular 20, chép snippet từ `examples/` của từng folder vào rồi `npm install` + `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/01-chay-thu.sh`](examples/01-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** Nhóm API-stability toàn folder examples-only — muốn chạy phải chép code vào project Angular 20 tự tạo.
+
+## Reference URL chính thức
+
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [Announcing Angular v20 — blog chính thức](https://blog.angular.dev/announcing-angular-v20-b5c9c06cf301)
+- [Signals API — Angular](https://angular.dev/guide/signals) · [`ViewEncapsulation` — Angular API](https://angular.dev/api/core/ViewEncapsulation)
+- [What's new in Angular v21 (`ExperimentalIsolatedShadowDom`) — Ninja Squad](https://blog.ninja-squad.com/2025-11-20/what-is-new-angular-21.0)

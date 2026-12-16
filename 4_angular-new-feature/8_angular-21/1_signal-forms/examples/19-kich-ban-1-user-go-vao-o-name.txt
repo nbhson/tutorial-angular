@@ -1,0 +1,15 @@
+README mục "Cách hoạt động chi tiết — Kịch bản 1: user gõ vào ô Name":
+trace 3 bước từ input event tới re-render, dạng ASCII (không phải code chạy được).
+
+Bước 1 — Input event từ <input [field]="personForm.name">
+  directive FormField đẩy giá trị mới vào model: person.update → { name: "Ng", ... }
+  (form KHÔNG lưu bản sao dữ liệu — model signal là nguồn duy nhất)
+
+Bước 2 — Schema chạy lại validation của field
+  personForm.name() đọc errors:
+    required("Ng")     → pass
+    minLength(3)       → FAIL → errors = [{ kind: 'minLength', ... }]
+
+Bước 3 — Template re-render targeted (zoneless-friendly)
+  @for(err of personForm.name().errors() ...) hiển thị <p>Name is required</p> sai luật
+  [disabled]="personForm().invalid()" → nút Submit vẫn xám vì form chưa hợp lệ

@@ -29,13 +29,9 @@ Trước đây:
 
 Mục này minh họa luồng dịch code trước và sau khi bật `isolatedModules`, giúp bạn thấy chính xác "nhân viên dịch" nào đứng giữa source và JS output.
 
-```
-Trước (isolatedModules: false):
-TypeScript Source → TypeScript Compiler → JS Output
+- Luồng dịch code: trước — `TypeScript Source → TypeScript Compiler → JS Output`; sau — `TypeScript Source → esbuild Bundler → JS Output (optimized)`.
 
-Sau (isolatedModules: true):
-TypeScript Source → esbuild Bundler → JS Output (optimized)
-```
+> 📄 **Sơ đồ:** [`examples/09-so-do-luong-dich-code-truoc-va-sau.txt`](examples/09-so-do-luong-dich-code-truoc-va-sau.txt)
 
 **esbuild optimizations:**
 - Inline `const` enums where possible

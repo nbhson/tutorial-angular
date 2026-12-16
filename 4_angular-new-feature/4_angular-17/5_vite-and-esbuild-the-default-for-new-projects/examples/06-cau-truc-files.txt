@@ -1,0 +1,6 @@
+# Sơ đồ cây cấu trúc files của folder vite-esbuild (documentation-only) — README mục "Cấu trúc files"
+
+5_vite-and-esbuild-the-default-for-new-projects/
+├── README.md     # Documentation và screenshots
+├── image.png     # Screenshot so sánh performance
+└── image-1.png   # Screenshot build output

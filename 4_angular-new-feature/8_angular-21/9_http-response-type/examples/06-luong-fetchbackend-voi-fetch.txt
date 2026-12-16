@@ -1,0 +1,11 @@
+README mục "Cách hoạt động chi tiết — Luồng FetchBackend (withFetch())":
+trace giá trị responseType từ Response.type của fetch tới object error (#63043)
+(không phải code chạy được).
+
+Bước 1 — HttpClient gửi request qua fetch():
+  Response của Fetch API mang sẵn thuộc tính `type` ('basic'|'cors'|'opaque'|'opaqueredirect'|'error')
+Bước 2 — FetchBackend bọc Response thành HttpResponse/HttpErrorResponse:
+  #63043 copy response.type → res.responseType
+Bước 3 — CORS block xảy ra: browser trả phản hồi "opacified" → type 'opaque'
+  → error handler đọc err.responseType === 'opaque' → thông điệp đúng nguyên nhân
+Bước 4 — 'error' = network failure thuần; 'opaqueredirect' = redirect ngoài same-origin bị opaque hóa

@@ -10,12 +10,9 @@ Trước Angular 17, Vite + esBuild chỉ ở developer preview (từ Angular 16
 
 ## Cấu trúc files
 
-```
-5_vite-and-esbuild-the-default-for-new-projects/
-├── README.md     # Documentation và screenshots
-├── image.png     # Screenshot so sánh performance
-└── image-1.png   # Screenshot build output
-```
+Folder chỉ gồm README và hai screenshot — không có source code:
+
+> 📄 **Sơ đồ:** [`examples/06-cau-truc-files.txt`](examples/06-cau-truc-files.txt)
 
 > Folder này là documentation-only, không chứa source code. Demo được thể hiện qua screenshots và config comparison.
 

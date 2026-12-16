@@ -30,6 +30,8 @@ Angular 20 giải quyết bằng template directive đơn giản. Hãy hình dun
 
 ## Ví dụ thực tế
 
+Mục này gom các snippet từ cơ bản tới có inputs/outputs và template hoàn chỉnh. Đọc tuần tự để thấy directive co giãn theo nhu cầu.
+
 ### 1. Basic Usage
 
 > 📄 **Code ví dụ:** [`examples/03-1-basic-usage.ts`](examples/03-1-basic-usage.ts)
@@ -52,32 +54,15 @@ Angular 20 giải quyết bằng template directive đơn giản. Hãy hình dun
 
 ## Flow chi tiết
 
-```
-currentComponent = AdminPanelComponent
-        │
-        ▼
-[ngComponentOutlet]="currentComponent"
-        │
-        ▼
-Angular tạo AdminPanelComponent instance
-        │
-        ▼
-[ngComponentOutletInputs]="componentInputs"
-        │
-        ▼
-Inject inputs vào component instance
-        │
-        ▼
-[ngComponentOutletOutputs]="componentOutputs"
-        │
-        ▼
-Subscribe outputs từ component instance
-        │
-        ▼
-Component render trong DOM
-```
+Mục này lần theo cách Angular đọc `currentComponent` rồi nối inputs/outputs vào instance. Đọc để hiểu thứ tự binding.
+
+- Sơ đồ ASCII: Angular đọc `currentComponent`, tạo instance rồi nối inputs/outputs vào DOM.
+
+> 📄 **Sơ đồ:** [`examples/15-flow-ng-component-outlet.txt`](examples/15-flow-ng-component-outlet.txt)
 
 ## So sánh: ViewContainerRef imperative vs directive (cả hai đều pre-v20)
+
+Mục này đối chiếu cách "cũ" (imperative) và cách "directive" — cả hai đều có trước v20, v20 chỉ thêm polish. Đọc để đừng nhầm directive là của v20.
 
 ### Trước (imperative, lịch sử — ComponentFactoryResolver đã remove từ v13+)
 
@@ -126,8 +111,19 @@ Mục này liệt kê 4 tình huống thực tế mà `ngComponentOutlet` phát 
 
 ## Chạy thử
 
-Mục này hướng dẫn chạy demo để xem dynamic component rendering.
+Mục này hướng dẫn chạy demo. **Quan trọng:** folder này có `package.json` nên `ng serve` chạy được, **nhưng `src/app/` hiện chỉ là scaffold mặc định** — demo `ngComponentOutlet` thật nằm trong thư mục `examples/`. Hãy chép code từ `examples/` (vd `06-4-component-class-app-ts.ts`, `07-5-template-app-html.html`) vào `src/app/` rồi mới thấy dynamic rendering.
 
-> 📄 **Code ví dụ:** [`examples/14-chay-thu.sh`](examples/14-chay-thu.sh)
+> 📄 **Script khởi động:** [`examples/14-chay-thu.sh`](examples/14-chay-thu.sh)
 
-Mở `http://localhost:4200` để xem dynamic component rendering.
+- Lệnh chạy: folder có `package.json` nhưng `src/app/` còn scaffold — phải chép ví dụ từ `examples/` vào trước khi `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/16-chay-thu-chep-vi-du-vao-src-app.sh`](examples/16-chay-thu-chep-vi-du-vao-src-app.sh)
+
+> **Tóm gọn 1 câu:** `ng serve` chạy được vì đây là project thật, nhưng muốn thấy `ngComponentOutlet` hoạt động thì phải chép snippet từ `examples/` vào `src/app/` — app mặc định chưa có demo.
+
+## Reference URL chính thức
+
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [ngComponentOutlet input binding #60137](https://github.com/angular/angular/pull/60137) · [two-way binding #60342](https://github.com/angular/angular/pull/60342)
+- [`NgComponentOutlet` — Angular API](https://angular.dev/api/common/NgComponentOutlet)
+- [Programmatically rendering components — Angular guide](https://angular.dev/guide/components/programmatic-rendering)

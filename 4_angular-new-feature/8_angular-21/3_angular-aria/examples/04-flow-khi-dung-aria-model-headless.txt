@@ -1,0 +1,9 @@
+README mục "Cách hoạt động chi tiết — Flow khi dùng Aria (model headless)":
+trace ai-nhận-n-trách-nhiệm khi pattern dùng directives của @angular/aria
+(không phải code chạy được — API preview còn đổi tên).
+
+Bạn viết markup + CSS như bình thường
+  → gắn directives của pattern (vd. AccordionGroup/AccordionPanel/AccordionTrigger/AccordionContent)
+  → directives tự quản lý state mở/đóng, tabindex vòng, aria-expanded/aria-controls...
+  → keyboard event tới đâu xử lý tới đó theo WAI-ARIA APG
+  → bạn không còn đụng attribute a11y bằng tay

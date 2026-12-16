@@ -1,0 +1,9 @@
+README mục "Cách hoạt động chi tiết — Flow runtime":
+đối chiếu đường render style trước (directive + KeyValueDiffers) và sau
+(style binding instruction) — UI kết quả giống hệt (không phải code chạy được).
+
+Trước:  bgColor().set('#00f') → CD → directive NgStyle chạy KeyValueDiffers
+        → renderer setProperty('background-color', ...) từng key đổi
+Sau:    cùng signal đổi → CD → style binding instruction diff trực tiếp
+        → renderer updateStyle(element, 'background-color', '#00f')
+UI kết quả giống hệt — chỉ bớt một directive trong cây imports.

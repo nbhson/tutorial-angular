@@ -1,4 +1,4 @@
-# 2. Resource API
+﻿# 2. Resource API
 
 ## Mô tả
 
@@ -49,22 +49,9 @@ Mục này giới thiệu cách khai báo `resource()` và những gì bạn nh�
 
 Mục này vẽ lại toàn bộ vòng đời một lần fetch bằng `resource()` — từ lúc signal thay đổi đến lúc data về.
 
-```
-todoId signal thay đổi
-        │
-        ▼
-   resource loader chạy
-   (fetch API call)
-        │
-        ▼
-   isLoading = true
-        │
-        ▼
-   Response về
-        │
-        ├──→ todo.value = data
-        └──→ isLoading = false
-```
+- Vòng đời một lần fetch bằng `resource()`: `todoId` đổi → loader chạy (fetch) → `isLoading = true` → response về → `todo.value = data` + `isLoading = false`.
+
+> 📄 **Sơ đồ:** [`examples/06-flow-vong-doi-mot-lan-fetch.txt`](examples/06-flow-vong-doi-mot-lan-fetch.txt)
 
 Hãy hình dung `resource()` như một chú bồi bàn: nghe khách gọi món (signal thay đổi) → vào bếp (loader chạy) → đứng cạnh chờ (isLoading) → bưng món ra và hạ tay (value cập nhật, isLoading tắt).
 

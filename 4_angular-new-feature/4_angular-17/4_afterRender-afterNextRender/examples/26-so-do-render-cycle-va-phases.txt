@@ -1,0 +1,17 @@
+# Sơ đồ ASCII: vị trí after-render phases trong vòng đời render, kèm chú thích từng phase — README mục "Render Cycle"
+
+Component update (signal thay đổi)
+    │
+    ▼
+Angular Change Detection
+    │
+    ▼
+DOM update (render)
+    │
+    ▼
+After-render phases chạy theo thứ tự:
+    │
+    ├── ① earlyRead        — Đọc DOM trước khi ghi (measurements)
+    ├── ② write            — Ghi vào DOM (style, attributes)
+    ├── ③ mixedReadWrite   — Đọc và ghi xen kẽ ⚠️ mặc định của callback form — nên tránh
+    └── ④ read             — Đọc DOM sau khi ghi xong ✅ DOM 100% stable

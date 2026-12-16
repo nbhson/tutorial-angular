@@ -1,0 +1,17 @@
+# Flow abort redirection — README mục "Flow chi tiết"
+User click Link A
+        │
+        ▼
+Navigation A bắt đầu (đang load lazy module)
+        │
+        ▼
+User click Link B (thay đổi ý)
+        │
+        ▼
+Navigation A.abort() → Hủy bỏ navigation A
+        │
+        ▼
+Navigation B bắt đầu → Load route B
+        │
+        ▼
+UI hiển thị route B (không có race condition)

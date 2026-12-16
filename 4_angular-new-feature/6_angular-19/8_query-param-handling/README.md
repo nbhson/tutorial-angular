@@ -28,31 +28,25 @@ Mục này giải nghĩa từng strategy một bằng ví dụ URL cụ thể �
 
 Giữ nguyên TOÀN BỘ query parameters hiện tại và **bỏ qua `queryParams` mới** truyền vào navigation (params mới bị ignore).
 
-```
-URL hiện tại:  /products?page=1&sort=asc
-Navigate đến:  /details (preserve + queryParams: { page: 2 })
-Kết quả URL:   /details?page=1&sort=asc  ✅ giữ nguyên, page=2 mới bị bỏ qua
-```
+- `preserve`: `/products?page=1&sort=asc` + navigate `/details` với `queryParams: { page: 2 }` → `/details?page=1&sort=asc` (params mới bị bỏ qua).
+
+> 📄 **Sơ đồ:** [`examples/08-vi-du-url-preserve.txt`](examples/08-vi-du-url-preserve.txt)
 
 ### queryParamsHandling: 'merge'
 
 Kết hợp params hiện tại với params mới. Nếu trùng tên → giá trị mới ghi đè.
 
-```
-URL hiện tại:  /products?page=1&sort=asc
-Navigate đến:  /details (merge + queryParams: { sort: 'desc' })
-Kết quả URL:   /details?page=1&sort=desc  ✅ sort ghi đè, page giữ nguyên
-```
+- `merge`: `/products?page=1&sort=asc` + navigate `/details` với `queryParams: { sort: 'desc' }` → `/details?page=1&sort=desc` (param trùng tên ghi đè, param khác giữ).
+
+> 📄 **Sơ đồ:** [`examples/09-vi-du-url-merge.txt`](examples/09-vi-du-url-merge.txt)
 
 ### queryParamsHandling: 'replace' (default)
 
 Thay thế hoàn toàn — chỉ giữ params mới truyền vào.
 
-```
-URL hiện tại:  /products?page=1&sort=asc
-Navigate đến:  /details (replace + queryParams: { page: 2 })
-Kết quả URL:   /details?page=2  ❌ sort bị mất!
-```
+- `replace` (mặc định): `/products?page=1&sort=asc` + navigate `/details` với `queryParams: { page: 2 }` → `/details?page=2` (`sort` bị mất).
+
+> 📄 **Sơ đồ:** [`examples/10-vi-du-url-replace.txt`](examples/10-vi-du-url-replace.txt)
 
 ## Files trong project
 

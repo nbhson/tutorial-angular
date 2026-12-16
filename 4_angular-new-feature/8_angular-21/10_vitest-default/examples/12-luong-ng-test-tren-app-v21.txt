@@ -1,0 +1,8 @@
+README mục "Cách hoạt động chi tiết — Luồng ng test trên app v21":
+đường đi của một lệnh ng test từ angular.json tới kết quả trên terminal.
+
+Bước 1 — CLI đọc angular.json → target test → builder @angular/build:unit-test
+Bước 2 — Builder khởi động Vitest (Node.js, không spawn browser với jsdom)
+Bước 3 — Mỗi spec: Vitest tạo môi trường jsdom + TestBed init (test setup của Angular tự wire)
+Bước 4 — Chạy song theo file (multi-thread), incremental theo watch cache của Vite
+Bước 5 — Kết quả/coverage trả về terminal (--ui mở dashboard; coverage dùng v8)

@@ -17,7 +17,11 @@ Ví von: injector giống như một căn phòng chứa đồ dùng (services). 
 
 ## API mới
 
+Mục này đưa ra chữ ký `Injector.create()` + `destroy()`. Đọc để thấy cách tạo một injector tự dọn được.
+
 > 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts)
+
+> **Tóm gọn 1 câu:** Tạo injector qua `Injector.create({ parent: EnvironmentInjector, providers })` rồi gọi `.destroy()` khi xong — một lệnh dọn cả subtree.
 
 ## Tại sao cần feature này?
 
@@ -38,6 +42,8 @@ Trước Angular 20, việc cleanup injector cực kỳ khó khăn:
 
 ## Ví dụ thực tế
 
+Mục này gom các snippet dùng `destroy()` theo từng ngữ cảnh — cơ bản, component-scoped, dynamic, scoped service. Đọc để chọn mẫu gần với bài toán của bạn.
+
 ### 1. Basic Usage
 
 > 📄 **Code ví dụ:** [`examples/02-1-basic-usage.ts`](examples/02-1-basic-usage.ts)
@@ -56,6 +62,8 @@ Trước Angular 20, việc cleanup injector cực kỳ khó khăn:
 
 ## So sánh trước và sau Angular 20
 
+Mục này đối chiếu code cleanup injector trước và sau khi có `destroy()`. Đọc để thấy số dòng dọn dẹp giảm thế nào.
+
 ### Trước Angular 20
 
 > 📄 **Code ví dụ:** [`examples/06-truoc-angular-20.ts`](examples/06-truoc-angular-20.ts)
@@ -73,26 +81,11 @@ Trước Angular 20, việc cleanup injector cực kỳ khó khăn:
 
 ## Flow chi tiết
 
-```
-Injector.create({ providers: [...] })
-        │
-        ▼
-Tạo dependency graph
-        │
-        ▼
-injector.get(ServiceA) → Khởi tạo ServiceA
-injector.get(ServiceB) → Khởi tạo ServiceB
-        │
-        ▼
-injector.destroy()
-        │
-        ▼
-ServiceB.ngOnDestroy() → Cleanup resources
-ServiceA.ngOnDestroy() → Cleanup resources
-        │
-        ▼
-Injector bị dispose, không thể reuse
-```
+Mục này mô tả vòng đời injector — tạo, khởi tạo service, rồi destroy theo thứ tự ngược. Đọc để hiểu tại sao `ngOnDestroy` chạy B rồi mới tới A.
+
+- Sơ đồ ASCII vòng đời injector: tạo dependency graph, khởi tạo service, destroy theo thứ tự ngược.
+
+> 📄 **Sơ đồ:** [`examples/13-flow-vong-doi-injector.txt`](examples/13-flow-vong-doi-injector.txt)
 
 ## Các use case phổ biến
 
@@ -126,8 +119,19 @@ Mục này liệt kê 4 tình huống thực tế cần `Injector.destroy()` —
 
 ## Chạy thử
 
-Mục này hướng dẫn chạy demo để xem injector lifecycle hoạt động.
+Mục này hướng dẫn kiểm chứng vòng đời injector. **Lưu ý:** folder này chỉ chứa thư mục `examples/` (snippet), **không có `package.json`** — hãy chép code vào một project Angular 20 rồi chạy để xem `ngOnDestroy` được gọi khi `destroy()`.
 
-> 📄 **Code ví dụ:** [`examples/12-chay-thu.sh`](examples/12-chay-thu.sh)
+> 📄 **Script tham khảo (chỉ đúng khi đã có project):** [`examples/12-chay-thu.sh`](examples/12-chay-thu.sh)
 
-Mở `http://localhost:4200` để xem injector lifecycle hoạt động.
+- Lệnh chạy: tạo project Angular 20, chép snippet từ `examples/` vào rồi `npm install` + `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/14-chay-thu.sh`](examples/14-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** Folder chỉ có `examples/` để đọc-chép — đưa code vào project Angular 20 rồi chạy mới thấy injector destroy thật.
+
+## Reference URL chính thức
+
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [Injector.destroy PR #60054](https://github.com/angular/angular/pull/60054)
+- [`Injector` — Angular API](https://angular.dev/api/core/Injector)
+- [Dependency injection in Angular — guide](https://angular.dev/guide/di)

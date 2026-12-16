@@ -1,0 +1,17 @@
+# Flow scroll position restoration — README mục "Flow chi tiết"
+User tại trang /home (scroll position: 500px)
+        │
+        ▼
+User click link → /features
+        │
+        ▼
+Scroll position được LƯU (500px)
+        │
+        ▼
+/features render (scroll position: 0px)
+        │
+        ▼
+User click Back → /home
+        │
+        ▼
+Scroll position được RESTORE (500px) ✅

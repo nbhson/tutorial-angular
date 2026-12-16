@@ -36,6 +36,8 @@ Trước Angular 20, khi dùng `withFetch()`, các HTTP requests bị **cancel t
 
 ## Ví dụ thực tế
 
+Mục này gom các snippet dùng đúng flag per-request — setup, upload, background sync, API dài. Đọc để thấy `{ keepalive: true }` gắn vào đâu.
+
 ### 1. Basic Setup (`app.config.ts`) — đúng
 
 > 📄 **Code ví dụ:** [`examples/02-1-basic-setup-app-config-ts-ung.ts`](examples/02-1-basic-setup-app-config-ts-ung.ts)
@@ -54,37 +56,23 @@ Trước Angular 20, khi dùng `withFetch()`, các HTTP requests bị **cancel t
 
 ## Flow chi tiết
 
+Mục này đặt cạnh hai timeline: không có vs có `keepalive: true`. Đọc để thấy khác biệt nằm ở bước user navigate.
+
 ### Không có `keepalive: true` per-request
 
-```
-User click Upload
-        │
-        ▼
-POST /api/upload (fetch request)
-        │
-        ▼
-User click Navigate to /other-page
-        │
-        ▼
-❌ Request bị CANCEL
-```
+- Sơ đồ ASCII: không có `keepalive` thì upload bị cancel khi user navigate.
+
+> 📄 **Sơ đồ:** [`examples/17-timeline-khong-co-keepalive.txt`](examples/17-timeline-khong-co-keepalive.txt)
 
 ### Với `keepalive: true` per-request (+ withFetch())
 
-```
-User click beacon/sync nhỏ
-        │
-        ▼
-POST /api/beacon { keepalive: true }
-        │
-        ▼
-User click Navigate to /other-page
-        │
-        ▼
-✅ Request TIẾP TỤC (native fetch keepalive)
-```
+- Sơ đồ ASCII: với `{ keepalive: true }` (+ `withFetch()`) request vẫn chạy tiếp sau khi navigate.
+
+> 📄 **Sơ đồ:** [`examples/18-timeline-co-keepalive.txt`](examples/18-timeline-co-keepalive.txt)
 
 ## So sánh trước và sau Angular 20
+
+Mục này đối chiếu code trước/sau khi bật flag keepalive per-request. Đọc để thấy mức thay đổi tối giản tới đâu.
 
 ### Trước Angular 20
 
@@ -102,6 +90,8 @@ User click Navigate to /other-page
 - ✅ Simple API
 
 ## Các use case phổ biến
+
+Mục này điểm các tình huống thực tế hợp với keepalive request nhỏ — download, submit form, sync realtime, payment. Đọc để cân nhắc trước/sau giới hạn ≤64KB.
 
 ### 1. File Downloads
 
@@ -127,23 +117,17 @@ User click Navigate to /other-page
 4. **Implement error handling** vì user có thể không thấy error ngay
 5. **Monitor request status** bằng service hoặc state management
 
+> **Tóm gọn 1 câu:** Coi `keepalive` như dây thun ngắn — chỉ đủ giữ request nhỏ đi hết đường, việc lớn thì đừng ép nó gánh.
+
 ## Khi nào Observable / Fetch Request bị Destroy?
 
 Mục này giải quyết câu hỏi hay gây nhầm: `keepalive` giữ được gì và không giữ được gì. Đọc kỹ phần này để tránh tưởng tượng request vẫn sống khi subscription đã chết.
 
 ### Phân biệt Observable Subscription và Fetch Request
 
-```
-Component A subscribes → http.post('/api/beacon', data, { keepalive: true })
-         │
-         │  keepalive per-request + withFetch()
-         ▼
-Component A navigate away
-         │
-         ├──→ [Observable Subscription] → CLEANED UP (ngOnDestroy / takeUntilDestroyed) ✅
-         │
-         └──→ [Fetch Request (HTTP)] → CONTINUES (thanks to native keepalive flag) 🔄
-```
+- Sơ đồ ASCII tách hai nhánh: Observable subscription bị dọn sạch, fetch request vẫn sống nhờ keepalive.
+
+> 📄 **Sơ đồ:** [`examples/19-so-sanh-observable-voi-fetch-request.txt`](examples/19-so-sanh-observable-voi-fetch-request.txt)
 
 `{ keepalive: true }` **không giữ Observable subscription sống** — nó chỉ giữ cho **fetch request** không bị abort.
 
@@ -161,20 +145,9 @@ Component A navigate away
 
 ### Flow timeline
 
-```
-Timeline:
-─────────────────────────────────────────────
+- Timeline ASCII: subscription chết khi component destroy, fetch chạy tới khi response về rồi bị discard.
 
-Component A:     |============| onDestroy
-Subscription:    |============| CLEANED UP ← subscription kết thúc ở đây
-Fetch Request:   |==========================================| Response arrives
-                                                  ↑
-                                        Server processing completes
-
-                                        Response arrives nhưng
-                                        không có subscriber nào
-                                        → Result discarded by Angular
-```
+> 📄 **Sơ đồ:** [`examples/20-flow-timeline-subscription-fetch.txt`](examples/20-flow-timeline-subscription-fetch.txt)
 
 Fetch request kết thúc khi:
 1. **Server response về** → fetch hoàn thành → request destroyed
@@ -211,8 +184,21 @@ Fetch request kết thúc khi:
 
 ## Chạy thử
 
-Mục này hướng dẫn chạy demo để xem request vẫn tiếp tục sau khi navigate.
+Mục này hướng dẫn xem request vẫn chạy sau khi navigate. **Lưu ý:** folder này chỉ chứa `examples/` (snippet), **không có `package.json`** — hãy chép code vào một project Angular 20 (bật `provideHttpClient(withFetch())`) rồi chạy.
 
-> 📄 **Code ví dụ:** [`examples/16-chay-thu.sh`](examples/16-chay-thu.sh)
+> 📄 **Script tham khảo (chỉ đúng khi đã có project):** [`examples/16-chay-thu.sh`](examples/16-chay-thu.sh)
 
-Mở `http://localhost:4200`, upload file và navigate để xem request vẫn tiếp tục.
+- Lệnh chạy: tạo project Angular 20 (bật `withFetch()`), chép snippet từ `examples/` vào rồi `ng serve`.
+
+> 📄 **Code ví dụ:** [`examples/21-chay-thu.sh`](examples/21-chay-thu.sh)
+
+Gửi một beacon nhỏ rồi navigate ngay để xem request vẫn hoàn tất ở background.
+
+> **Tóm gọn 1 câu:** Folder chỉ có `examples/` để đọc-chép — đưa code vào project Angular 20 (kèm `withFetch()`) mới thấy keepalive giữ request sống.
+
+## Reference URL chính thức
+
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [Keepalive for fetch PR #60621](https://github.com/angular/angular/pull/60621)
+- [`fetch()` `keepalive` — MDN](https://developer.mozilla.org/en-US/docs/Web/API/Request/keepAlive)
+- [`provideHttpClient` / `withFetch` — Angular API](https://angular.dev/api/common/http/provideHttpClient)

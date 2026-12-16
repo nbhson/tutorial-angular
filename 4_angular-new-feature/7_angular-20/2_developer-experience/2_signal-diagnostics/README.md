@@ -18,11 +18,15 @@ Mục này nêu rõ những gì v20 thực sự có quanh signal debugging (DevT
 
 ## Tại sao vẫn cần `effect()`?
 
+Mục này tách bạch `effect()` (chạy lúc runtime) với DevTools inspect (chỉ lúc dev) — vì nhiều người nhầm có debug rồi thì bỏ effect. Đọc để khỏi nhầm.
+
 | | `effect()` (runtime) | DevTools inspect (dev-time) |
 |---|---|---|
 | **Mục đích** | Thực thi side effects khi signal thay đổi | Xem trạng thái/dependency graph |
 | **Chạy khi nào** | Tự động khi dependency thay đổi | Khi bạn mở DevTools |
 | **Production?** | Có | Không |
+
+> **Cách đọc bảng này:** so hai cột để thấy `effect()` và DevTools không thay thế nhau — một cái hành động lúc app chạy, một cái chỉ soi lúc bạn mở trình duyệt.
 
 ## Tại sao cần feature này?
 
@@ -47,6 +51,8 @@ Ví von: debug signal không update giống như truy tìm đường ống nư�
 
 ## Ví dụ thực tế
 
+Mục này gom snippet debug **đúng** (không có `.debug`) — effect + DevTools, component, template, phát hiện circular dependency. Đọc để áp dụng cách thật.
+
 ### 1. Debug đúng: effect + DevTools (thay cho `.debug`)
 
 > 📄 **Code ví dụ:** [`examples/03-1-debug-ung-effect-devtools-thay-cho-debug.ts`](examples/03-1-debug-ung-effect-devtools-thay-cho-debug.ts)
@@ -65,6 +71,8 @@ Ví von: debug signal không update giống như truy tìm đường ống nư�
 
 ## So sánh trước và sau Angular 20
 
+Mục này đối chiếu cách debug signal trước và sau — nhấn mạnh cái "sau" là DevTools/effect/config, không phải `.debug`. Đọc để thấy công cụ thật.
+
 ### Trước Angular 20
 
 > 📄 **Code ví dụ:** [`examples/07-truoc-angular-20.ts`](examples/07-truoc-angular-20.ts)
@@ -81,6 +89,8 @@ Ví von: debug signal không update giống như truy tìm đường ống nư�
 - ✅ DevTools integration
 
 ## `effect()` vs inspect — phân biệt đúng
+
+Mục này trả lời câu hỏi "có debug rồi thì effect còn nghĩa không?". Đọc để nắm ranh giới runtime logic vs dev tool.
 
 > **Câu hỏi thường gặp:** "Nếu đã có debug rồi thì effect còn ý nghĩa nữa không?"
 
@@ -105,6 +115,8 @@ Ví von: debug signal không update giống như truy tìm đường ống nư�
 | **Có thay đổi state không?** | Có thể (ghi file, gọi API, update DOM) | Không — chỉ đọc |
 | **Cần trong production?** | Có | Không (chỉ dev mode) |
 | **Ví dụ** | `effect(() => saveToDB(count()))` | DevTools Components tab |
+
+> **Cách đọc bảng này:** từng dòng đối chiếu một khía cạnh giữa hai công cụ; hàng "Có thay đổi state không?" là ranh giới quan trọng nhất — effect ghi được, DevTools chỉ đọc.
 
 ### Kết luận
 
@@ -131,7 +143,17 @@ Mục này tổng hợp quy tắc dùng signal diagnostics đúng cách trong c�
 
 ## Chạy thử
 
-```bash
-cd 4_angular-new-feature/7_angular-20/2_developer-experience/2_signal-diagnostics
-npm install
-ng serve
+Mục này hướng dẫn kiểm chứng signal diagnostics. **Lưu ý:** folder này chỉ chứa `examples/` (snippet), **không có `package.json`** — muốn xem DevTools signals graph, hãy chép code vào một project Angular 20, chạy `ng serve` rồi mở tab Components trong Angular DevTools.
+
+- Lệnh chạy: tạo project Angular 20, chép snippet từ `examples/` vào rồi `ng serve` để xem signals graph trong DevTools.
+
+> 📄 **Code ví dụ:** [`examples/11-chay-thu.sh`](examples/11-chay-thu.sh)
+
+> **Tóm gọn 1 câu:** Không có `.debug` để gọi — cách "debug signal" thật là chạy app trong DevTools và xem signals graph, còn folder này chỉ có `examples/` để chép.
+
+## Reference URL chính thức
+
+- [Debug the signal graph — Angular DevTools](https://angular.dev/tools/devtools/signals)
+- [`provideCheckNoChangesConfig()` PR #60906](https://github.com/angular/angular/pull/60906)
+- [`effect()` — Angular API](https://angular.dev/api/core/effect)
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)

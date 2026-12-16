@@ -1,0 +1,14 @@
+# Flow anchor scrolling — README mục "Flow chi tiết"
+User tại trang /home (scroll position: 0px)
+        │
+        ▼
+User click link "Pricing" → /home#pricing
+        │
+        ▼
+Scroll position: 0px
+        │
+        ▼
+Angular tìm element #pricing
+        │
+        ▼
+Scroll đến #pricing (0px - 80px header offset = section top)

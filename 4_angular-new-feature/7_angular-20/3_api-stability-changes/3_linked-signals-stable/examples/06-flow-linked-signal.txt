@@ -1,0 +1,21 @@
+# Flow linkedSignal — README mục "Flow chi tiết"
+source = signal('hello')
+        │
+        ▼
+derived = linkedSignal(() => source().toUpperCase())
+        │
+        ▼
+derived() === "HELLO" ✅
+        │
+        ▼
+source.set('world')
+        │
+        ▼
+derived() === "WORLD" ✅ (auto-update)
+        │
+        ▼
+derived.set('CUSTOM')
+        │
+        ▼
+derived() === "CUSTOM" ✅ (override)
+source() === 'world' (không đổi)

@@ -33,6 +33,8 @@ Angular 20 cải thiện (không phải mới hoàn toàn):
 
 ## Ví dụ thực tế
 
+Mục này gom các snippet cho thấy `strictTemplates` bắt lỗi ở đâu — input, method call, directive, two-way. Đọc để biết compiler soi được gì.
+
 ### 1. Strict Input Type Checking
 
 > 📄 **Code ví dụ:** [`examples/02-1-strict-input-type-checking.ts`](examples/02-1-strict-input-type-checking.ts)
@@ -56,6 +58,8 @@ Angular 20 cải thiện (không phải mới hoàn toàn):
 > 📄 **Code ví dụ:** [`examples/08-4-two-way-binding-safety.ts`](examples/08-4-two-way-binding-safety.ts)
 
 ## So sánh đúng
+
+Mục này đặt code "trước" (strictTemplates từ v9) cạnh "polish v20" — điểm khác chỉ là độ chặt tăng thêm, không phải bật lên từ số 0. Đọc để khỏi tưởng nó mới hoàn toàn.
 
 ### Trước (strictTemplates đã có từ v9)
 
@@ -81,11 +85,20 @@ Angular 20 cải thiện (không phải mới hoàn toàn):
 
 > **Tóm gọn 1 câu:** Bật `strictTemplates` là cho compiler "soát bài" template ngay lúc build — bắt lỗi sớm, refactor an toàn, IDE đoán đúng ý hơn.
 
+> **Tóm gọn 1 câu:** So sánh chỉ để thấy v20 "ăn khớp" tốt hơn — `strictTemplates` vẫn là nền từ v9, đừng ghi công nhầm cho v20.
+
 ## Chạy thử
 
-Mục này hướng dẫn chạy demo template type checking.
+Mục này hướng dẫn kiểm chứng type checking template. **Lưu ý:** folder này chỉ chứa `examples/` (snippet), **không có `package.json`** — tính năng nằm ở compiler, hãy chép code vào một project Angular 20 có `strictTemplates: true` trong `tsconfig` rồi `ng build` để thấy lỗi ngay lúc build.
 
-```bash
-cd 4_angular-new-feature/7_angular-20/2_developer-experience/3_template-type-checking
-npm install
-ng serve
+- Lệnh kiểm chứng build-time: tạo project Angular 20 bật `strictTemplates`, chép snippet vào rồi `ng build` — lỗi template hiện ngay ở bước build.
+
+> 📄 **Code ví dụ:** [`examples/11-chay-thu-ng-build.sh`](examples/11-chay-thu-ng-build.sh)
+
+> **Tóm gọn 1 câu:** Đây là tính năng build-time — folder chỉ có `examples/` để chép vào project Angular 20 bật `strictTemplates`, rồi `ng build` để compiler bắt lỗi template.
+
+## Reference URL chính thức
+
+- [Template type checking — Angular guide](https://angular.dev/tools/cli/template-typecheck)
+- [Extended diagnostics — Angular](https://angular.dev/extended-diagnostics)
+- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)

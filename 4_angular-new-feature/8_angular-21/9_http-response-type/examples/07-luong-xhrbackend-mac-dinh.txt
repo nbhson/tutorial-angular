@@ -1,0 +1,5 @@
+README mục "Cách hoạt động chi tiết — Luồng XHRBackend (mặc định v21)":
+trace vì sao responseType = undefined khi không bật withFetch() (không phải code chạy được).
+
+XMLHttpRequest không có khái niệm response.type → FetchBackend mapping không tồn tại
+  → res.responseType === undefined → code demo rơi vào nhánh else (err.message)

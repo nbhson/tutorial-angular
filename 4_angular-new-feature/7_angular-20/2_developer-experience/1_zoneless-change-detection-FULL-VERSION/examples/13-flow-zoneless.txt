@@ -1,0 +1,11 @@
+# Flow zoneless change detection — README mục "Flow chi tiết"
+User click button
+        │
+        ▼
+Signal.update() called
+        │
+        ▼
+Angular check ONLY affected components
+        │
+        ▼
+Re-render specific components

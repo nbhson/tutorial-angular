@@ -1,0 +1,15 @@
+// README mục "Cú pháp — angular.json": bản target "test" với builder hợp nhất
+// @angular/build:unit-test và đủ ba options. Khác file demo 06 (demo ghi
+// target "unit-test", thiếu "runner") — app thật có target tên là "test".
+// File minh họa snippet architect, không phải angular.json đầy đủ.
+
+"architect": {
+  "test": {                       // demo ghi "unit-test" — app thật target tên là "test"
+    "builder": "@angular/build:unit-test",
+    "options": {
+      "runner": "vitest",
+      "runnerConfig": "vitest.config.ts",
+      "tsConfig": "tsconfig.spec.json"
+    }
+  }
+}

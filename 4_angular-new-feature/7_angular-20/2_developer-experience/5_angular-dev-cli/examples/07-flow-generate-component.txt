@@ -1,0 +1,11 @@
+# Flow ng generate component — README mục "Flow chi tiết"
+ng generate component dashboard
+        │
+        ▼
+Angular CLI tạo files từ templates
+        │
+        ▼
+dashboard.ts  +  dashboard.html  +  dashboard.css  +  dashboard.spec.ts
+        │
+        ▼
+Component standalone sẵn sàng import — nhưng routes KHÔNG tự sinh/tự nối

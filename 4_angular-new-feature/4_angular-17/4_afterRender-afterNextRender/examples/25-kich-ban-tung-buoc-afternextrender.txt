@@ -1,0 +1,7 @@
+# Kịch bản từng bước: callback afterNextRender chạy đúng MỘT lần sau render kế tiếp — README mục "Điều gì xảy ra từng bước" (phần afterNextRender)
+
+1. Component khởi tạo → constructor / ngAfterViewInit chạy
+2. afterNextRender đăng ký callback
+3. Angular render template → DOM được tạo
+4. ✅ afterNextRender callback chạy ← bạn ở đây! (chỉ 1 lần)
+5. Bạn init thư viện, setup observer, đo kích thước...

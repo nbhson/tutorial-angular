@@ -10,28 +10,9 @@ Angular 17 giới thiệu built-in control flow (`@if`, `@for`, `@switch`) — m
 
 ## Cấu trúc files
 
-```
-2_built-in-control-flow/
-├── src/
-│   ├── app/
-│   │   ├── app.component.html                    # Root template
-│   │   ├── app.component.ts                      # Root component
-│   │   ├── app.component.scss                    # Root styles
-│   │   ├── components/
-│   │   │   └── condition-statements/
-│   │   │       ├── condition-statements.component.html   # Template demo @if, @for
-│   │   │       ├── condition-statements.component.ts     # Component logic
-│   │   │       └── condition-statements.component.scss   # Styles
-│   │   ├── config/
-│   │   │   └── app.config.ts                     # App configuration
-│   │   └── routes/
-│   │       └── app.routes.ts                     # Routes
-│   ├── main.ts
-│   ├── styles.scss
-│   └── index.html
-├── angular.json
-└── package.json
-```
+Demo có một component demo riêng (`condition-statements`) bên cạnh các file bootstrap chuẩn của project Angular standalone:
+
+> 📄 **Sơ đồ:** [`examples/09-cau-truc-files.txt`](examples/09-cau-truc-files.txt)
 
 ## Chi tiết từng file
 

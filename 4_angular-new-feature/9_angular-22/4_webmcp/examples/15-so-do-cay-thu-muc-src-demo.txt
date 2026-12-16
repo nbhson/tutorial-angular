@@ -1,0 +1,11 @@
+# SƠ ĐỒ — cây thư mục src/ của app demo "Smart Thermostat" trong folder 4_webmcp (project Angular thật nằm ở ../src/ — file này chỉ ghi lại cấu trúc, không copy source).
+# (README mục "Chạy Demo Project" — "Cấu trúc file", folder 4_webmcp)
+
+src/
+├── main.ts                         # provideExperimentalWebMcpTools (app level)
+├── app/
+│   ├── app.config.ts               # provideRouter + withExperimentalAutoCleanupInjectors + provideExperimentalWebMcpForms
+│   ├── app.routes.ts               # route-scoped provideExperimentalWebMcpTools cho /dashboard
+│   ├── thermostat.service.ts       # declareExperimentalWebMcpTool (get/set_temperature)
+│   ├── home/home.component.ts      # Signal Forms + experimentalWebMcpTool (registerUser)
+│   └── dashboard/dashboard.component.ts
