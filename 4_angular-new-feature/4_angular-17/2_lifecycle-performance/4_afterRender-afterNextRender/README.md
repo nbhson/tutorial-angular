@@ -135,7 +135,7 @@ Mục này nói về hook "tiệc một lần": đăng ký callback chạy đún
 
 Tình huống đơn giản hơn: **bạn cần chạy một callback đúng 1 lần sau khi DOM được render xong** (init Chart.js, gắn observer lần đầu, focus input...).
 
-Thay vì `ngAfterViewInit` + `setTimeout(0)` hack, bạn đăng ký một callback an toàn, biết chắc Angular đã render DOM song.
+Thay vì `ngAfterViewInit` + `setTimeout(0)` hack, bạn đăng ký một callback an toàn, biết chắc Angular đã render DOM song. *(Hack đó từng chạy được vì lý do gì, và tại sao bây giờ nó hết linh — xem mục "Vì sao `setTimeout(0)` từng chạy được (và vì sao nó hết linh)" bên dưới.)*
 
 ### Cách dùng cơ bản
 
@@ -240,6 +240,110 @@ Mục này nói về khác biệt giữa hai hooks anh em: một cái chạy m�
 > **Cách đọc bảng này:** dòng đầu tiên (Số lần chạy) là khác biệt gốc, các dòng còn lại là hệ quả của nó — hook chạy mãi thì phải thận trọng, hook chạy một lần thì nhẹ nhàng.
 
 > **Tóm gọn 1 câu:** `afterNextRender` là "tiệc một lần" cho init thư viện, `afterEveryRender` là "trực ca mỗi render" — dùng thì nhớ dispose resource và `.destroy()` khi cần dừng sớm.
+
+---
+
+## Vì sao `setTimeout(0)` từng chạy được (và vì sao nó hết linh)
+
+Trước v16.2, dân Angular sống chung với hai cái hack:
+
+- **Chờ DOM:** `ngAfterViewInit` + `setTimeout(0)` rồi mới dám chạm `document`.
+- **Né lỗi:** sửa state trong `ngAfterViewChecked` bị `ExpressionChangedAfterItHasBeenCheckedError` → bọc `setTimeout` cho "qua turn sau".
+
+Cả hai **chạy được thật** — nhưng chạy được không phải vì API hứa, mà vì Zone.js tình cờ làm thêm một việc. Đây là điểm "ăn may kiến trúc, không phải hợp đồng".
+
+### Cơ chế: hack đúng nhờ Zone.js gọi change detection **hộ**
+
+- Hai kịch bản hack, kèm lý do `Promise.then()` (microtask) không thay được `setTimeout` (macrotask), và 3 giả định âm thầm giữ cho hack sống:
+
+> 📄 **Sơ đồ:** [`examples/30-timeline-settimeout-hack-va-vi-sao-no-het-linh.txt`](examples/30-timeline-settimeout-hack-va-vi-sao-no-het-linh.txt)
+
+Rút gọn mạch thời gian của **kịch bản chờ DOM**:
+
+```
+Click → state đổi (đồng bộ, trong NgZone)
+  ▼
+Microtask drain → NgZone checkStable() → onMicrotaskEmpty
+  ▼
+ApplicationRef.tick()   ← TICK #1
+  ├── CD ghi binding xuống DOM  → DOM đã cập nhật
+  └── ngAfterViewChecked() → setTimeout(cb)   ← macrotask pending
+  ▼
+cb() chạy ở macrotask kế tiếp   ✅ đọc được DOM của tick #1
+```
+
+Và **kịch bản né lỗi** — lý do `setTimeout` thắng còn `Promise.then` thua:
+
+| Bạn dùng | Loại task | Thời điểm `cb()` chạy | Kết quả ở dev mode |
+|---|---|---|---|
+| `Promise.resolve().then(cb)` | **microtask** | Ngay khi call stack đồng bộ dứt — **tick #1 chưa đóng**, `checkNoChanges()` còn chờ | 💥 vẫn ăn `ECBAIHBC` |
+| `setTimeout(cb)` / `setTimeout(cb, 0)` | **macrotask** | Thế hệ **task** kế tiếp — tick #1 + `checkNoChanges` đã đóng, ghi state sẽ kéo theo tick #2 | ✅ không lỗi |
+
+> **Cách đọc bảng này:** khác biệt không nằm ở "0ms vs 1ms" mà ở **hai loại task queue khác nhau**. `setTimeout` nhảy ra ngoài hẳn vòng lặp task hiện tại; `then()` chỉ nhảy qua vài vi lệnh trong cùng vòng lặp — không đủ xa để thoát khỏi tick.
+
+### Ba giả định âm thầm (điều kiện sống của hack)
+
+Đúng cả ba thì hack chạy; thiếu một cái là nó hỏng **trong im lặng** — không lỗi, chỉ là DOM sai:
+
+1. **App dùng Zone.js — và state đổi theo kiểu "Zone nhìn thấy".** Ở zoneless (`provideZonelessChangeDetection()` — dev preview v18/v20, mặc định từ v21), `setTimeout` **không còn là trigger** của `ChangeDetectionScheduler`.Hậu quả chia làm hai nhánh: state đổi bằng biến thường (không signal, không `markForCheck`) → không có tick nào cả, `cb()` chạy trên **DOM cũ**; state đổi bằng signal → tick do scheduler đặt ở microtask, không còn liên quan gì tới "turn sau" của timer nữa, nên hack chỉ còn là **đoán timing**. Đây chính là điểm gãy kinh điển khi migrate: xem [`../../../5_angular-18/1_rendering-routing/1_zoneless/README.md`](../../../5_angular-18/1_rendering-routing/1_zoneless/README.md) (mục triggers của `ChangeDetectionScheduler`) và [`../../../8_angular-21/2_performance-defaults/2_zoneless-default/README.md`](../../../8_angular-21/2_performance-defaults/2_zoneless-default/README.md) (mục "Luồng Zone.js vs Luồng Zoneless").
+2. **Data đã đổi xong trong tick #1.** Nếu DOM còn thiếu do HTTP về trễ, `@defer` chưa resolve, form chưa validate lại — `cb()` chạy đúng "turn sau" nhưng **sai thời điểm**, và đó là loại bug phụ thuộc mạng: reproduce được trên prod, mất tích trên dev.
+3. **Chạy trên browser.** `setTimeout` khai trong `ngAfterViewInit`/`ngAfterViewChecked` **vẫn chạy trên server** khi SSR/prerender → chạm `document` là `ReferenceError`. `afterNextRender` thì theo hợp đồng là không chạy ngoài browser.
+
+### Đối chiếu: hack cũ vs API mới
+
+| | `setTimeout(0)` hack | `afterNextRender` / `afterEveryRender` |
+|---|---|---|
+| **Được bảo đảm bởi** | Hành vi của zone.js, chưa từng được document như API | Scheduler của Angular — hợp đồng công khai trong lifecycle guide |
+| **Zoneless (v18+)** | ❌ Mất nền tảng — `setTimeout` không còn là trigger CD, callback chỉ còn đoán timing | ✅ Vẫn chạy — render hooks là một phần của scheduler mới |
+| **SSR / prerender** | ❌ Vẫn chạy trên server → crash | ✅ Không chạy ngoài browser |
+| **Độ chính xác thời điểm** | "Sau tick hiện tại" ≠ "sau khi cả app render xong" | Mốc cuối render của toàn cây view |
+| **Thứ tự đọc/ghi DOM** | Mặc kệ — dễ layout thrashing | Có phases (`earlyRead → write → mixedReadWrite → read`) gom batch |
+| **Hủy được** | `clearTimeout` tự quản, dễ quên | `AfterRenderRef.destroy()` + auto-cleanup theo `DestroyRef` |
+| **Test** | Flaky — `fakeAsync` phải `tick()`/`flush()` | Chạy theo render cycle, không phải theo timer |
+
+### Bản vá đúng — bỏ hack, giữ nguyên ý định
+
+❌ **Hack cũ** (đúng trên zone app đời trước, sai trên zoneless và sai trên SSR):
+
+```ts
+ngAfterViewInit() {
+  // "chắc" nó sẽ chạy sau khi DOM xong — không chắc gì cả
+  setTimeout(() => {
+    this.chart = new Chart(this.el.nativeElement);   // 💥 SSR: document is not defined
+  });
+}
+
+ngAfterViewChecked() {
+  if (this.dirty) {
+    setTimeout(() => this.count.set(this.count() + 1)); // né ECBAIHBC bằng macrotask
+  }
+}
+```
+
+✅ **Bản hợp đồng** — cùng ý định, không kèm giả định nào:
+
+```ts
+constructor(private el: ElementRef<HTMLElement>) {
+  // ✅ Cú pháp v17 (folder này): callback form — rơi vào phase `mixedReadWrite`
+  afterNextRender(() => { this.chart = new Chart(this.el.nativeElement); });
+
+  // ✅ Cú pháp v18.1+: chỉ định tường minh phase, không còn đoán
+  // afterNextRender({ write: () => { this.chart = new Chart(this.el.nativeElement); } });
+}
+
+// Ý định 2 — "sửa state sau khi render": việc của effect, không phải của timer.
+// afterRenderEffect() (v19 experimental, v20 stable) chỉ chạy khi dependency đổi.
+```
+
+⚠️ Cùng lưu ý như các mục khác trong folder: object spec `{ write }` là **v18.1+**, code v17 phải dùng callback form hoặc `{ phase: AfterRenderPhase.Write }` (enum, không phải chuỗi).
+
+- Hai component đặt cạnh nhau — bản hack zone-era (`setTimeout` trong `ngAfterViewInit`/`ngAfterViewChecked`) và bản hợp đồng (`afterNextRender` + dispose qua `DestroyRef`, `afterRenderEffect` cho vụ ghi state):
+
+> 📄 **Code ví dụ:** [`examples/31-hack-settimeout-vs-afternextrender.ts`](examples/31-hack-settimeout-vs-afternextrender.ts)
+
+> **Ghi chú:** đừng nhầm hai ý định. `setTimeout` để **đọc DOM** → thay bằng `afterNextRender`/`afterEveryRender`. `setTimeout` để **ghi state** né lỗi → thay bằng `effect()` / `afterRenderEffect()`; dùng hook render cho việc đó là chọn sai công cụ.
+
+> **Tóm gọn 1 câu:** `setTimeout(0)` chưa từng "chờ DOM" — nó chờ **Zone.js gọi thêm một tick**; khi Angular bỏ zone.js và cho ra scheduler riêng cho after-render, cái thang tạm đó bị rút đi và chỉ còn lại một họ bug khó reproduce.
 
 ---
 

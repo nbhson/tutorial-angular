@@ -99,6 +99,8 @@ Subscribing Observable trong component ma khong unsubscribe thi callback van cha
 
 Sua data trong `ngAfterViewChecked` hoac `ngAfterContentChecked` de dan den vong lap change detection vo han va loi `ExpressionChangedAfterItHasBeenCheckedError`. Neu can cap nhat data, dung `signal` hoac `setTimeout` / `afterNextRender`.
 
+> ⚠️ **Dung chuan hoa:** `setTimeout` o day chi la hack "an may kien truc" — no chay duoc la nho Zone.js goi them mot CD tick. Len zoneless (mac dinh tu v21) thi no khong con keo theo tick nao, callback chay tren DOM cu va hong im lang. Ban hop dong dung la `effect()` / `afterRenderEffect()` cho viec ghi state, `afterNextRender` cho viec cham DOM — giai thich day du nam trong [`../../4_angular-new-feature/4_angular-17/2_lifecycle-performance/4_afterRender-afterNextRender/README.md`](../../4_angular-new-feature/4_angular-17/2_lifecycle-performance/4_afterRender-afterNextRender/README.md) (muc "Vi sao `setTimeout(0)` tung chay duoc").
+
 ### 4. ngOnChanges khong chay khi object mutate
 
 > 📄 **Code ví dụ:** [`examples/08-4-ngonchanges-khong-chay-khi-object-mutate.ts`](examples/08-4-ngonchanges-khong-chay-khi-object-mutate.ts)

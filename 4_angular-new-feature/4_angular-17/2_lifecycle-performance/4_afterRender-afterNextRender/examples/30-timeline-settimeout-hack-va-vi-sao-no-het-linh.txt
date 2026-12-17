@@ -1,0 +1,53 @@
+# Sơ đồ ASCII: timeline của hack `setTimeout(0)` trong zone app — vì sao nó từng chạy được, và 3 giả định âm thầm khiến nó sập ở zoneless/SSR — README mục "Vì sao setTimeout(0) từng chạy được (và vì sao nó hết linh)"
+
+## Kịch bản A — dùng hack để CHẠM DOM sau khi update (ngAfterViewInit + setTimeout(0))
+
+Click / HTTP trả về → state đổi (đồng bộ, trong NgZone)
+    │
+    ▼
+Microtask drain → NgZone checkStable() → onMicrotaskEmpty
+    │
+    ▼
+ApplicationRef.tick()   ← TICK #1
+    ├── CD cập nhật binding → DOM ĐÃ ĐƯỢC GHI XUỐNG CÂY
+    └── ngAfterViewChecked() gọi setTimeout(cb)   ← đăng ký macrotask, cb còn pending
+    │
+    ▼
+cb() chạy ở macrotask kế tiếp   ✅ DOM của tick #1 đã nằm trên cây → đọc/scroll/init được
+
+⇒ Đúng, nhưng đúng **sau** tick #1 — nghĩa là phụ thuộc vào việc Zone.js tự gọi tick #1.
+
+## Kịch bản B — dùng hack để SỬA STATE, né ExpressionChangedAfterItHasBeenCheckedError
+
+Dev mode, TICK #1:
+    CD check view → ngAfterViewChecked sửa state → Angular chạy checkNoChanges()
+        └── 💥 ECBAIHBC: "value changed after it has been checked"
+
+Bọc setTimeout:
+    TICK #1 + checkNoChanges đóng lại (state chưa bị đụng) → zone stable
+    └── cb() (macrotask) sửa state  → zone lại unstable
+            └── onMicrotaskEmpty → TICK #2 vẽ UI từ đầu  ✅ không lỗi
+
+⇒ Đúng, nhưng đúng **nhờ** tick #2 được Zone.js gọi hộ.
+
+## Vì sao Promise.resolve().then(cb) (microtask) KHÔNG thay được setTimeout
+
+    TICK #1 (đồng bộ) → ngAfterViewChecked → then(cb) [MICROTASK]
+        └── cb() chạy NGAY khi stack đồng bộ dứt, TRƯỚC khi zone báo stable
+        └── checkNoChanges vẫn còn nằm trong cùng tick → 💥 vẫn ăn ECBAIHBC
+
+    setTimeout  = macrotask → qua THẾ HỆ task kế tiếp  → tick đã đóng  ✅
+    Promise.then= microtask → chỉ qua THẾ HỆ VI LỆNH kế tiếp → tick chưa đóng ❌
+
+## 3 giả định âm thầm (điều kiện sống của hack)
+
+    ① App dùng Zone.js — zoneless (dev preview v18/v20, mặc định v21): setTimeout không còn là
+       trigger CD. State đổi kiểu thường → không có tick nào → cb đọc DOM CŨ, hỏng im lặng, không ném lỗi
+    ② Data đã đổi xong trong tick #1 — còn HTTP/@defer về trễ → DOM lúc cb chạy vẫn thiếu
+    ③ Chạy trên browser — SSR/prerender vẫn execute cb → document/window là ReferenceError
+
+## Sau khi có after render hooks — không còn giả định nào
+
+    Tick #1: CD → DOM ghi xong → [after render phases: earlyRead → write → mixedReadWrite → read]
+                                                              ↑ callback của bạn nằm ĐÂY,
+                                          được scheduler đảm bảo bằng hợp đồng, không phải bằng may mắn

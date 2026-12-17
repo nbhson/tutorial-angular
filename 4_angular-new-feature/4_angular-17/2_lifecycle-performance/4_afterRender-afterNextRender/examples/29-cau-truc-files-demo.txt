@@ -11,7 +11,7 @@
 │   ├── main.ts
 │   ├── styles.scss
 │   └── index.html
-├── examples/                     # 21 file code trích từ README (01→21)
+├── examples/                     # 31 file sơ đồ/code trích từ README (01→31)
 ├── public/favicon.ico
 ├── angular.json
 ├── package.json                  # ⚠️ đang khai báo Angular ^19.1.0
