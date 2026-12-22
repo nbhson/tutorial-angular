@@ -40,6 +40,20 @@ Trước Angular 20, việc cleanup injector cực kỳ khó khăn:
 
 `Injector.destroy()` giải quyết tất cả vấn đề này bằng một API đơn giản.
 
+## Injector nào destroy instance nào? — ownership theo scope
+
+> **Câu hỏi thường gặp:** "Service có `providedIn: 'root'` thì `destroy()` có giết được không?" — Không. `destroy()` chỉ gọi `ngOnDestroy` của những service mà **chính injector đó instantiate và record** trong instance graph của nó. Instance resolve xuyên qua parent (root) thuộc scope khác — không đụng tới. Muốn destroy được thì phải scope service vào injector con: qua providers array (`{ provide: Svc, useClass: Svc }` shadow lên root) hoặc `providedIn: 'any'` (mỗi injector tự tạo + record bản riêng).
+
+Cơ chế "instance riêng theo scope" không phải mới — bạn đã dùng nó hằng ngày với component và feature module, chỉ dòng cuối là lạ:
+
+| Scope | Instance | Ai kill | Quên chưa từng |
+|---|---|---|---|
+| Mỗi component có `providers: [Svc]` | mỗi component một bản riêng | framework | không |
+| Feature module lazy | một bản riêng | framework | không |
+| `Injector.create()` tay | một bản riêng | **bạn** — v20 mới cho chìa | ← mới mỗi chỗ này |
+
+> **Tóm gọn 1 câu:** Không phải "destroy không giết được service" — mà "destroy chỉ giết instance thuộc scope của bạn"; lifetime và ownership là một, không thể vừa đòi singleton toàn cục vừa đòi tắt lúc mình muốn.
+
 ## Ví dụ thực tế
 
 Mục này gom các snippet dùng `destroy()` theo từng ngữ cảnh — cơ bản, component-scoped, dynamic, scoped service. Đọc để chọn mẫu gần với bài toán của bạn.
@@ -86,6 +100,26 @@ Mục này mô tả vòng đời injector — tạo, khởi tạo service, rồi
 - Sơ đồ ASCII vòng đời injector: tạo dependency graph, khởi tạo service, destroy theo thứ tự ngược.
 
 > 📄 **Sơ đồ:** [`examples/13-flow-vong-doi-injector.txt`](examples/13-flow-vong-doi-injector.txt)
+
+## `destroy()` thật sự làm gì bên trong service?
+
+> `destroy()` **không phải máy tẩy não**: không null field, không đóng băng object, không auto-unsubscribe hay auto-remove listener. Nó chỉ làm 3 việc cơ chế: (1) gọi `ngOnDestroy` của các service đã tạo theo **thứ tự ngược** với lúc khởi tạo, (2) chạy hàng đợi `DestroyRef.onDestroy` đã đăng ký trong context của injector, (3) đánh dấu injector disposed — `get()` sau đó ném lỗi. Những gì bạn **chưa đăng ký teardown** thì vẫn sống nguyên:
+
+| Bên trong service | Chuyện gì xảy ra sau `injector.destroy()` |
+|---|---|
+| `ngOnDestroy()` | ✅ Được gọi — 1 lần duy nhất, đúng lúc destroy |
+| `DestroyRef.onDestroy` callbacks | ✅ Được gọi |
+| `effect()` tạo trong context injector (`runInContext`) | ✅ Bị teardown — effect ngưng chạy |
+| Subscription qua `takeUntilDestroyed(destroyRef)` | ✅ Completed |
+| Subscription thường (`this.sub = interval(...).subscribe()`) | 💀 VẪN CHẠY — interval tick mãi, callback mutate service "đã chết" (zombie), và nó giữ reference ngược nên GC không dọn được |
+| Signal / WritableSignal fields | 💓 VẪN HOẠT ĐỘNG — `.get()`, `.set()`, computed chain không hề hấn gì. Signal không có khái niệm "destroy"; chỉ consumer (effect) mới chết |
+| `addEventListener`, `setInterval`, WebSocket, chart instance | 💀 Còn sống nếu bạn không teardown trong `ngOnDestroy` |
+| Closures/methods mà nơi khác đang giữ reference | 💀 Gọi được bình thường, state mutated được |
+| Bản thân object service | 💀 Sống nếu còn ai tham chiếu (component giữ, listener giữ...), chết thật khi GC reach tới |
+
+Hệ quả: `destroy()` là **cooperative** — nó gõ chuông bế mạc (`ngOnDestroy` + DestroyRef queue), ai đăng ký dọn gì thì dọn, ai quên thì service "chết" mà interval vẫn tick. Guarantee thật đến từ kỷ luật viết `ngOnDestroy` + test verify cleanup (xem Best practices).
+
+> **Tóm gọn 1 câu:** `destroy()` chạy teardown *bạn đã đăng ký*, không tự bịa ra cách dọn giúp bạn — quên unsubscribe là có zombie.
 
 ## Các use case phổ biến
 
