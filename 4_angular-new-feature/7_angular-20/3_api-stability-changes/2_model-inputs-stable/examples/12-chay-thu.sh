@@ -2,8 +2,12 @@
 # Chạy thử model() — folder này CHỈ có examples/ (snippet), không có package.json.
 # Cách nhanh nhất: tạo project Angular 20 rồi chép demo 14/15 vào.
 
+# 0) ĐỨNG Ở ĐÂY trước khi chạy: 4_angular-new-feature/7_angular-20/3_api-stability-changes/
+#    (để đường dẫn ../2_model-inputs-stable/... bên dưới đúng)
+cd 4_angular-new-feature/7_angular-20/3_api-stability-changes
+
 # 1) Tạo project
-npm install -g @angular/cli
+npm install -g @angular/cli@20
 ng new demo-model --defaults --style=css --skip-git
 cd demo-model
 

@@ -1,6 +1,5 @@
-// "TRƯỚC model()" — kiểu decorator, vẫn chạy tốt trên v20, chỉ là phải tự nối dây.
-// (Tên file ghi "truoc-angular-20" vì folder nằm trong bộ v20; thực tế mọi thứ ở đây
-//  đã đúng từ trước v19 — xem README mục "Đính chính mốc stable".)
+// Slider kiểu "TRƯỚC model()" — decorator, vẫn chạy tốt trên v20, chỉ là phải tự nối dây.
+// Bản model() của đúng slider này: 03-1-basic-two-way-binding.ts (README mục "So sánh trước / sau").
 
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 

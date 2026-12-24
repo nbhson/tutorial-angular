@@ -1,63 +1,47 @@
-FLOW CỦA model() — README mục "Flow chi tiết"
+SƠ ĐỒ FLOW — README mục "Flow chi tiết"
+(Bản in đậm của "3 danh tính" và bảng 4 kiểu bind nằm trong README, file này chỉ giữ phần vẽ)
 
 =========================================================
-1) model() là 3 thứ trong 1 khai báo
-=========================================================
-  value = model(50);
-          ├── INPUT   name: "value"          parent ──▶ child
-          ├── OUTPUT  name: "valueChange"    child  ──▶ parent   (Angular tự sinh)
-          └── WRITABLE SIGNAL  value.set() / value.update() / value()
-
-  Tên output = tên input + "Change".  Có alias thì theo alias:
-      checked = model(false, { alias: 'isEnabled' })  →  input "isEnabled", output "isEnabledChange"
-
-=========================================================
-2) [(value)]="volume" chỉ là đường khử (sugar)
+A) parent bind [(value)]="volume"   →  HAI chiều chạy
 =========================================================
   <app-slider [(value)]="volume" />
-          │
-          ▼  Angular biên dịch thành
+          │ Angular biên dịch tương đương
+          ▼
   <app-slider [value]="volume" (valueChange)="volume.set($event)" />
-                ▲                       ▲
-          data chảy xuống        data chảy ngược lên, NHỜ LISTENER
+                ▲                        ▲
+          data xuống               data ngược lên (NHỜ LISTENER)
 
-  Target là WritableSignal  → Angular sinh volume.set($event)
-  Target là property thường → Angular sinh volume = $event
-  ⇒ Không có "tham chiếu chung". Có HAI signal/property riêng, nối bằng một event.
-
-=========================================================
-3) Vòng đời một cú kéo slider (parent bind [(value)])
-=========================================================
   user kéo slider
     │
     ▼
-  this.value.set(60)
-    │
-    ├──▶ signal của CON đổi  →  view con render lại ({{ value() }} = 60)
-    │
+  child: this.value.set(60)
+    ├──▶ signal CON đổi ─────────────▶ view con render ({{ value() }} = 60)
     └──▶ Angular bắn valueChange(60)
            │
            ▼
-         listener của CHA chạy: volume.set(60)
-           │
+         listener CỦA CHA chạy: volume.set(60)
            ├──▶ {{ volume() }} của cha = 60
            └──▶ computed()/effect() của cha đọc volume → chạy lại
 
-  Tổng: 1 dòng ở con, 0 dòng ở cha, hai bên đồng bộ.
+  ⇒ 1 dòng ở con, 0 dòng ở cha, hai bên đồng bộ.
 
 =========================================================
-4) CÙNG flow, nhưng parent chỉ bind [value] (một chiều)
+B) parent bind [value]="volume"     →  chỉ một chiều, parent ĐỨNG YÊN
 =========================================================
-  this.value.set(60) → signal con = 60 → valueChange(60) bắn ra → KHÔNG AI NGHE
-  Kết quả: con = 60, cha = 50  → MẤT ĐỒNG BỘ (parent vẫn push xuống được, nên
-  lần parent đổi sau đó sẽ ghi đè mất giá trị 60 của con).
+  child: this.value.set(60)
+    ├──▶ signal con = 60  ✅
+    └──▶ valueChange(60) bắn ra ──▶ (không có listener) ──▶ rơi vào hư không
+  parent: volume() vẫn 50  ❌
 
-  4 biến thể, 4 kết quả — xem bảng trong 15-6-ba-cach-bind.html.
+  Vì sao con không bị "gạt" lại 50 ngay?
+    Input binding chỉ áp lại khi GIÁ TRỊ BINDING thay đổi. volume vẫn 50
+    → Angular không gọi setInput nữa → child giữ 60, hai bên lệch vĩnh viễn.
+
+  Bao giờ lệch lộ ra? Khi parent đổi thật (volume.set(80))
+    → child bị ghi đè 80, mọi giá trị user vừa nhập ở con bay mất.
 
 =========================================================
-5) AI QUIẾT ĐỊNH SYNC HAY KHÔNG?
+C) Ai quyết định gì (đừng lẫn hai vai)
 =========================================================
-  CHILD  quyết định: có được ghi (set/update) hay không  →  input() vs model()
-  PARENT quyết định: có nhận giá trị ngược hay không     →  [()] vs [] vs ()
-
-  Nhầm hai vai này là nguồn gốc của câu hỏi "con đổi thì parent có đổi không?".
+  CHILD  quyết định  có được ghi hay không   →  input()  vs  model()
+  PARENT quyết định  có nhận giá trị ngược hay không  →  [()]  vs  []  vs  ()

@@ -30,7 +30,7 @@ export class SliderComponent {
   max = input(100);
 
   onInput(event: Event) {
-    // Đây là DUY NHẤT chỗ child ghi. Parent có theo hay không — parent quyết định.
+    // Đây là chỗ duy nhất child ghi. Parent có theo hay không — parent quyết định.
     this.value.set((event.target as HTMLInputElement).valueAsNumber);
   }
 }

@@ -9,8 +9,11 @@ import { Component, model } from '@angular/core';
   `
 })
 export class CounterComponent {
-  count = model<number>(0);
+  count = model<number>(0); // ≡ input "count" + output ẩn "countChange" + WritableSignal
 
   increment() { this.count.update(c => c + 1); }
   decrement() { this.count.update(c => c - 1); }
 }
+
+// Parent dùng:  <app-counter [(count)]="parentCount" />
+// → mỗi cú click ở child đẩy số ngược lên parentCount (signal hoặc property đều được).

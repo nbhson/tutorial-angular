@@ -25,13 +25,15 @@ Mục này trả lời đúng câu hỏi "stable là stable từ bản nào, và
 |---|---|---|
 | v17.1 | 01/2024 | `input()` ra mắt — Developer Preview |
 | **v17.2** | 02/2024 | **`model()` ra mắt — Developer Preview** (PR #54252) |
-| v17.3 | 03/2024 | `output()` ra mắt — Developer Preview |
-| **v19.0** | 11/2024 | **commit `1b1519224d`: "mark input, output and model APIs as stable"** |
+| v17.3 | 03/2024 | `output()` ra mắt — Developer Preview (PR #54650) |
+| v19.0 | 11/2024 | **commit `1b1519224d`: "mark input, output and model APIs as stable"** |
 | v20.0 | 05/2025 | **Không có dòng nào về `model()`** trong release notes |
+
+Cột mốc rộng hơn của cả họ signal: `signal()` / `computed()` đã stable từ **v17.0** (commit `5b88d136af`), `effect` / `toSignal` / `linkedSignal` phải chờ tới **v20.0**.
 
 Bằng chứng để tự kiểm tra: badge trên [`angular.dev/api/core/model`](https://angular.dev/api/core/model) ghi "stable since v19.0", và source `packages/core/src/authoring/model/model.ts` mang tag `@publicApi 19.0`.
 
-V20 thật sự stabilize những gì (để khỏi nhầm với `model()`): `effect`, `linkedSignal` (#60741), `toSignal` (#60442), `toObservable` (#60449), `afterRender` → đổi tên `afterEveryRender` + stable, `PendingTasks`, incremental hydration; zoneless tụt từ Experimental xuống Developer Preview. Rất nhiều bài blog liệt kê chung chung "signal APIs stable trong v20" — đó chính là nguồn của cái tên folder này.
+V20 thật sự stabilize những gì (để khỏi nhầm với `model()`): `effect`, `linkedSignal` (#60741), `toSignal` (#60442), `toObservable` (#60449), `afterRender` → đổi tên `afterEveryRender` + stable, `PendingTasks`, incremental hydration; zoneless được đưa từ **Experimental** lên **Developer Preview** (vẫn chưa stable). Rất nhiều bài blog liệt kê chung chung "signal APIs stable trong v20" — đó chính là nguồn của cái tên folder này.
 
 > **Tóm gọn 1 câu:** Nếu ai hỏi "`model()` stable trong v20 hả?" — đáp án đúng: **v19.0**; v20 là lượt của `effect`/`linkedSignal`/`toSignal`.
 
@@ -100,7 +102,9 @@ this.value.set(60);
 Mục này theo dõi một cú kéo slider từ đầu tới cuối — đọc để thấy "tự động" thực chất là sugar.
 
 - Đường khử: `[(value)]="volume"` ≡ `[value]="volume" (valueChange)="volume.set($event)"`
-  (target là signal thì Angular sinh `.set($event)`, là property thường thì sinh `= $event`).
+  (target là `WritableSignal` thì Angular ghi hộ bằng `.set($event)`, là property thường thì `= $event`).
+- Vì sao lệch lâu như vậy mà con không "bật lại" giá trị cũ? Vì input binding chỉ được áp lại khi
+  giá trị binding **thay đổi** — `oneWay()` vẫn 50 nên Angular không gọi `setInput` nữa.
 - `set()` ở con → signal con đổi (render con) **và** emit `valueChange` → listener cha chạy → cha đổi.
 - Sơ đồ ASCII đầy đủ cả nhánh "parent chỉ bind `[value]`":
 
@@ -112,13 +116,13 @@ Mục này theo dõi một cú kéo slider từ đầu tới cuối — đọc �
 
 Bốn ví dụ nền, mỗi cái một tình huống: API cơ bản, two-way binding, alias, component form. Demo 14/15 ở mục trên vẫn là phần quan trọng nhất.
 
-### 1. API cơ bản
+### 1. API cơ bản (child + cách parent bind)
 
-> 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts) · [`examples/02-api-moi.html`](examples/02-api-moi.html)
+> 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts)
 
 ### 2. Basic two-way binding (slider)
 
-> 📄 **Code ví dụ:** [`examples/03-1-basic-two-way-binding.ts`](examples/03-1-basic-two-way-binding.ts) · [`examples/04-2-parent-template.html`](examples/04-2-parent-template.html)
+> 📄 **Code ví dụ:** [`examples/03-1-basic-two-way-binding.ts`](examples/03-1-basic-two-way-binding.ts) — parent bind ra sao xem luôn demo 14/15
 
 ### 3. Alias — tên bind khác tên field
 
@@ -151,11 +155,13 @@ Mục này đặt cạnh nhau hai cách viết cùng một slider — kiểu dec
 
 ### Trước (decorator, vẫn hợp lệ)
 
-> 📄 **Code ví dụ:** [`examples/09-truoc-angular-20.ts`](examples/09-truoc-angular-20.ts)
+> 📄 **Code ví dụ:** [`examples/09-slider-kieu-decorator.ts`](examples/09-slider-kieu-decorator.ts)
 
 ### Sau (`model()`)
 
-> 📄 **Code ví dụ:** [`examples/10-sau-angular-20.ts`](examples/10-sau-angular-20.ts)
+> 📄 **Code ví dụ:** [`examples/03-1-basic-two-way-binding.ts`](examples/03-1-basic-two-way-binding.ts) (cùng là slider, bỏ hết `@Output` + `emit`)
+>
+> Bonus: `model()` là signal thật nên đọc được trong `computed()`/`effect()` — điều `@Input` không làm được.
 
 **Lợi ích đo được:**
 
@@ -169,14 +175,13 @@ Mục này đặt cạnh nhau hai cách viết cùng một slider — kiểu dec
 
 ## Best practices
 
-Mục này là 6 quy tắc thực chiến, xếp theo thứ tự ưu tiên khi design component.
+Mục này là 5 quy tắc thực chiến, xếp theo thứ tự ưu tiên khi design component.
 
 1. Cần parent biết giá trị mới → **`model()`**, không phải `input()` + `output()`.
 2. Tên field khớp tên binding (`[(volume)]` ↔ `volume = model(0)`); chỉ dùng `alias` khi giữ API cũ.
 3. Giá trị bắt buộc phải có → `model.required<T>()` để lỗi sớm ở compile-time.
 4. Dẫn xuất state từ model → `computed()`/`linkedSignal()`, đừng `effect()` + `set()` (vòng lặp ẩn).
-5. Chỉ dùng two-way khi đó **thực sự** là input của component; state riêng thì giữ bằng `signal()`.
-6. Test: gán trực tiếp không được — dùng `fixture.componentRef.setInput('value', 60)` rồi đọc `component.value()`; muốn test chiều ngược thì bind trong host component với `[(value)]`.
+5. Test: gán trực tiếp không được — dùng `fixture.componentRef.setInput('value', 60)` rồi đọc `component.value()`; muốn test chiều ngược thì bind trong host component với `[(value)]`.
 
 > **Tóm gọn 1 câu:** Dùng `model()` khi *giá trị* cần đi ngược lên parent (form control, toggle, phân trang) — không phải khi nào cũng two-way.
 
