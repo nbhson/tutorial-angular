@@ -2,14 +2,15 @@
 
 Tổng hợp trạng thái API **đúng với release v20**: batch stable trong v20 là
 `effect`, `linkedSignal` (#60741/#60865), `toSignal` (#60442), `toObservable` (#60449).
-`input()` / `signal()` / `computed()` / `model()` đã stable **trước v20**.
+`signal()` / `computed()` stable từ **v17.0**; `input()` / `output()` / `model()` stable từ
+**v19.0** (commit `1b1519224d`) — cả hai nhóm đều **trước** v20.
 
 ## Danh sách Features
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Signal Inputs Stable](1_signal-inputs-stable/README.md) | `input()` đã stable **trước v20** — nhắc lại |
-| 2 | [Model Inputs Stable](2_model-inputs-stable/README.md) | `model()` đã stable **trước v20** — nhắc lại |
+| 1 | [Signal Inputs Stable](1_signal-inputs-stable/README.md) | `input()` stable từ **v19.0** — nhắc lại, không phải mới v20 |
+| 2 | [Model Inputs Stable](2_model-inputs-stable/README.md) | `model()` stable từ **v19.0** — nhắc lại, không phải mới v20 |
 | 3 | [Linked Signals Stable](3_linked-signals-stable/README.md) | `linkedSignal()` stable **trong v20** |
 | 4 | [Resource API](4_resource-api/README.md) | `resource()` **experimental trong v20** (stable v22) |
 | 5 | [HttpResource](5_http-resource/README.md) | `httpResource()` **experimental trong v20** (stable v22) |
@@ -28,7 +29,8 @@ Mục này gom 3 bảng trạng thái theo nhóm: signal APIs, experimental APIs
 
 | API | Trạng thái trong v20 |
 |---|---|
-| `input()` / `signal()` / `computed()` / `model()` | Đã stable **trước v20** (v17–v19) |
+| `signal()` / `computed()` | Đã stable từ **v17.0** |
+| `input()` / `output()` / `model()` | Đã stable từ **v19.0** (commit `1b1519224d`) |
 | `effect` / `linkedSignal` / `toSignal` / `toObservable` | ✅ Stable **trong v20** |
 
 > **Cách đọc bảng này:** dòng nào ghi "trước v20" nghĩa là chỉ được nhắc lại; dòng ghi "trong v20" mới là hàng mới về trong bản này.

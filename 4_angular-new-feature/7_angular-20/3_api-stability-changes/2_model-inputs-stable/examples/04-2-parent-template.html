@@ -1,6 +1,15 @@
-<!-- Two-way binding với model() -->
+<!-- Parent dùng model() của child (xem 03-1-basic-two-way-binding.ts) -->
+<!-- [(...)] = "banana in a box" = two-way binding -->
+
+<!-- Parent bind với signal: Angular tự sinh volume.set($event) khi child ghi -->
 <app-slider [(value)]="volume" />
 <app-slider [(value)]="brightness" />
 
 <p>Volume: {{ volume() }}</p>
 <p>Brightness: {{ brightness() }}</p>
+
+<!-- Parent bind với property THƯỜNG cũng chạy: Angular sinh `volume = $event` -->
+<!-- <app-slider [(value)]="volumePlain" /> -->
+
+<!-- Nếu chỉ viết [value]="volume" thì child ghi bao nhiêu parent cũng đứng yên.
+     Xem demo đầy đủ: 14-6-ba-cach-bind.ts / 15-6-ba-cach-bind.html -->

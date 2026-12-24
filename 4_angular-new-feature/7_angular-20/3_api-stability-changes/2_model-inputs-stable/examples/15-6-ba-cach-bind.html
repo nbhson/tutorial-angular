@@ -1,0 +1,43 @@
+<!-- Kéo thử từng slider, nhìn cột "Parent state" --- cột nào nhích, cột nào đứng yên -->
+<button (click)="pushAllFromParent()">Parent đẩy 80 xuống tất cả</button>
+
+<table>
+  <thead>
+    <tr>
+      <th>Parent viết</th>
+      <th>Child</th>
+      <th>Parent state</th>
+      <th>Kết luận khi child <code>value.set(60)</code></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>[(value)]="twoWay"</code></td>
+      <td><app-slider [(value)]="twoWay" /></td>
+      <td>{{ twoWay() }}</td>
+      <td>✅ parent thành 60 — vì Angular sinh thêm listener <code>(valueChange)="twoWay.set($event)"</code></td>
+    </tr>
+    <tr>
+      <td><code>[value]="oneWay"</code></td>
+      <td><app-slider [value]="oneWay" /></td>
+      <td>{{ oneWay() }}</td>
+      <td>❌ parent vẫn 50, child giữ 60 → HAI BÊN MẤT ĐỒNG BỘ (bug kinh điển)</td>
+    </tr>
+    <tr>
+      <td><code>[value]</code> + <code>(valueChange)</code></td>
+      <td><app-slider [value]="manual" (valueChange)="manual.set($event)" /></td>
+      <td>{{ manual() }}</td>
+      <td>✅ parent thành 60 — nhưng là do tay mình nối, không phải "ma thuật" của model()</td>
+    </tr>
+    <tr>
+      <td><code>[(value)]="plain"</code></td>
+      <td><app-slider [(value)]="plain" /></td>
+      <td>{{ plain }}</td>
+      <td>✅ parent thành 60 — property thường cũng dùng được, signal không bắt buộc</td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- Ghi nhớ: model() không "chia sẻ" một giá trị với parent.
+     Có HAI signal riêng, nối nhau bằng một event tên <tên input>Change.
+     Kéo dòng 2 rồi bấm "Parent đẩy 80": child bị ghi đè về 80 vì input vẫn chảy một chiều xuống. -->

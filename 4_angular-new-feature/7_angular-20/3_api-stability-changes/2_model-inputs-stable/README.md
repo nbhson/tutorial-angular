@@ -1,126 +1,217 @@
-# 2. Model Inputs (`model()`) — đã stable TRƯỚC v20, nhắc lại
+# 2. Model Inputs (`model()`) — stable từ **v19.0**, v20 **không** đổi gì
 
-> Đính chính: `model()` đã stable **trước v20**, KHÔNG phải mới/stable trong v20.
+> Folder nằm trong bộ "v20 API stability changes" nên tên dễ gây hiểu nhầm:
+> **`model()` không hề stable trong v20.** Nó stable từ v19.0. v20 chỉ stabilize các API khác.
 
-## Tổng quan
+## TL;DR — 5 dòng hiểu bản chất
 
-Mục này trả lời câu hỏi "model() là gì và v20 đổi gì?". Spoiler: v20 không đổi gì — chỉ nhắc lại vì API đã stable từ trước.
+Mục này là toàn bộ câu trả lời nếu bạn chỉ có 30 giây.
 
-Angular 20 không đổi trạng thái `model()` — API này đã stable từ trước. `model()` cho phép tạo **two-way binding** inputs bằng signals, thay thế `@Input()` + `@Output()` cho các trường hợp cần sync data giữa parent và child.
+1. `value = model(50)` khai báo **3 thứ cùng lúc**: input `value` + output ẩn `valueChange` + một `WritableSignal`.
+2. Trong code thường nó **là** một signal: đọc `value()`, ghi `value.set(x)` / `value.update(...)`.
+3. `input()` thì **không có** `set`/`update` — ghi vào input ở con là lỗi biên dịch, không phải "sync chậm".
+4. Con đổi thì parent có đổi hay không **do parent quyết định**: `[(value)]` = có, `[value]` = không.
+5. `model()` không chia sẻ một giá trị với parent — có **hai signal riêng** nối nhau bằng một event.
 
-Ví von: trước đây để hai bên "nói chuyện" bạn phải lắp dây điện hai chiều (1 input + 1 output); `model()` là một chiếc tai nghe đàm thoại 2 chiều — một thiết bị duy nhất, nghe và nói cùng lúc.
+> **Tóm gọn 1 câu:** `model()` = `input()` + output `<tên>Change` auto-sinh + quyền ghi từ trong con; còn "cha có theo không" là do cú pháp bind của cha.
 
-> **Tóm gọn 1 câu:** `model()` gói input + output thành một thiết bị two-way duy nhất, và trong v20 nó chỉ được nhắc lại vì đã stable từ trước.
+## Đính chính mốc "stable"
 
-## API mới
+Mục này trả lời đúng câu hỏi "stable là stable từ bản nào, và stable nghĩa là gì".
 
-Mục này cho thấy cú pháp `model()` thay thế cặp `@Input()` + `@Output()` thế nào.
+"Stable" ở đây là **API stability tier** (`Experimental` → `Developer Preview` → `Stable`), nghĩa là Angular cam kết không breaking change cho tới major kế tiếp. Nó **không** liên quan tới "ứng dụng ổn định" (`ApplicationRef.isStable` / `PendingTasks`), và cũng **không** liên quan tới chữ Model trong MVVM.
 
-> 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts)
+| Bản | Ngày | Chuyện gì xảy ra với `model()` |
+|---|---|---|
+| v17.1 | 01/2024 | `input()` ra mắt — Developer Preview |
+| **v17.2** | 02/2024 | **`model()` ra mắt — Developer Preview** (PR #54252) |
+| v17.3 | 03/2024 | `output()` ra mắt — Developer Preview |
+| **v19.0** | 11/2024 | **commit `1b1519224d`: "mark input, output and model APIs as stable"** |
+| v20.0 | 05/2025 | **Không có dòng nào về `model()`** trong release notes |
 
-> 📄 **Code ví dụ:** [`examples/02-api-moi.html`](examples/02-api-moi.html)
+Bằng chứng để tự kiểm tra: badge trên [`angular.dev/api/core/model`](https://angular.dev/api/core/model) ghi "stable since v19.0", và source `packages/core/src/authoring/model/model.ts` mang tag `@publicApi 19.0`.
 
-**Thay đổi so với trước:**
+V20 thật sự stabilize những gì (để khỏi nhầm với `model()`): `effect`, `linkedSignal` (#60741), `toSignal` (#60442), `toObservable` (#60449), `afterRender` → đổi tên `afterEveryRender` + stable, `PendingTasks`, incremental hydration; zoneless tụt từ Experimental xuống Developer Preview. Rất nhiều bài blog liệt kê chung chung "signal APIs stable trong v20" — đó chính là nguồn của cái tên folder này.
 
-| Trước (`@Input` + `@Output`) | Sau (`model()`) |
-|---|---|
-| `@Input() count: number = 0` | `count = model<number>(0)` |
-| `@Output() countChange = new EventEmitter()` | Tự tạo `countChange` signal |
-| `[(count)]="value"` | `[(count)]="value"` |
+> **Tóm gọn 1 câu:** Nếu ai hỏi "`model()` stable trong v20 hả?" — đáp án đúng: **v19.0**; v20 là lượt của `effect`/`linkedSignal`/`toSignal`.
 
-> **Cách đọc bảng này:** đọc theo từng dòng — cột trái là bộ ba code cũ, cột phải là cách viết thay thế; riêng dòng cuối giữ nguyên vì cú pháp template `[(count)]` không đổi.
+## Ba danh tính của một field `model()`
 
-## Tại sao cần feature này?
+Mục này là "phần cứng" của API — hiểu bảng này là hiểu luôn phần còn lại.
 
-Mục này đếm 4 lợi ích khi gộp input + output thành `model()`.
+```ts
+value = model(50);
+// tương đương khai báo cả ba:
+//   1) @Input()  value        → parent đẩy giá trị vào
+//   2) @Output() valueChange  → Angular TỰ SINH (tên input + "Change")
+//   3) WritableSignal<number> → con tự đọc và tự ghi
+```
 
-| Vấn đề với `@Input` + `@Output` | Giải pháp với `model()` |
-|---|---|
-| Phải tạo 2 properties (input + output) | Chỉ cần 1 `model()` |
-| Không reactive | Tự reactive qua signals |
-| Template boilerplate | Code gọn hơn 50% |
-| Không thể compose | Dùng `linkedSignal()` |
+| Bạn viết | Nó là gì | Ai được dùng |
+|---|---|---|
+| `{{ value() }}` | đọc signal | nội bộ con (template/class) |
+| `value.set(60)` / `value.update(v => v + 1)` | ghi signal → **kèm emit `valueChange`** | con |
+| `<app-slider [value]="x">` | input binding | parent |
+| `<app-slider (valueChange)="...">` | output binding | parent |
+| `<app-slider [(value)]="x">` | cả input + output | parent |
 
-> **Cách đọc bảng này:** cột trái là chi phí của cặp `@Input` + `@Output` truyền thống, cột phải cho biết `model()` tiết kiệm được gì tương ứng.
+Kiểu trả về là `ModelSignal<T> extends WritableSignal<T>` — nên mọi thứ bạn đã biết về signal (`computed`, `effect`, `linkedSignal`) áp dụng nguyên xi.
 
-> **Tóm gọn 1 câu:** `model()` cắt một nửa boilerplate two-way binding: một property thay cho cặp input + output, reactive sẵn.
+> **Cách đọc bảng này:** hai hàng đầu là cách viết **bên trong child** (đọc/ghi signal), ba hàng sau là cách viết **ở parent** (input, output, hoặc cả hai).
 
-## Ví dụ thực tế
+## Câu hỏi cốt lõi: con đổi thì parent có đổi không?
 
-Bốn ví dụ dưới đây minh họa từ two-way binding cơ bản tới form component hoàn chỉnh.
+Mục này là thứ hay bị hiểu sai nhất: câu trả lời **không nằm ở child**, mà ở cách parent bind. Cùng child `value = model(50)`, cùng dòng `this.value.set(60)`:
 
-### 1. Basic Two-way Binding
+| Parent viết | Child sau `set(60)` | Parent sau `set(60)` | Vì sao |
+|---|---|---|---|
+| `[(value)]="volume"` | 60 | **60** ✅ | có listener `valueChange` được auto-sinh |
+| `[value]="volume"` | 60 | **50** ❌ | event bắn ra nhưng **không ai nghe** → mất đồng bộ |
+| `(valueChange)="on($event)"` | 60 | tùy `on()` | parent nhận event, tự quyết định ghi gì |
+| không bind | 60 | – | con dùng initial value `50` rồi sống độc lập |
 
-> 📄 **Code ví dụ:** [`examples/03-1-basic-two-way-binding.ts`](examples/03-1-basic-two-way-binding.ts)
+Hai vai, đừng lẫn:
 
-### 2. Parent Template
+- **Child** quyết định *có được ghi hay không*: `input()` = không, `model()` = có.
+- **Parent** quyết định *có nhận giá trị ngược hay không*: `[()]` = có, `[]` = không.
 
-> 📄 **Code ví dụ:** [`examples/04-2-parent-template.html`](examples/04-2-parent-template.html)
+> 📄 **Demo 4 biến thể chạy thật:** [`examples/14-6-ba-cach-bind.ts`](examples/14-6-ba-cach-bind.ts) + [`examples/15-6-ba-cach-bind.html`](examples/15-6-ba-cach-bind.html)
 
-### 3. Custom Name
+> **Tóm gọn 1 câu:** `model()` *cho phép* hai chiều, `[()]` *mới làm* hai chiều chạy — thiếu một trong hai là parent đứng yên.
 
-> 📄 **Code ví dụ:** [`examples/05-3-custom-name.ts`](examples/05-3-custom-name.ts)
+## Còn `input()` thì sao?
 
-> 📄 **Code ví dụ:** [`examples/06-3-custom-name.html`](examples/06-3-custom-name.html)
+Mục này cắt nghĩa lầm tưởng phổ biến: "`input()` với `model()` khác nhau ở chỗ parent có sync được không". Không — **với `input()` bạn không thể ghi từ trong con ngay từ đầu.**
 
-### 4. Form Component
+```ts
+value = input(0);
+this.value.set(60);
+//     ~~~ TS2339: Property 'set' does not exist on type 'InputSignal<number>'
+```
 
-> 📄 **Code ví dụ:** [`examples/07-4-form-component.ts`](examples/07-4-form-component.ts)
+`InputSignal<T>` là signal **chỉ đọc** — đó là thiết kế cố ý để con không bao giờ làm lệch state của parent. Muốn con đổi, bạn có đúng hai đường: tự khai báo `output()` rồi emit tay, hoặc dùng `model()`.
 
-> 📄 **Code ví dụ:** [`examples/08-4-form-component.html`](examples/08-4-form-component.html)
+> 📄 **Code ví dụ (3 phương án, kèm bảng chọn API):** [`examples/13-5-input-khong-the-set.ts`](examples/13-5-input-khong-the-set.ts)
+
+> **Tóm gọn 1 câu:** `input()` không "sync kém hơn" — nó **cấm** con ghi; `model()` mới là API cho con ghi.
 
 ## Flow chi tiết
 
-Mục này theo dõi vòng đời một cú click: từ child update qua signal tới parent sync — đọc để hiểu hai bên "bắt tay" tự động thế nào.
+Mục này theo dõi một cú kéo slider từ đầu tới cuối — đọc để thấy "tự động" thực chất là sugar.
 
-- Sơ đồ ASCII vòng two-way binding: click ở child → signal update → emit → parent sync.
+- Đường khử: `[(value)]="volume"` ≡ `[value]="volume" (valueChange)="volume.set($event)"`
+  (target là signal thì Angular sinh `.set($event)`, là property thường thì sinh `= $event`).
+- `set()` ở con → signal con đổi (render con) **và** emit `valueChange` → listener cha chạy → cha đổi.
+- Sơ đồ ASCII đầy đủ cả nhánh "parent chỉ bind `[value]`":
 
 > 📄 **Sơ đồ:** [`examples/11-flow-model-two-way-binding.txt`](examples/11-flow-model-two-way-binding.txt)
 
-> **Tóm gọn 1 câu:** Một cú click chạy cả vòng tròn: child đổi signal → event tự bay về parent → hai bên cùng đồng bộ, không cần bạn nối dây.
+> **Tóm gọn 1 câu:** Một cú click chạy hết vòng tròn vì Angular đã *viết hộ bạn* cái listener ở parent — chứ không có phép màu đồng bộ nào bên dưới.
 
-## So sánh trước và sau Angular 20
+## Ví dụ thực tế
 
-Hai đoạn code viết cùng một component two-way binding — trước dùng EventEmitter thủ công, sau dùng `model()` gọn hơn hẳn.
+Bốn ví dụ nền, mỗi cái một tình huống: API cơ bản, two-way binding, alias, component form. Demo 14/15 ở mục trên vẫn là phần quan trọng nhất.
 
-### Trước Angular 20
+### 1. API cơ bản
+
+> 📄 **Code ví dụ:** [`examples/01-api-moi.ts`](examples/01-api-moi.ts) · [`examples/02-api-moi.html`](examples/02-api-moi.html)
+
+### 2. Basic two-way binding (slider)
+
+> 📄 **Code ví dụ:** [`examples/03-1-basic-two-way-binding.ts`](examples/03-1-basic-two-way-binding.ts) · [`examples/04-2-parent-template.html`](examples/04-2-parent-template.html)
+
+### 3. Alias — tên bind khác tên field
+
+> 📄 **Code ví dụ:** [`examples/05-3-custom-name.ts`](examples/05-3-custom-name.ts) · [`examples/06-3-custom-name.html`](examples/06-3-custom-name.html)
+
+### 4. Form component (nhiều model cùng lúc)
+
+> 📄 **Code ví dụ:** [`examples/07-4-form-component.ts`](examples/07-4-form-component.ts) · [`examples/08-4-form-component.html`](examples/08-4-form-component.html)
+
+> **Tóm gọn 1 câu:** Bốn snippet này chỉ khác nhau ở *tình huống* — phần cứng vẫn là một: field `model()` + bind `[()]` ở parent.
+
+## Bẫy hay gặp
+
+Mục này là 6 lỗi kinh điển khi dùng `model()` — đa số không báo lỗi, chỉ chạy sai.
+
+1. **Bind `[value]` rồi tưởng two-way.** Child đổi, parent đứng yên, lần parent push xuống sẽ ghi đè child.
+2. **Truyền `volume()` thay vì `volume`.** `[(value)]="volume()"` là sai — phải bind **instance của signal**.
+3. **Quên output mang theo alias.** `model(false, { alias: 'isEnabled' })` → output là `isEnabledChange`, không phải `checkedChange`.
+4. **Kỳ vọng `transform`.** `ModelOptions` chỉ có `{ alias?, debugName? }` — **không có `transform`** như `input()`. Muốn ép kiểu (`booleanAttribute`, `numberAttribute`) thì tự chuẩn hoá trong con.
+5. **Dùng `model()` cho thứ parent không bao giờ cần biết.** Đó chỉ là local state → dùng `signal()` thường, đừng rò rỉ API ra ngoài.
+6. **Mutate object nhận từ `input()`/`model()`.** `this.user().name = 'Son'` không lỗi nhưng không bắn event → computed/effect của parent không chạy lại. Luôn tạo giá trị mới: `user.update(u => ({ ...u, name: 'Son' }))`.
+
+> 📄 **Code ví dụ (bẫy 6, Bad vs Good):** [`examples/16-7-bay-mutation-object.ts`](examples/16-7-bay-mutation-object.ts)
+
+> **Tóm gọn 1 câu:** Sáu cái bẫy chỉ là biến thể của hai lỗi: nhầm `[()]` thành `[]`, và sửa object tại chỗ thay vì tạo giá trị mới.
+
+## So sánh trước / sau
+
+Mục này đặt cạnh nhau hai cách viết cùng một slider — kiểu decorator phải tự nối dây, kiểu `model()` thì không.
+
+### Trước (decorator, vẫn hợp lệ)
 
 > 📄 **Code ví dụ:** [`examples/09-truoc-angular-20.ts`](examples/09-truoc-angular-20.ts)
 
-### Sau Angular 20
+### Sau (`model()`)
 
 > 📄 **Code ví dụ:** [`examples/10-sau-angular-20.ts`](examples/10-sau-angular-20.ts)
 
-**Lợi ích:**
-- ✅ Code gọn hơn 50%
-- ✅ Không cần `@Output()` boilerplate
-- ✅ Tự reactive qua signals
-- ✅ Type-safe
-- ✅ Dễ compose với `linkedSignal()`
+**Lợi ích đo được:**
+
+- ✅ Bớt 1 property + 1 dòng `emit` mỗi input two-way
+- ✅ Không còn khả năng "quên emit" — ghi signal là có event
+- ✅ Reactive thật: dùng được trong `computed()`, `effect()`, `linkedSignal()`
+- ✅ Type-safe: `model.required<T>()` thiếu bind là **lỗi biên dịch**
+- ✅ Schematics hỗ trợ migrate từ v19: `ng generate @angular/core:signal-input-migration`, `@angular/core:output-migration`
+
+> **Tóm gọn 1 câu:** Khác biệt thật sự chỉ là *Ai viết dòng emit?* — `@Output` bắt bạn viết, `model()` viết hộ bạn.
 
 ## Best practices
 
-Mục này là 5 quy tắc để dùng `model()` đúng chỗ — từ naming convention tới cách test.
+Mục này là 6 quy tắc thực chiến, xếp theo thứ tự ưu tiên khi design component.
 
-1. **Dùng `model()`** cho two-way binding components
-2. **Dùng `model()` với alias** khi cần backward compatibility
-3. **Compose** với `linkedSignal()` cho complex logic
-4. **Test** parent-child binding với signal testing utilities
-5. **Naming convention**: `[(name)]` binding → `name = model()`
+1. Cần parent biết giá trị mới → **`model()`**, không phải `input()` + `output()`.
+2. Tên field khớp tên binding (`[(volume)]` ↔ `volume = model(0)`); chỉ dùng `alias` khi giữ API cũ.
+3. Giá trị bắt buộc phải có → `model.required<T>()` để lỗi sớm ở compile-time.
+4. Dẫn xuất state từ model → `computed()`/`linkedSignal()`, đừng `effect()` + `set()` (vòng lặp ẩn).
+5. Chỉ dùng two-way khi đó **thực sự** là input của component; state riêng thì giữ bằng `signal()`.
+6. Test: gán trực tiếp không được — dùng `fixture.componentRef.setInput('value', 60)` rồi đọc `component.value()`; muốn test chiều ngược thì bind trong host component với `[(value)]`.
 
-> **Tóm gọn 1 câu:** Mọi lúc cần two-way binding, nghĩ tới `model()` trước — ít code hơn, reactive hơn, và tên field khớp luôn tên binding.
+> **Tóm gọn 1 câu:** Dùng `model()` khi *giá trị* cần đi ngược lên parent (form control, toggle, phân trang) — không phải khi nào cũng two-way.
+
+## Tự kiểm tra
+
+Mục này 4 câu — trả lời được cả 4 nghĩa là bạn đã nắm `model()`.
+
+1. `value = input(0)`, gọi `this.value.set(1)` → xảy ra gì?
+2. `[(count)]="parentCount"` thực chất biên dịch thành gì?
+3. Parent bind `[value]` một chiều, child `set(60)`: ai đúng, ai sai, hệ quả gì?
+4. Muốn ép parent phải bind thì viết sao?
+
+<details>
+<summary>Đáp án</summary>
+
+1. **Lỗi biên dịch** TS2339: `InputSignal` không có `set`/`update` (read-only là cố ý).
+2. `[count]="parentCount" (countChange)="parentCount.set($event)"` — target signal thì `.set()`, property thường thì `= $event`.
+3. Child 60, parent vẫn 50 → **mất đồng bộ**; lần parent đổi sau đó sẽ ghi đè child. Muốn sync thì parent phải dùng `[()]` hoặc tự nghe `(valueChange)`.
+4. `count = model.required<number>()` — thiếu bind là compile error; `model(0)` thì không bắt buộc.
+
+</details>
 
 ## Chạy thử
 
-Mục này hướng dẫn kiểm chứng `model()`. **Lưu ý:** folder chỉ chứa `examples/` (snippet), **không có `package.json`** — hãy chép code vào một project Angular 20 để chạy.
+Mục này hướng dẫn kiểm chứng bằng mắt. **Lưu ý:** folder chỉ chứa `examples/` (snippet), **không có `package.json`** — hãy chép demo 14/15 vào một project Angular 20.
 
-- Lệnh chạy: tạo project Angular 20, chép snippet từ `examples/` vào rồi `npm install` + `ng serve`.
+- Lệnh chạy: `ng new demo-model`, chép `14-6-ba-cach-bind.ts` + `15-6-ba-cach-bind.html` vào `src/app`, `<app-demo />` trong `app.component.html`, rồi `ng serve`.
 
 > 📄 **Code ví dụ:** [`examples/12-chay-thu.sh`](examples/12-chay-thu.sh)
 
-> **Tóm gọn 1 câu:** `model()` đã stable từ trước v20 — folder chỉ có `examples/` để chép vào project, không chạy `ng serve` trực tiếp.
+> **Tóm gọn 1 câu:** Kéo 4 slider trong demo 14/15 là thấy ngay parent nào nhích, parent nào đứng — hết đoạn phải đoán.
 
 ## Reference URL chính thức
 
-- [`model()` — Angular API](https://angular.dev/api/core/model) · [Signal inputs guide](https://angular.dev/guide/signals)
-- [Angular v20.0.0 Release Notes — GitHub](https://github.com/angular/angular/releases/tag/20.0.0)
+- [`model()` — Angular API](https://angular.dev/api/core/model) (badge "stable since v19.0") · [`ModelOptions`](https://angular.dev/api/core/ModelOptions) · [`ModelSignal`](https://angular.dev/api/core/ModelSignal)
+- [Two-way binding guide](https://angular.dev/guide/templates/two-way-binding) · [Model inputs](https://angular.dev/guide/components/inputs#model-inputs)
+- [Angular v19.0.0 Release Notes — "mark input, output and model APIs as stable" (#57804)](https://github.com/angular/angular/releases/tag/19.0.0)
+- [Angular v20.0.0 Release Notes — không có `model()`](https://github.com/angular/angular/releases/tag/20.0.0)

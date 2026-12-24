@@ -63,13 +63,14 @@ Mục này nói về các API nào đã "chín" (stable) trong v20, API nào cò
 
 Batch **stable trong v20** là `effect`, `linkedSignal` (#60741/#60865),
 `toSignal` (#60442), `toObservable` (#60449).
-`input()` / `signal()` / `computed()` / `model()` đã stable **trước v20** (v17–v19) — chỉ nhắc lại.
+`signal()` / `computed()` stable từ **v17.0**; `input()` / `output()` / `model()` stable từ **v19.0**
+(commit `1b1519224d`) — đều **trước** v20, chỉ nhắc lại.
 `resource()` / `httpResource()` trong v20 vẫn là **experimental** (stable từ v22).
 
 | # | Feature | Mô tả |
 |---|---------|-------|
-| 1 | [Signal Inputs Stable](3_api-stability-changes/1_signal-inputs-stable/) | `input()` đã stable **trước v20** — nhắc lại, không phải mới v20 |
-| 2 | [Model Inputs Stable](3_api-stability-changes/2_model-inputs-stable/) | `model()` đã stable **trước v20** — nhắc lại, không phải mới v20 |
+| 1 | [Signal Inputs Stable](3_api-stability-changes/1_signal-inputs-stable/) | `input()` stable từ **v19.0** — nhắc lại, không phải mới v20 |
+| 2 | [Model Inputs Stable](3_api-stability-changes/2_model-inputs-stable/) | `model()` stable từ **v19.0** — nhắc lại, không phải mới v20 (kèm demo 4 cách bind) |
 | 3 | [Linked Signals Stable](3_api-stability-changes/3_linked-signals-stable/) | `linkedSignal()` chính thức stable **trong v20** (#60741/#60865) |
 | 4 | [Resource API](3_api-stability-changes/4_resource-api/) | `resource()` **experimental trong v20** (stable v22) — `params` + `loader`, không phải `request/query` |
 | 5 | [HttpResource](3_api-stability-changes/5_http-resource/) | `httpResource()` **experimental trong v20** — `request` bắt buộc là reactive function, `parse` (không phải `map`) |

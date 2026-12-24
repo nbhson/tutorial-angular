@@ -1,2 +1,12 @@
-<!-- Parent dùng alias -->
+<!-- Child: checked = model<boolean>(false, { alias: 'isEnabled' })  (xem 05-3-custom-name.ts) -->
+<!-- Tên để bind là ALIAS ("isEnabled"), KHÔNG phải tên field trong class ("checked") -->
+
+<!-- Input side:  isEnabled -->
+<!-- Output side: isEnabledChange  (alias + "Change") -->
 <app-checkbox [(isEnabled)]="isPremium" label="Premium" />
+
+<!-- Viết dài, tương đương 100% dòng trên: -->
+<!-- <app-checkbox [isEnabled]="isPremium" (isEnabledChange)="isPremium.set($event)" label="Premium" /> -->
+
+<!-- SAI: bind theo tên field trong class -->
+<!-- <app-checkbox [(checked)]="isPremium" />  → lỗi: input "checked" không tồn tại, chỉ có "isEnabled" -->

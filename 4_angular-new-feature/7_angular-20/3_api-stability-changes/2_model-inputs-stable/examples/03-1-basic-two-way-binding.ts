@@ -1,3 +1,5 @@
+import { Component, input, model } from '@angular/core';
+
 @Component({
   selector: 'app-slider',
   template: `
