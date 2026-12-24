@@ -20,6 +20,8 @@ Mục này giới thiệu cú pháp `input()` — thay vì gán trực tiếp qu
 
 > **Cách đọc bảng này:** đọc theo từng cặp cột — mỗi dòng là cùng một nhu cầu (default, required, alias) viết theo kiểu cũ bên trái và kiểu signal bên phải.
 
+> **Tóm lại:** `input()` bản thân nó luôn là signal ở phía child, nhưng data binding từ parent có thể là signal hoặc data thường đều dùng được. Bạn chỉ "mất" tính reactive trực tiếp khi truyền data thường — bù lại vẫn có đầy đủ lợi ích của signal API (`computed`, `effect`, `transform`...).
+
 ## Tại sao cần feature này?
 
 Mục này nêu 5 "nỗi đau" của `@Input` cũ mà `input()` chữa được. Đọc để hiểu vì sao nên chuyển.
