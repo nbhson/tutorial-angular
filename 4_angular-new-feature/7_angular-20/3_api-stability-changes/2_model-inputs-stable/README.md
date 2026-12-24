@@ -3,7 +3,7 @@
 > Folder nằm trong bộ "v20 API stability changes" nên tên dễ gây hiểu nhầm:
 > **`model()` không hề stable trong v20.** Nó stable từ v19.0. v20 chỉ stabilize các API khác.
 
-## TL;DR — 5 dòng hiểu bản chất
+## TL;DR — 6 dòng hiểu bản chất
 
 Mục này là toàn bộ câu trả lời nếu bạn chỉ có 30 giây.
 
@@ -12,6 +12,7 @@ Mục này là toàn bộ câu trả lời nếu bạn chỉ có 30 giây.
 3. `input()` thì **không có** `set`/`update` — ghi vào input ở con là lỗi biên dịch, không phải "sync chậm".
 4. Con đổi thì parent có đổi hay không **do parent quyết định**: `[(value)]` = có, `[value]` = không.
 5. `model()` không chia sẻ một giá trị với parent — có **hai signal riêng** nối nhau bằng một event.
+6. Output ẩn vẫn **bind** được (`(valueChange)="..."`), nhưng không **cầm** được: `child.valueChange` là `undefined`.
 
 > **Tóm gọn 1 câu:** `model()` = `input()` + output `<tên>Change` auto-sinh + quyền ghi từ trong con; còn "cha có theo không" là do cú pháp bind của cha.
 
@@ -68,9 +69,18 @@ Mục này là thứ hay bị hiểu sai nhất: câu trả lời **không nằm
 | Parent viết | Child sau `set(60)` | Parent sau `set(60)` | Vì sao |
 |---|---|---|---|
 | `[(value)]="volume"` | 60 | **60** ✅ | có listener `valueChange` được auto-sinh |
-| `[value]="volume"` | 60 | **50** ❌ | event bắn ra nhưng **không ai nghe** → mất đồng bộ |
+| `[value]="volume()"` | 60 | **50** ❌ | event bắn ra nhưng **không ai nghe** → mất đồng bộ |
 | `(valueChange)="on($event)"` | 60 | tùy `on()` | parent nhận event, tự quyết định ghi gì |
 | không bind | 60 | – | con dùng initial value `50` rồi sống độc lập |
+
+**Quy tắc dấu ngoặc** (hay sai nhất — demo 14/15 viết đúng theo bảng này):
+
+| Bind | Viết đúng | Vì sao |
+|---|---|---|
+| Hai chiều | `[(value)]="volume"` — **không** ngoặc | `ɵɵtwoWayProperty` tự unwrap signal khi đọc; listener sinh ra là `twoWayBindingSet(volume, $event) \|\| volume = $event` |
+| Một chiều | `[value]="volume()"` — **có** ngoặc | input binding không unwrap gì cả; thiếu ngoặc là nhét nguyên object signal vào input |
+
+Hai chiều mà viết `[(value)]="volume()"` thì đích ghi không còn là property/signal reference → không hợp lệ. Cũng vì đích ghi phải **writable**: dưới `strictTemplates`, bind `computed()` / `input()` / `asReadonly()` vào `[()]` bị template type-check chặn (Angular bọc đích ghi bằng `ɵunwrapWritableSignal`, chỉ nhận signal có `set` hoặc giá trị thường). Tắt strictTemplates thì không lỗi — `ɵɵtwoWayBindingSet` trả `false` và Angular gán đè `volume = $event`, biến field signal thành số thô, mấy dòng đọc `volume()` sau đó hỏng luôn.
 
 Hai vai, đừng lẫn:
 
@@ -101,8 +111,9 @@ this.value.set(60);
 
 Mục này theo dõi một cú kéo slider từ đầu tới cuối — đọc để thấy "tự động" thực chất là sugar.
 
-- Đường khử: `[(value)]="volume"` ≡ `[value]="volume" (valueChange)="volume.set($event)"`
-  (target là `WritableSignal` thì Angular ghi hộ bằng `.set($event)`, là property thường thì `= $event`).
+- Đường khử: `[(value)]="volume"` ≡ `[value]="volume()" (valueChange)="volume.set($event)"`
+  (bản compile thật là `twoWayBindingSet(volume, $event) || (volume = $event)` — target là
+  `WritableSignal` thì Angular ghi hộ bằng `.set($event)`, là property thường thì `= $event`).
 - Vì sao lệch lâu như vậy mà con không "bật lại" giá trị cũ? Vì input binding chỉ được áp lại khi
   giá trị binding **thay đổi** — `oneWay()` vẫn 50 nên Angular không gọi `setInput` nữa.
 - `set()` ở con → signal con đổi (render con) **và** emit `valueChange` → listener cha chạy → cha đổi.
@@ -111,6 +122,74 @@ Mục này theo dõi một cú kéo slider từ đầu tới cuối — đọc �
 > 📄 **Sơ đồ:** [`examples/11-flow-model-two-way-binding.txt`](examples/11-flow-model-two-way-binding.txt)
 
 > **Tóm gọn 1 câu:** Một cú click chạy hết vòng tròn vì Angular đã *viết hộ bạn* cái listener ở parent — chứ không có phép màu đồng bộ nào bên dưới.
+
+## "Ẩn" thì parent bắt `valueChange` bằng cách nào?
+
+Câu hỏi rất tự nhiên: output không khai báo lấy một dòng thì lấy gì mà bind? Trả lời ngắn: **ẩn = bạn không phải viết, không phải không bind được.**
+
+Output ẩn vẫn là output thật, public name luôn là `<tên input>Change` (theo alias nếu có), nên bind y hệt output thường:
+
+```html
+<app-model (valueChange)="onChange($event)" />                       <!-- chỉ chiều ngược -->
+<app-model [value]="volume()" (valueChange)="onChange($event)" />    <!-- bản viết dài -->
+<app-model [(value)]="volume" />                                     <!-- sugar của dòng trên -->
+```
+
+Cái bạn **mất** vì nó ẩn là *handle trong TypeScript*:
+
+```ts
+child = viewChild.required(ModelComponent);
+
+this.child().valueChange?.subscribe(...)  // ❌ không tồn tại: TS báo
+                                          //    "Property 'valueChange' does not exist on type 'ModelComponent'"
+this.child().value.subscribe(...)         // ❌ model là Signal, không phải Observable
+```
+
+`valueChange` sống ở tầng metadata/template của directive, không phải property trên class. Suy ra có đúng ba cách "bắt":
+
+| Cách | Viết | Chọn khi |
+|---|---|---|
+| 1. Event binding | `(valueChange)="on($event)"` hoặc `[(value)]="volume"` | parent là chỗ chứa state — case mặc định |
+| 2. Đọc thẳng signal của con | `viewChild()` + `computed()`/`effect()` đọc `child().value()` | chỉ cần phản ứng, không cần biết "có event"; **không cần parent bind gì** |
+| 3. `output()` tường minh song song | `valueLogged = output<number>()` rồi emit tay | cần `.subscribe()`, `pipe()`, gộp vào `combineLatest`, hoặc muốn **từ chối** giá trị con đưa lên |
+
+Cách 2 đáng chú ý nhất: vì `model()` là signal thật nên *ai đọc nó cũng được thông báo* — đây là cách duy nhất bắt được chiều ngược mà parent không viết dòng bind nào:
+
+```ts
+live = viewChild.required(ModelComponent);
+doubled = computed(() => this.live().value() * 2); // con set(60) → doubled chạy lại
+```
+
+> 📄 **Code ví dụ (3 cách, kèm bản sai và component tạo động):** [`examples/17-8-bat-value-change.ts`](examples/17-8-bat-value-change.ts)
+
+> **Tóm gọn 1 câu:** Output ẩn **bind** được từ template, nhưng không **cầm** được bằng code TS — cần handle thì tự khai báo `output()`.
+
+## Vậy có còn cần khai báo `output()` cho two-way không?
+
+**Không.** Đây chính là cái `model()` mua cho bạn:
+
+```ts
+// CHILD — không @Output, không output(), không emit
+value = model(0);
+onInput(e: Event) { this.value.set((e.target as HTMLInputElement).valueAsNumber); }
+```
+```html
+<!-- PARENT -->
+<app-model [(value)]="volume" />   <!-- volume = signal(50) hoặc number thường đều được -->
+```
+
+Hai chiều chạy với **0 dòng nối dây**. Vẫn cần `output()` trong bốn tình huống:
+
+| Tình huống | Vì sao `model()` không đủ |
+|---|---|
+| Event không mang state: `deleted`, `submitted`, `closed` | Không có giá trị nào để bind ngược |
+| Muốn validate/guard trước khi nhận | `[(value)]` ghi thẳng vào parent; `(valueChange)="guard($event)"` thì parent quyết định |
+| Cần handle RxJS (`.subscribe`, `pipe`, `toObservable`) | Output ẩn không cầm được (mục trên) |
+| Một lần đổi phải bắn 2–3 event (`valueChange` + `valueTouched`) | `model()` chỉ sinh đúng một output `<tên>Change` |
+
+Ghi nhớ: **state hai chiều → `model()`, sự kiện một chiều → `output()`.** Hai cái không loại trừ nhau, một component có thể có cả hai.
+
+> **Tóm gọn 1 câu:** `model()` thay thế cặp `@Input + @Output` *khi bản thân nó là một giá trị state* — còn event thuần thì `output()` vẫn là API đúng.
 
 ## Ví dụ thực tế
 
@@ -139,7 +218,7 @@ Bốn ví dụ nền, mỗi cái một tình huống: API cơ bản, two-way bin
 Mục này là 6 lỗi kinh điển khi dùng `model()` — đa số không báo lỗi, chỉ chạy sai.
 
 1. **Bind `[value]` rồi tưởng two-way.** Child đổi, parent đứng yên, lần parent push xuống sẽ ghi đè child.
-2. **Truyền `volume()` thay vì `volume`.** `[(value)]="volume()"` là sai — phải bind **instance của signal**.
+2. **Nhầm dấu ngoặc khi bind signal.** Hai chiều: `[(value)]="volume"` (không ngoặc). Một chiều: `[value]="volume()"` (bắt buộc ngoặc — thiếu là đẩy nguyên object signal vào input, con nhận `Signal` thay vì `number`). Xem lại bảng "Quy tắc dấu ngoặc" ở mục Câu hỏi cốt lõi.
 3. **Quên output mang theo alias.** `model(false, { alias: 'isEnabled' })` → output là `isEnabledChange`, không phải `checkedChange`.
 4. **Kỳ vọng `transform`.** `ModelOptions` chỉ có `{ alias?, debugName? }` — **không có `transform`** như `input()`. Muốn ép kiểu (`booleanAttribute`, `numberAttribute`) thì tự chuẩn hoá trong con.
 5. **Dùng `model()` cho thứ parent không bao giờ cần biết.** Đó chỉ là local state → dùng `signal()` thường, đừng rò rỉ API ra ngoài.
@@ -175,32 +254,35 @@ Mục này đặt cạnh nhau hai cách viết cùng một slider — kiểu dec
 
 ## Best practices
 
-Mục này là 5 quy tắc thực chiến, xếp theo thứ tự ưu tiên khi design component.
+Mục này là 6 quy tắc thực chiến, xếp theo thứ tự ưu tiên khi design component.
 
 1. Cần parent biết giá trị mới → **`model()`**, không phải `input()` + `output()`.
 2. Tên field khớp tên binding (`[(volume)]` ↔ `volume = model(0)`); chỉ dùng `alias` khi giữ API cũ.
 3. Giá trị bắt buộc phải có → `model.required<T>()` để lỗi sớm ở compile-time.
 4. Dẫn xuất state từ model → `computed()`/`linkedSignal()`, đừng `effect()` + `set()` (vòng lặp ẩn).
 5. Test: gán trực tiếp không được — dùng `fixture.componentRef.setInput('value', 60)` rồi đọc `component.value()`; muốn test chiều ngược thì bind trong host component với `[(value)]`.
+6. Cần RxJS handle, hoặc muốn parent được *từ chối* giá trị con đưa lên → khai báo thêm `output()` tường minh song song; đừng cố `child.valueChange.subscribe`.
 
 > **Tóm gọn 1 câu:** Dùng `model()` khi *giá trị* cần đi ngược lên parent (form control, toggle, phân trang) — không phải khi nào cũng two-way.
 
 ## Tự kiểm tra
 
-Mục này 4 câu — trả lời được cả 4 nghĩa là bạn đã nắm `model()`.
+Mục này 5 câu — trả lời được cả 5 nghĩa là bạn đã nắm `model()`.
 
 1. `value = input(0)`, gọi `this.value.set(1)` → xảy ra gì?
 2. `[(count)]="parentCount"` thực chất biên dịch thành gì?
 3. Parent bind `[value]` một chiều, child `set(60)`: ai đúng, ai sai, hệ quả gì?
 4. Muốn ép parent phải bind thì viết sao?
+5. `parent.child().valueChange.subscribe(...)` (`child` là `viewChild`) → đúng hay sai? Nếu sai thì bắt bằng cách nào?
 
 <details>
 <summary>Đáp án</summary>
 
 1. **Lỗi biên dịch** TS2339: `InputSignal` không có `set`/`update` (read-only là cố ý).
-2. `[count]="parentCount" (countChange)="parentCount.set($event)"` — target signal thì `.set()`, property thường thì `= $event`.
+2. `[count]="parentCount()" (countChange)="parentCount.set($event)"` — bản compile thật là `twoWayProperty("count", ctx.parentCount)` + listener `twoWayBindingSet(parentCount, $event) || (parentCount = $event)`; target signal thì `.set()`, property thường thì `= $event`.
 3. Child 60, parent vẫn 50 → **mất đồng bộ**; lần parent đổi sau đó sẽ ghi đè child. Muốn sync thì parent phải dùng `[()]` hoặc tự nghe `(valueChange)`.
 4. `count = model.required<number>()` — thiếu bind là compile error; `model(0)` thì không bắt buộc.
+5. **Sai** — `valueChange` là output ẩn, chỉ tồn tại ở tầng metadata/template, không phải property trên instance (`undefined`). Bắt bằng một trong ba cách: `(valueChange)` trong template, `viewChild` + đọc `child().value()` trong `computed()`/`effect()`, hoặc khai báo `output()` tường minh nếu cần handle RxJS.
 
 </details>
 
@@ -218,5 +300,6 @@ Mục này hướng dẫn kiểm chứng bằng mắt. **Lưu ý:** folder chỉ
 
 - [`model()` — Angular API](https://angular.dev/api/core/model) (badge "stable since v19.0") · [`ModelOptions`](https://angular.dev/api/core/ModelOptions) · [`ModelSignal`](https://angular.dev/api/core/ModelSignal)
 - [Two-way binding guide](https://angular.dev/guide/templates/two-way-binding) · [Model inputs](https://angular.dev/guide/components/inputs#model-inputs)
+- Cơ chế sugar: [`ɵɵtwoWayBindingSet`](https://github.com/angular/angular/blob/main/packages/core/src/render3/instructions/two_way.ts) (`isWritableSignal(target) ? target.set(value) : gán thường`) · [`twoWayBinding`](https://angular.dev/api/core/twoWayBinding) cho component tạo động
 - [Angular v19.0.0 Release Notes — "mark input, output and model APIs as stable" (#57804)](https://github.com/angular/angular/releases/tag/19.0.0)
 - [Angular v20.0.0 Release Notes — không có `model()`](https://github.com/angular/angular/releases/tag/20.0.0)

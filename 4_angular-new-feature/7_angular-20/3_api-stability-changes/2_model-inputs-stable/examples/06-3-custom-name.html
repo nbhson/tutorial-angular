@@ -5,8 +5,8 @@
 <!-- Output side: isEnabledChange  (alias + "Change") -->
 <app-checkbox [(isEnabled)]="isPremium" label="Premium" />
 
-<!-- Viết dài, tương đương 100% dòng trên: -->
-<!-- <app-checkbox [isEnabled]="isPremium" (isEnabledChange)="isPremium.set($event)" label="Premium" /> -->
+<!-- Viết dài, tương đương 99% dòng trên (thiếu `()` ở input binding thì strictTemplates báo lỗi): -->
+<!-- <app-checkbox [isEnabled]="isPremium()" (isEnabledChange)="isPremium.set($event)" label="Premium" /> -->
 
 <!-- SAI: bind theo tên field trong class -->
 <!-- <app-checkbox [(checked)]="isPremium" />  → lỗi: input "checked" không tồn tại, chỉ có "isEnabled" -->

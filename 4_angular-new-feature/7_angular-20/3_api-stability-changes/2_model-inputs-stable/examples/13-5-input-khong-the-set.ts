@@ -34,7 +34,7 @@ export class ManualComponent {
     // Quên dòng này = parent không bao giờ biết. Đó là "boilerplate" mà model() cắt đi.
   }
 }
-// Parent: <app-manual [value]="volume" (valueChange)="volume.set($event)" />
+// Parent: <app-manual [value]="volume()" (valueChange)="volume.set($event)" />
 
 // ── 3) ĐÚNG kiểu gọn: model() gộp cả hai ────────────────────────────────────
 @Component({

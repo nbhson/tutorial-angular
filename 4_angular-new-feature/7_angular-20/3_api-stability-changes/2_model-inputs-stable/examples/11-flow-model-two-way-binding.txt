@@ -7,7 +7,7 @@ A) parent bind [(value)]="volume"   →  HAI chiều chạy
   <app-slider [(value)]="volume" />
           │ Angular biên dịch tương đương
           ▼
-  <app-slider [value]="volume" (valueChange)="volume.set($event)" />
+  <app-slider [value]="volume()" (valueChange)="volume.set($event)" />
                 ▲                        ▲
           data xuống               data ngược lên (NHỜ LISTENER)
 

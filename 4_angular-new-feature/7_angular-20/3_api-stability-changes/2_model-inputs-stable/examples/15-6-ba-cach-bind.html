@@ -18,14 +18,14 @@
       <td>✅ parent thành 60 — vì Angular sinh thêm listener <code>(valueChange)="twoWay.set($event)"</code></td>
     </tr>
     <tr>
-      <td><code>[value]="oneWay"</code></td>
-      <td><app-slider [value]="oneWay" /></td>
+      <td><code>[value]="oneWay()"</code></td>
+      <td><app-slider [value]="oneWay()" /></td>
       <td>{{ oneWay() }}</td>
       <td>❌ parent vẫn 50, child giữ 60 → HAI BÊN MẤT ĐỒNG BỘ (bug kinh điển)</td>
     </tr>
     <tr>
       <td><code>[value]</code> + <code>(valueChange)</code></td>
-      <td><app-slider [value]="manual" (valueChange)="manual.set($event)" /></td>
+      <td><app-slider [value]="manual()" (valueChange)="manual.set($event)" /></td>
       <td>{{ manual() }}</td>
       <td>✅ parent thành 60 — nhưng là do tay mình nối, không phải "ma thuật" của model()</td>
     </tr>
