@@ -14,7 +14,7 @@ Tổng hợp trạng thái API **đúng với release v20**: batch stable trong 
 | 3 | [Linked Signals Stable](3_linked-signals-stable/README.md) | `linkedSignal()` stable **trong v20** |
 | 4 | [Resource API](4_resource-api/README.md) | `resource()` **experimental trong v20** (stable v22) |
 | 5 | [HttpResource](5_http-resource/README.md) | `httpResource()` **experimental trong v20** (stable v22) |
-| 6 | [Content Projection với ng-slot](6_content-projection-ng-slot/README.md) | ⚠️ **INVENTED**: không có `ng-slot`, docs vẫn `ng-content` + fallback |
+| 6 | [Content Projection](6_content-projection-ng-content/README.md) | Content projection chuẩn: `ng-content` + `select` + fallback (không có `ng-slot`) |
 | 7 | [View Encapsulation](7_css-native-encapsulation/README.md) | ⚠️ **Đính chính**: v20 **không** thêm option encapsulation nào; `ExperimentalIsolatedShadowDom` là của **v21** (experimental) |
 
 > **Cách đọc bảng này:** cột Mô tả chính là "tem trạng thái" của từng API — phân biệt 3 mức: stable trước v20 (nhắc lại), stable trong v20 (mới chín), experimental (chưa nên dùng production), và 2 dòng cuối là các đính chính về nội dung sai.

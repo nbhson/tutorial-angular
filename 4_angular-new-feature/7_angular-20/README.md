@@ -74,7 +74,7 @@ Batch **stable trong v20** là `effect`, `linkedSignal` (#60741/#60865),
 | 3 | [Linked Signals Stable](3_api-stability-changes/3_linked-signals-stable/) | `linkedSignal()` chính thức stable **trong v20** (#60741/#60865) |
 | 4 | [Resource API](3_api-stability-changes/4_resource-api/) | `resource()` **experimental trong v20** (stable v22) — `params` + `loader`, không phải `request/query` |
 | 5 | [HttpResource](3_api-stability-changes/5_http-resource/) | `httpResource()` **experimental trong v20** — `request` bắt buộc là reactive function, `parse` (không phải `map`) |
-| 6 | [Content Projection với ng-slot](3_api-stability-changes/6_content-projection-ng-slot/) | ⚠️ **INVENTED — KHÔNG tồn tại**: không có `ng-slot`. Docs chính thức vẫn là `ng-content` + fallback |
+| 6 | [Content Projection](3_api-stability-changes/6_content-projection-ng-content/) | Content projection chuẩn: `ng-content` + `select` + fallback (không có `ng-slot`) |
 | 7 | [CSS Native Encapsulation](3_api-stability-changes/7_css-native-encapsulation/) | ⚠️ v20 **KHÔNG** thêm option encapsulation nào. `ViewEncapsulation.None/Emulated/ShadowDom` có từ lâu; option mới `ExperimentalIsolatedShadowDom` chỉ xuất hiện ở **v21** (experimental) |
 
 > **Cách đọc bảng này:** đọc theo cột Mô tả để biết từng API đã stable từ khi nào — chìa khóa phân biệt "stable trong v20" (dùng được ngay) và "stable trước v20" (nhắc lại) hay "experimental" (chờ v22).
